@@ -1,0 +1,2 @@
+# Extra words to accept on top of the main list. One word per line, lowercase.
+# Run `npm run dict` after editing.

@@ -1,0 +1,56 @@
+const PATHS: Record<string, string> = {
+  today: 'M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm4 9 2 2 4-4',
+  groups: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.2a3.5 3.5 0 0 1 0 6.6M18 14.3c1.8.9 3 2.8 3 5.7',
+  trophy: 'M8 4h8v5a4 4 0 0 1-8 0V4Zm0 2H5a3 3 0 0 0 3 4m8-4h3a3 3 0 0 1-3 4m-4 3v4m-4 3h8m-6-3h4',
+  friends: 'M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9c0-3.3 2.7-6 6-6 1.4 0 2.7.5 3.7 1.3M19 14v6m-3-3h6',
+  me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c0-3.9 3.1-7 7-7s7 3.1 7 7',
+  back: 'M15 5l-7 7 7 7',
+  chevron: 'M9 5l7 7-7 7',
+  rotate: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4',
+  share: 'M12 15V3m0 0L8 7m4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7',
+  copy: 'M9 9h10v11H9zM5 15V4h10',
+  plus: 'M12 5v14M5 12h14',
+  close: 'M6 6l12 12M18 6 6 18',
+  check: 'M5 12.5 10 17l9-10',
+  clock: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
+  flame: 'M12 21c-3.9 0-7-2.8-7-6.6 0-3.6 2.6-5.4 4-8.4.6 1.9 1.6 3 2.8 3.5C12 6.6 13.5 4.3 15.5 3c-.3 2.6.6 4.4 2 6 1 1.2 1.5 2.9 1.5 4.5 0 4.3-3.1 7.5-7 7.5Z',
+  history: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2',
+  play: 'M8 5v14l11-7z',
+  replay: 'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4',
+  skip: 'M5 5l8 7-8 7zM14 5l6 7-6 7',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.2-1.3L14.5 3h-5l-.4 2.4A7.5 7.5 0 0 0 7 6.7l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.2 1.3l.4 2.4h5l.4-2.4a7.5 7.5 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3Z',
+  logout: 'M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 16l4-4-4-4M14 12H4',
+};
+
+export function Icon({ name, size = 22, className = '' }: { name: keyof typeof PATHS | string; size?: number; className?: string }) {
+  const filled = name === 'play' || name === 'skip' || name === 'flame';
+  return (
+    <svg
+      className={`icon ${className}`}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke={filled ? 'none' : 'currentColor'}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d={PATHS[name] ?? ''} />
+    </svg>
+  );
+}
+
+/** The Wordlace mark: a thread looping through four tiles. */
+export function Logo({ size = 32 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className="logo">
+      <rect x="4" y="4" width="25" height="25" rx="7" fill="var(--tile)" stroke="var(--tile-edge)" strokeWidth="2" />
+      <rect x="35" y="4" width="25" height="25" rx="7" fill="var(--accent)" />
+      <rect x="4" y="35" width="25" height="25" rx="7" fill="var(--accent)" />
+      <rect x="35" y="35" width="25" height="25" rx="7" fill="var(--tile)" stroke="var(--tile-edge)" strokeWidth="2" />
+      <path d="M16.5 16.5 47.5 16.5 16.5 47.5 47.5 47.5" fill="none" stroke="var(--ink)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity=".85" />
+    </svg>
+  );
+}

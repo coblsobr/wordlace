@@ -1,0 +1,335 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import { createApp } from '../server/src/app.ts';
+import type { Ctx } from '../server/src/context.ts';
+import { Db } from '../server/src/db.ts';
+import { loadDictionary } from '../server/src/dictionary.ts';
+import type {
+  AuthResponse, DailyResults, DailyStatus, FriendsList, GroupDetail, GroupSummary, Leaderboard, PlaySession, RoundReveal, Stats,
+} from '../shared/api.ts';
+import { findPath, hashWord, wordScore } from '../shared/game.ts';
+
+let server: Server;
+let base = '';
+let clock = Date.parse('2026-12-13T15:00:00Z');
+const TODAY = '2026-12-13';
+const dict = loadDictionary();
+
+const ctx: Ctx = {
+  db: new Db(':memory:'),
+  dict,
+  config: { secret: 'test-secret', roundDeadlineMs: 24 * 3600_000, finalizeGraceMs: 90_000 },
+  now: () => clock,
+};
+
+before(async () => {
+  server = createApp(ctx).listen(0);
+  await new Promise((r) => server.once('listening', r));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+after(() => server.close());
+
+async function call<T = any>(token: string | null, method: string, path: string, body?: unknown): Promise<{ status: number; data: T }> {
+  const res = await fetch(base + '/api' + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: res.status, data: (await res.json()) as T };
+}
+
+async function ok<T = any>(token: string | null, method: string, path: string, body?: unknown): Promise<T> {
+  const r = await call<T>(token, method, path, body);
+  assert.ok(r.status < 300, `${method} ${path} -> ${r.status} ${JSON.stringify(r.data)}`);
+  return r.data;
+}
+
+async function signup(username: string) {
+  return ok<AuthResponse>(null, 'POST', '/auth/signup', { username, password: 'secret123' });
+}
+
+test('accounts', async () => {
+  const a = await signup('Ada');
+  assert.equal(a.user.username, 'Ada');
+  assert.equal((await call(null, 'POST', '/auth/signup', { username: 'ada', password: 'secret123' })).status, 409);
+  assert.equal((await call(null, 'POST', '/auth/signup', { username: 'x', password: 'secret123' })).status, 400);
+  assert.equal((await call(null, 'POST', '/auth/login', { username: 'ada', password: 'nope' })).status, 401);
+  const login = await ok<AuthResponse>(null, 'POST', '/auth/login', { username: 'ADA', password: 'secret123' });
+  assert.equal(login.user.id, a.user.id);
+  assert.equal((await call(null, 'GET', '/daily/' + TODAY)).status, 401);
+  await ok(login.token, 'POST', '/auth/logout');
+  assert.equal((await call(login.token, 'GET', '/auth/me')).status, 401);
+});
+
+test('daily game, word stats, friends and leaderboards', async () => {
+  const p1 = await signup('p_one');
+  const p2 = await signup('p_two');
+  const p3 = await signup('p_three');
+
+  const status = await ok<DailyStatus>(p1.token, 'GET', `/daily/${TODAY}`);
+  assert.equal(status.state, 'new');
+  assert.equal(status.number, 13);
+
+  // Results are hidden until you play.
+  assert.equal((await call(p1.token, 'GET', `/daily/${TODAY}/results`)).status, 403);
+  // Far-future and pre-launch days are refused.
+  assert.equal((await call(p1.token, 'POST', `/daily/2027-01-20/start`)).status, 400);
+
+  const s1 = await ok<PlaySession>(p1.token, 'POST', `/daily/${TODAY}/start`);
+  assert.equal(s1.board.tiles.length, 16);
+  assert.ok(s1.totalWords >= 50, `board has ${s1.totalWords} words`);
+  const all = dict.solve(s1.board.tiles, 4);
+  assert.equal(all.length, s1.totalWords);
+  // The app can check words against the hashes without knowing the words.
+  assert.ok(s1.hashes.includes(hashWord(s1.salt, all[0])));
+  for (const w of all) assert.ok(findPath(s1.board.tiles, 4, w), `can trace ${w}`);
+
+  // Everyone gets the same board.
+  const s2 = await ok<PlaySession>(p2.token, 'POST', `/daily/${TODAY}/start`);
+  assert.deepEqual(s2.board, s1.board);
+
+  const [w0, w1, w2, w3] = all;
+  // Invalid and duplicate words are dropped.
+  const saved = await ok(p1.token, 'POST', `/daily/${TODAY}/words`, { words: [w0, 'zzzzqx', w0, w1] });
+  assert.deepEqual(saved.words, [w0, w1]);
+  // Resuming returns saved words.
+  assert.deepEqual((await ok<PlaySession>(p1.token, 'POST', `/daily/${TODAY}/start`)).words, [w0, w1]);
+  assert.equal((await ok<DailyStatus>(p1.token, 'GET', `/daily/${TODAY}`)).state, 'playing');
+
+  await ok(p1.token, 'POST', `/daily/${TODAY}/finish`, { words: [w0, w1, w2] });
+  await ok(p2.token, 'POST', `/daily/${TODAY}/finish`, { words: [w0, w3] });
+
+  const res = await ok<DailyResults>(p1.token, 'GET', `/daily/${TODAY}/results`);
+  assert.equal(res.players, 2);
+  assert.equal(res.me.score, wordScore(w0) + wordScore(w1) + wordScore(w2));
+  const stat = (w: string) => res.words.find((x) => x.word === w)!;
+  assert.equal(stat(w0).pct, 100);
+  assert.equal(stat(w1).pct, 50);
+  assert.equal(stat(w3).pct, 50);
+  assert.equal(stat(w3).mine, false);
+  assert.equal(res.friends.length, 1, 'only yourself until you add friends');
+
+  // Finishing again doesn't change anything.
+  await ok(p1.token, 'POST', `/daily/${TODAY}/finish`, { words: all.slice(0, 50) });
+  assert.equal((await ok<DailyResults>(p1.token, 'GET', `/daily/${TODAY}/results`)).me.words.length, 3);
+
+  // p3 starts and walks away: the server closes the game after the timer + grace.
+  await ok(p3.token, 'POST', `/daily/${TODAY}/start`);
+  await ok(p3.token, 'POST', `/daily/${TODAY}/words`, { words: [w0] });
+  clock += 4 * 60_000 + 31_000;
+  assert.equal((await ok<DailyStatus>(p3.token, 'GET', `/daily/${TODAY}`)).state, 'done');
+  // Words sent after it closed are ignored.
+  await ok(p3.token, 'POST', `/daily/${TODAY}/words`, { words: [w1] });
+  const res3 = await ok<DailyResults>(p3.token, 'GET', `/daily/${TODAY}/results`);
+  assert.deepEqual(res3.me.words, [w0]);
+  assert.equal(res3.players, 3);
+  assert.equal(Math.round(res3.words.find((x) => x.word === w0)!.pct), 100);
+
+  // Friends
+  await ok(p1.token, 'POST', '/friends/request', { username: 'P_TWO' });
+  assert.equal((await call(p1.token, 'POST', '/friends/request', { username: 'p_two' })).status, 409);
+  const inbox = await ok<FriendsList>(p2.token, 'GET', `/friends?day=${TODAY}`);
+  assert.equal(inbox.incoming[0].username, 'p_one');
+  await ok(p2.token, 'POST', `/friends/${p1.user.id}/accept`);
+  const list = await ok<FriendsList>(p1.token, 'GET', `/friends?day=${TODAY}`);
+  assert.equal(list.friends.length, 1);
+  assert.equal(list.friends[0].today?.wordCount, 2);
+  // Asking someone who already asked you accepts straight away.
+  await ok(p3.token, 'POST', '/friends/request', { username: 'p_one' });
+  const back = await ok(p1.token, 'POST', '/friends/request', { username: 'p_three' });
+  assert.equal(back.status, 'accepted');
+
+  const withFriends = await ok<DailyResults>(p1.token, 'GET', `/daily/${TODAY}/results`);
+  assert.equal(withFriends.friends.length, 3);
+
+  const lb = await ok<Leaderboard>(p2.token, 'GET', `/leaderboard?scope=friends&period=today&day=${TODAY}`);
+  assert.deepEqual(lb.rows.map((r) => r.user.username), ['p_one', 'p_two']);
+  assert.equal(lb.me?.rank, 2);
+  const global = await ok<Leaderboard>(p2.token, 'GET', `/leaderboard?scope=global&period=week&day=${TODAY}`);
+  assert.equal(global.totalPlayers, 3);
+
+  const search = await ok(p1.token, 'GET', '/users/search?q=p_t');
+  assert.equal(search.users.length, 2);
+
+  // Stats and history
+  const stats = await ok<Stats>(p1.token, 'GET', `/me/stats?day=${TODAY}`);
+  assert.equal(stats.games, 1);
+  assert.equal(stats.currentStreak, 1);
+  const hist = await ok(p1.token, 'GET', `/me/history?day=${TODAY}`);
+  assert.equal(hist.days[0].day, TODAY);
+  assert.equal(hist.days[0].score, res.me.score);
+});
+
+test('streaks across days', async () => {
+  const u = await signup('streaker');
+  const days = ['2026-12-10', '2026-12-11', '2026-12-12'];
+  const saved = clock;
+  for (const day of days) {
+    clock = Date.parse(day + 'T12:00:00Z');
+    const s = await ok<PlaySession>(u.token, 'POST', `/daily/${day}/start`);
+    await ok(u.token, 'POST', `/daily/${day}/finish`, { words: dict.solve(s.board.tiles, 4).slice(0, 5) });
+  }
+  clock = saved;
+  const stats = await ok<Stats>(u.token, 'GET', `/me/stats?day=${TODAY}`);
+  assert.equal(stats.currentStreak, 3, 'streak survives until you miss a whole day');
+  assert.equal(stats.maxStreak, 3);
+  // Past days you missed can't be played but their results are open.
+  assert.equal((await call(u.token, 'POST', `/daily/2026-12-05/start`)).status, 403);
+  const old = await ok<DailyResults>(u.token, 'GET', `/daily/2026-12-05/results`);
+  assert.equal(old.me.played, false);
+  assert.ok(old.words.length > 0);
+});
+
+test('group match: shared words are crossed off, rounds advance, someone wins', async () => {
+  const [a, b, c] = await Promise.all(['gAmy', 'gBen', 'gCat'].map(signup));
+  const group = await ok<GroupDetail>(a.token, 'POST', '/groups', { name: 'Fam', targetScore: 25, boardSize: 4, roundSeconds: 120 });
+  assert.equal(group.members.length, 1);
+  // b joins with the code; c gets added as a friend.
+  await ok(b.token, 'POST', '/groups/join', { code: group.inviteCode.toLowerCase() });
+  assert.equal((await call(a.token, 'POST', `/groups/${group.id}/members`, { userId: c.user.id })).status, 403);
+  await ok(a.token, 'POST', '/friends/request', { username: 'gCat' });
+  await ok(c.token, 'POST', `/friends/${a.user.id}/accept`);
+  await ok(a.token, 'POST', `/groups/${group.id}/members`, { userId: c.user.id });
+
+  // Not a member: can't see it.
+  const outsider = await signup('gOut');
+  assert.equal((await call(outsider.token, 'GET', `/groups/${group.id}`)).status, 404);
+
+  let g = await ok<GroupDetail>(a.token, 'POST', `/groups/${group.id}/matches`);
+  assert.equal(g.match?.status, 'active');
+  assert.equal(g.match?.current?.number, 1);
+  assert.equal((await call(b.token, 'POST', `/groups/${group.id}/matches`)).status, 409);
+  const round1 = g.match!.current!.id;
+
+  const sa = await ok<PlaySession>(a.token, 'POST', `/rounds/${round1}/start`);
+  assert.equal(sa.seconds, 120);
+  const words = dict.solve(sa.board.tiles, 4);
+  const [x1, x2, x3, x4, x5, x6] = words;
+
+  // a: x1 x2 x3   b: x1 x4   c: x2 x5 x6
+  // shared: x1 (a,b), x2 (a,c). a keeps x3, b keeps x4, c keeps x5 x6.
+  await ok(a.token, 'POST', `/rounds/${round1}/finish`, { words: [x1, x2, x3] });
+  let list = await ok<{ groups: GroupSummary[] }>(a.token, 'GET', '/groups');
+  assert.equal(list.groups[0].match?.myState, 'waiting');
+  assert.equal(list.groups[0].match?.waitingOn, 2);
+  list = await ok<{ groups: GroupSummary[] }>(b.token, 'GET', '/groups');
+  assert.equal(list.groups[0].match?.myState, 'play');
+
+  // Other players' words stay hidden until the round resolves.
+  const early = await ok<RoundReveal>(b.token, 'GET', `/rounds/${round1}`);
+  assert.equal(early.status, 'open');
+  assert.equal(early.players.find((p) => p.user.id === a.user.id)!.words.length, 0);
+
+  await ok(b.token, 'POST', `/rounds/${round1}/start`);
+  await ok(b.token, 'POST', `/rounds/${round1}/finish`, { words: [x1, x4] });
+  await ok(c.token, 'POST', `/rounds/${round1}/start`);
+  await ok(c.token, 'POST', `/rounds/${round1}/finish`, { words: [x2, x5, x6] });
+
+  const rev = await ok<RoundReveal>(a.token, 'GET', `/rounds/${round1}`);
+  assert.equal(rev.status, 'resolved');
+  const pa = rev.players.find((p) => p.user.id === a.user.id)!;
+  const pb = rev.players.find((p) => p.user.id === b.user.id)!;
+  const pc = rev.players.find((p) => p.user.id === c.user.id)!;
+  assert.deepEqual(pa.words.find((w) => w.word === x1)!.sharedWith, [b.user.id]);
+  assert.deepEqual(pa.words.find((w) => w.word === x3)!.sharedWith, []);
+  assert.equal(pa.score, wordScore(x3));
+  assert.equal(pb.score, wordScore(x4));
+  assert.equal(pc.score, wordScore(x5) + wordScore(x6));
+  assert.equal(pa.rawScore, wordScore(x1) + wordScore(x2) + wordScore(x3));
+  assert.equal(pa.totalBefore, 0);
+  assert.equal(pa.totalAfter, pa.score);
+  assert.ok(rev.match.nextRoundId, 'next round was created');
+
+  // Everyone has a new reveal to watch.
+  list = await ok<{ groups: GroupSummary[] }>(c.token, 'GET', '/groups');
+  assert.equal(list.groups[0].match?.myState, 'reveal');
+  await ok(c.token, 'POST', `/rounds/${round1}/seen`);
+  list = await ok<{ groups: GroupSummary[] }>(c.token, 'GET', '/groups');
+  assert.equal(list.groups[0].match?.myState, 'play');
+
+  // Round 2: c never plays; after the deadline the round resolves without them.
+  const round2 = rev.match.nextRoundId!;
+  const s2 = await ok<PlaySession>(a.token, 'POST', `/rounds/${round2}/start`);
+  // Short words only, so nobody reaches the target by accident.
+  const w2 = dict.solve(s2.board.tiles, 4).reverse();
+  await ok(a.token, 'POST', `/rounds/${round2}/finish`, { words: w2.slice(0, 3) });
+  await ok(b.token, 'POST', `/rounds/${round2}/start`);
+  await ok(b.token, 'POST', `/rounds/${round2}/finish`, { words: w2.slice(2, 4) });
+  g = await ok<GroupDetail>(a.token, 'GET', `/groups/${group.id}`);
+  assert.equal(g.match?.current?.number, 2, 'still waiting on c');
+  clock += 25 * 3600_000;
+  g = await ok<GroupDetail>(a.token, 'GET', `/groups/${group.id}`);
+  assert.equal(g.match?.current?.number, 3);
+  const rev2 = await ok<RoundReveal>(b.token, 'GET', `/rounds/${round2}`);
+  assert.equal(rev2.players.find((p) => p.user.id === c.user.id)!.missed, true);
+  assert.equal(rev2.players.find((p) => p.user.id === a.user.id)!.score, wordScore(w2[0]) + wordScore(w2[1]));
+
+  // Keep playing rounds where a scores big and alone until a wins.
+  let guard = 0;
+  while (g.match?.status === 'active' && guard++ < 20) {
+    const rid = g.match.current!.id;
+    const s = await ok<PlaySession>(a.token, 'POST', `/rounds/${rid}/start`);
+    await ok(a.token, 'POST', `/rounds/${rid}/finish`, { words: dict.solve(s.board.tiles, 4).slice(0, 8) });
+    for (const p of [b, c]) {
+      await ok(p.token, 'POST', `/rounds/${rid}/start`);
+      await ok(p.token, 'POST', `/rounds/${rid}/finish`, { words: [] });
+    }
+    g = await ok<GroupDetail>(a.token, 'GET', `/groups/${group.id}`);
+  }
+  assert.equal(g.match?.status, 'finished');
+  assert.equal(g.match?.winnerId, a.user.id);
+  assert.equal(g.members.find((m) => m.id === a.user.id)!.wins, 1);
+  const stats = await ok<Stats>(a.token, 'GET', `/me/stats?day=${TODAY}`);
+  assert.equal(stats.groupWins, 1);
+
+  // A new match can start.
+  g = await ok<GroupDetail>(b.token, 'POST', `/groups/${group.id}/matches`);
+  assert.equal(g.match?.status, 'active');
+  assert.equal(g.pastMatches.length, 1);
+  assert.equal(g.pastMatches[0].winner?.id, a.user.id);
+
+  // If players leave so only one is left, that player wins.
+  await ok(b.token, 'DELETE', `/groups/${group.id}/members/${b.user.id}`);
+  await ok(a.token, 'DELETE', `/groups/${group.id}/members/${c.user.id}`);
+  g = await ok<GroupDetail>(a.token, 'GET', `/groups/${group.id}`);
+  assert.equal(g.match?.status, 'finished');
+  assert.equal(g.match?.winnerId, a.user.id);
+  assert.equal(g.members.length, 1);
+});
+
+test('groups hold at most 8 players and ties keep the match going', async () => {
+  const users = await Promise.all(Array.from({ length: 9 }, (_, i) => signup(`cap${i}`)));
+  const g = await ok<GroupDetail>(users[0].token, 'POST', '/groups', { name: 'Big', targetScore: 25 });
+  for (const u of users.slice(1, 8)) await ok(u.token, 'POST', '/groups/join', { code: g.inviteCode });
+  const full = await call(users[8].token, 'POST', '/groups/join', { code: g.inviteCode });
+  assert.equal(full.status, 409);
+
+  // Tie at the top: two players with identical unique scores over the target.
+  const [p, q] = await Promise.all([signup('tieP'), signup('tieQ')]);
+  const tg = await ok<GroupDetail>(p.token, 'POST', '/groups', { name: 'Tie', targetScore: 25 });
+  await ok(q.token, 'POST', '/groups/join', { code: tg.inviteCode });
+  let d = await ok<GroupDetail>(p.token, 'POST', `/groups/${tg.id}/matches`);
+  const rid = d.match!.current!.id;
+  const s = await ok<PlaySession>(p.token, 'POST', `/rounds/${rid}/start`);
+  const words = dict.solve(s.board.tiles, 4);
+  // Split words so both get the same unique score of at least 25.
+  const pw: string[] = [];
+  const qw: string[] = [];
+  let ps = 0;
+  let qs = 0;
+  for (const w of words) {
+    if (ps < 25 || ps !== qs) {
+      if (ps <= qs) { pw.push(w); ps += wordScore(w); } else { qw.push(w); qs += wordScore(w); }
+    }
+    if (ps >= 25 && ps === qs) break;
+  }
+  assert.equal(ps, qs);
+  await ok(p.token, 'POST', `/rounds/${rid}/finish`, { words: pw });
+  await ok(q.token, 'POST', `/rounds/${rid}/start`);
+  await ok(q.token, 'POST', `/rounds/${rid}/finish`, { words: qw });
+  d = await ok<GroupDetail>(p.token, 'GET', `/groups/${tg.id}`);
+  assert.equal(d.match?.status, 'active', 'a tie at the top plays another round');
+  assert.equal(d.match?.current?.number, 2);
+});

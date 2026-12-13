@@ -1,0 +1,258 @@
+import { Router } from 'express';
+import type {
+  FriendsList, HistoryDay, Leaderboard, LeaderboardPeriod, LeaderboardRow, LeaderboardScope, Stats, UserSummary,
+} from '../../shared/api.ts';
+import { addDays, dayNumber, EPOCH_DAY, isDayString } from '../../shared/game.ts';
+import { type Ctx, currentUser, friendIds, toUser, usersById } from './context.ts';
+import { utcDay } from './daily.ts';
+import { badRequest, conflict, intParam, json, notFound, strField } from './http.ts';
+
+function pair(x: number, y: number): [number, number] {
+  return x < y ? [x, y] : [y, x];
+}
+
+function dayQuery(ctx: Ctx, v: unknown): string {
+  if (typeof v === 'string' && isDayString(v)) return v;
+  return utcDay(ctx.now());
+}
+
+export function friendRoutes(ctx: Ctx): Router {
+  const r = Router();
+
+  r.get('/', json((req): FriendsList => {
+    const me = currentUser(req);
+    const day = dayQuery(ctx, req.query.day);
+    const rows = ctx.db.all<{ a: number; b: number; requester: number; status: string }>(
+      'SELECT a, b, requester, status FROM friendships WHERE a = ? OR b = ?',
+      me.id, me.id,
+    );
+    const other = (row: { a: number; b: number }) => (row.a === me.id ? row.b : row.a);
+    const users = usersById(ctx.db, rows.map(other));
+    const accepted = rows.filter((x) => x.status === 'accepted').map(other);
+    const today = new Map(
+      accepted.length
+        ? ctx.db.all<{ user_id: number; score: number; words: string }>(
+            `SELECT user_id, score, words FROM daily_plays WHERE day = ? AND finished_at IS NOT NULL
+             AND user_id IN (${accepted.map(() => '?').join(',')})`,
+            day, ...accepted,
+          ).map((p) => [p.user_id, { score: p.score, wordCount: JSON.parse(p.words).length }])
+        : [],
+    );
+    const byName = (a: UserSummary, b: UserSummary) => a.username.localeCompare(b.username);
+    return {
+      friends: accepted.map((id) => ({ ...users.get(id)!, today: today.get(id) ?? null })).sort(byName),
+      incoming: rows.filter((x) => x.status === 'pending' && x.requester !== me.id).map((x) => users.get(other(x))!).sort(byName),
+      outgoing: rows.filter((x) => x.status === 'pending' && x.requester === me.id).map((x) => users.get(other(x))!).sort(byName),
+    };
+  }));
+
+  r.post('/request', json((req) => {
+    const me = currentUser(req);
+    const username = strField(req.body, 'username');
+    const target = ctx.db.one<{ id: number; username: string; color: string }>(
+      'SELECT id, username, color FROM users WHERE username = ?',
+      username,
+    );
+    if (!target) throw notFound(`No player called "${username}"`);
+    if (target.id === me.id) throw badRequest("You can't add yourself");
+    const [a, b] = pair(me.id, target.id);
+    const existing = ctx.db.one<{ requester: number; status: string }>('SELECT requester, status FROM friendships WHERE a = ? AND b = ?', a, b);
+    if (existing?.status === 'accepted') throw conflict('You are already friends');
+    if (existing && existing.requester === me.id) throw conflict('Request already sent');
+    if (existing) {
+      // They already asked us: adding them back accepts.
+      ctx.db.run(`UPDATE friendships SET status = 'accepted' WHERE a = ? AND b = ?`, a, b);
+      return { status: 'accepted', user: toUser(target) };
+    }
+    ctx.db.run(
+      `INSERT INTO friendships (a, b, requester, status, created_at) VALUES (?, ?, ?, 'pending', ?)`,
+      a, b, me.id, ctx.now(),
+    );
+    return { status: 'pending', user: toUser(target) };
+  }));
+
+  r.post('/:userId/accept', json((req) => {
+    const me = currentUser(req);
+    const [a, b] = pair(me.id, intParam(req, 'userId'));
+    const n = ctx.db.run(
+      `UPDATE friendships SET status = 'accepted' WHERE a = ? AND b = ? AND status = 'pending' AND requester != ?`,
+      a, b, me.id,
+    ).changes;
+    if (!n) throw notFound('No friend request from that player');
+    return { ok: true };
+  }));
+
+  // Declines a request, cancels one you sent, or removes a friend.
+  r.delete('/:userId', json((req) => {
+    const me = currentUser(req);
+    const [a, b] = pair(me.id, intParam(req, 'userId'));
+    ctx.db.run('DELETE FROM friendships WHERE a = ? AND b = ?', a, b);
+    return { ok: true };
+  }));
+
+  return r;
+}
+
+export function userRoutes(ctx: Ctx): Router {
+  const r = Router();
+  r.get('/search', json((req) => {
+    const me = currentUser(req);
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    if (q.length < 2) return { users: [] };
+    const like = q.replace(/[%_\\]/g, (c) => '\\' + c) + '%';
+    const rows = ctx.db.all<{ id: number; username: string; color: string }>(
+      `SELECT id, username, color FROM users WHERE username LIKE ? ESCAPE '\\' AND id != ? ORDER BY length(username), username LIMIT 10`,
+      like, me.id,
+    );
+    return { users: rows.map(toUser) };
+  }));
+  return r;
+}
+
+export function leaderboardRoutes(ctx: Ctx): Router {
+  const r = Router();
+  r.get('/', json((req): Leaderboard => {
+    const me = currentUser(req);
+    const scope = (req.query.scope === 'global' ? 'global' : 'friends') as LeaderboardScope;
+    const period = (['today', 'week', 'all'].includes(String(req.query.period)) ? req.query.period : 'today') as LeaderboardPeriod;
+    const day = dayQuery(ctx, req.query.day);
+    const from = period === 'today' ? day : period === 'week' ? addDays(day, -6) : '0000-00-00';
+
+    const ids = scope === 'friends' ? [me.id, ...friendIds(ctx.db, me.id)] : null;
+    const userFilter = ids ? `AND user_id IN (${ids.map(() => '?').join(',')})` : '';
+    const params = [from, day, ...(ids ?? [])];
+
+    const totals = `SELECT user_id, SUM(score) AS score, COUNT(*) AS games FROM daily_plays
+      WHERE finished_at IS NOT NULL AND day BETWEEN ? AND ? ${userFilter} GROUP BY user_id`;
+    const top = ctx.db.all<{ user_id: number; score: number; games: number }>(
+      `${totals} ORDER BY score DESC, games ASC, user_id ASC LIMIT 100`,
+      ...params,
+    );
+    const totalPlayers = ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM (${totals})`, ...params)!.n;
+    const users = usersById(ctx.db, [...top.map((t) => t.user_id), me.id]);
+
+    const rows: LeaderboardRow[] = [];
+    top.forEach((t, i) => {
+      const rank = i > 0 && t.score === top[i - 1].score ? rows[i - 1].rank : i + 1;
+      rows.push({ rank, user: users.get(t.user_id)!, score: t.score, games: t.games });
+    });
+
+    let mine: LeaderboardRow | null = rows.find((x) => x.user.id === me.id) ?? null;
+    if (!mine) {
+      const m = ctx.db.one<{ score: number; games: number }>(
+        `SELECT SUM(score) AS score, COUNT(*) AS games FROM daily_plays WHERE finished_at IS NOT NULL AND day BETWEEN ? AND ? AND user_id = ?`,
+        from, day, me.id,
+      );
+      if (m && m.games > 0) {
+        const above = ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM (${totals}) WHERE score > ?`, ...params, m.score)!.n;
+        mine = { rank: above + 1, user: users.get(me.id)!, score: m.score, games: m.games };
+      }
+    }
+    return { scope, period, day, rows, me: mine, totalPlayers };
+  }));
+  return r;
+}
+
+export function statsRoutes(ctx: Ctx): Router {
+  const r = Router();
+
+  r.get('/stats', json((req): Stats => {
+    const me = currentUser(req);
+    const today = dayQuery(ctx, req.query.day);
+    const plays = ctx.db.all<{ day: string; score: number; words: string }>(
+      'SELECT day, score, words FROM daily_plays WHERE user_id = ? AND finished_at IS NOT NULL ORDER BY day',
+      me.id,
+    );
+    let best = 0;
+    let bestDay: string | null = null;
+    let total = 0;
+    let totalWords = 0;
+    let longest: string | null = null;
+    let maxStreak = 0;
+    let run = 0;
+    let prev: string | null = null;
+    const buckets = [
+      { label: '0–9', min: 0 }, { label: '10–19', min: 10 }, { label: '20–29', min: 20 },
+      { label: '30–39', min: 30 }, { label: '40–59', min: 40 }, { label: '60+', min: 60 },
+    ];
+    const distribution = buckets.map((b) => ({ label: b.label, count: 0 }));
+    for (const p of plays) {
+      total += p.score;
+      if (p.score > best || bestDay === null) {
+        best = p.score;
+        bestDay = p.day;
+      }
+      const ws: string[] = JSON.parse(p.words);
+      totalWords += ws.length;
+      for (const w of ws) if (!longest || w.length > longest.length) longest = w;
+      run = prev && addDays(prev, 1) === p.day ? run + 1 : 1;
+      maxStreak = Math.max(maxStreak, run);
+      prev = p.day;
+      let idx = 0;
+      buckets.forEach((b, i) => { if (p.score >= b.min) idx = i; });
+      distribution[idx].count++;
+    }
+    // The current streak is still alive if the last game was today or yesterday.
+    let currentStreak = 0;
+    const days = new Set(plays.map((p) => p.day));
+    let d = days.has(today) ? today : addDays(today, -1);
+    while (days.has(d)) {
+      currentStreak++;
+      d = addDays(d, -1);
+    }
+    const groupWins = ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM matches WHERE winner_id = ? AND status = 'finished'`, me.id)!.n;
+    return {
+      games: plays.length,
+      totalScore: total,
+      avgScore: plays.length ? Math.round((total / plays.length) * 10) / 10 : 0,
+      bestScore: best,
+      bestDay,
+      currentStreak,
+      maxStreak,
+      totalWords,
+      longestWord: longest,
+      distribution,
+      groupWins,
+    };
+  }));
+
+  r.get('/history', json((req) => {
+    const me = currentUser(req);
+    const today = dayQuery(ctx, req.query.day);
+    const created = ctx.db.one<{ created_at: number }>('SELECT created_at FROM users WHERE id = ?', me.id)!.created_at;
+    const first = ctx.db.one<{ day: string | null }>('SELECT MIN(day) AS day FROM daily_plays WHERE user_id = ?', me.id)!.day;
+    let start = addDays(utcDay(created), -1);
+    if (first && first < start) start = first;
+    if (start < EPOCH_DAY) start = EPOCH_DAY;
+    const end = today > addDays(utcDay(ctx.now()), 1) ? addDays(utcDay(ctx.now()), 1) : today;
+    if (start < addDays(end, -365)) start = addDays(end, -365);
+
+    const mine = new Map(
+      ctx.db.all<{ day: string; score: number; words: string; finished_at: number | null }>(
+        'SELECT day, score, words, finished_at FROM daily_plays WHERE user_id = ? AND day BETWEEN ? AND ?',
+        me.id, start, end,
+      ).map((p) => [p.day, p]),
+    );
+    const counts = new Map(
+      ctx.db.all<{ day: string; n: number }>(
+        'SELECT day, COUNT(*) AS n FROM daily_plays WHERE finished_at IS NOT NULL AND day BETWEEN ? AND ? GROUP BY day',
+        start, end,
+      ).map((c) => [c.day, c.n]),
+    );
+    const days: HistoryDay[] = [];
+    for (let d = end; d >= start; d = addDays(d, -1)) {
+      const p = mine.get(d);
+      const done = p && p.finished_at;
+      days.push({
+        day: d,
+        number: dayNumber(d),
+        score: done ? p.score : null,
+        wordCount: done ? JSON.parse(p.words).length : null,
+        players: counts.get(d) ?? 0,
+      });
+    }
+    return { days };
+  }));
+
+  return r;
+}

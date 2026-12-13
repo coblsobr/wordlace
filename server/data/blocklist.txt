@@ -1,0 +1,2 @@
+# Words listed here are never accepted and never shown in "all words" lists.
+# One word per line, lowercase. Run `npm run dict` after editing.

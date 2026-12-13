@@ -1,0 +1,8 @@
+{
+  "appId": "com.wordlace.app",
+  "appName": "Wordlace",
+  "webDir": "dist/public",
+  "android": {
+    "backgroundColor": "#f4efe6"
+  }
+}

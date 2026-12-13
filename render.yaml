@@ -1,0 +1,17 @@
+# One-click deploy on Render (render.com): New > Blueprint > pick this repo.
+# The disk keeps the database (players, scores, groups) safe across deploys.
+services:
+  - type: web
+    name: wordlace
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_PATH
+        value: /data/wordlace.sqlite
+      - key: TRUST_PROXY
+        value: "1"
+    disk:
+      name: wordlace-data
+      mountPath: /data
+      sizeGB: 1

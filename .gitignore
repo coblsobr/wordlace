@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.sqlite
+*.sqlite-*
+*.sqlite.secret
+*.zip
+.DS_Store
+android/app/src/main/assets/public/

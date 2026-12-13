@@ -1,0 +1,49 @@
+{
+  "name": "wordlace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Daily word-grid game with friends, leaderboards and group matches.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "tsx watch --disable-warning=ExperimentalWarning server/src/index.ts",
+    "dev:app": "vite",
+    "build": "npm run build:app && npm run build:server",
+    "build:app": "vite build",
+    "build:server": "esbuild server/src/index.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/server.js && node scripts/copy-data.mjs",
+    "start": "node --disable-warning=ExperimentalWarning dist/server.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --disable-warning=ExperimentalWarning --import tsx --test tests/*.test.ts",
+    "seed": "tsx scripts/seed-demo.ts",
+    "dict": "node scripts/build-dictionary.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "android:sync": "npm run build:app && cap sync android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^9.2.0",
+    "@fontsource/fredoka": "^5.3.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.4",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "word-list": "^4.1.0",
+    "wordlist-english": "^1.2.1"
+  }
+}

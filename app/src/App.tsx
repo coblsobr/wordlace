@@ -1,0 +1,79 @@
+import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
+import { AuthProvider, useAuth } from './auth';
+import { Icon } from './components/icons';
+import { Spinner, ToastProvider } from './components/ui';
+import { DailyPlay } from './pages/DailyPlay';
+import { DailyResults } from './pages/DailyResults';
+import { Friends } from './pages/Friends';
+import { GroupDetailPage } from './pages/GroupDetail';
+import { Groups } from './pages/Groups';
+import { History } from './pages/History';
+import { Home } from './pages/Home';
+import { LeaderboardPage } from './pages/Leaderboard';
+import { Login } from './pages/Login';
+import { Profile } from './pages/Profile';
+import { RoundPlay } from './pages/RoundPlay';
+import { RoundRevealPage } from './pages/RoundReveal';
+
+const TABS = [
+  { to: '/', icon: 'today', label: 'Today', end: true },
+  { to: '/groups', icon: 'groups', label: 'Groups' },
+  { to: '/leaderboard', icon: 'trophy', label: 'Ranks' },
+  { to: '/friends', icon: 'friends', label: 'Friends' },
+  { to: '/me', icon: 'me', label: 'Me' },
+];
+
+function TabBar() {
+  return (
+    <nav className="tabbar">
+      {TABS.map((t) => (
+        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'on' : '')}>
+          <Icon name={t.icon} />
+          <span>{t.label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function Shell() {
+  const { user, ready } = useAuth();
+  const loc = useLocation();
+  if (!ready) return <Spinner />;
+  if (!user) return <Login />;
+  // Full-screen pages (playing, reveals) hide the tab bar.
+  const immersive = /^\/(play|round)\//.test(loc.pathname);
+  return (
+    <div className={`shell ${immersive ? 'immersive' : ''}`}>
+      <main className="page">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/play/daily/:day" element={<DailyPlay />} />
+          <Route path="/results/:day" element={<DailyResults />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
+          <Route path="/friends" element={<Friends />} />
+          <Route path="/groups" element={<Groups />} />
+          <Route path="/groups/:id" element={<GroupDetailPage />} />
+          <Route path="/play/round/:id" element={<RoundPlay />} />
+          <Route path="/round/:id" element={<RoundRevealPage />} />
+          <Route path="/me" element={<Profile />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      {!immersive && <TabBar />}
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <HashRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <Shell />
+        </AuthProvider>
+      </ToastProvider>
+    </HashRouter>
+  );
+}
