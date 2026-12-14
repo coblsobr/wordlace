@@ -3,6 +3,6 @@
   "appName": "Wordlace",
   "webDir": "dist/public",
   "android": {
-    "backgroundColor": "#f4efe6"
+    "backgroundColor": "#173d38"
   }
 }

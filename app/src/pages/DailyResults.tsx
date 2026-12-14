@@ -6,7 +6,7 @@ import { useMe } from '../auth';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
 import { Avatar, ErrorBox, PageHeader, Segmented, Spinner, useToast } from '../components/ui';
-import { useApi } from '../hooks';
+import { useApi, useCountUp } from '../hooks';
 import { formatDay, formatPct, plural, rarityClass, shareText, upper } from '../util';
 
 type Sort = 'rare' | 'long';
@@ -42,6 +42,7 @@ export function DailyResults() {
   const [openFriend, setOpenFriend] = useState<number | null>(null);
 
   const data = res.data;
+  const shownScore = useCountUp(0, data?.me.score ?? 0, !!data?.me.finished, 1000);
   const mine = useMemo(() => (data ? sortWords(data.words.filter((w) => w.mine), sort) : []), [data, sort]);
   const missed = useMemo(
     () => (data ? [...data.words.filter((w) => !w.mine)].sort((a, b) => b.pct - a.pct || b.word.length - a.word.length) : []),
@@ -99,7 +100,7 @@ export function DailyResults() {
         <div className="results-summary">
           {data.me.finished ? (
             <>
-              <div className="big-score">{data.me.score}</div>
+              <div className="big-score">{shownScore}</div>
               <div className="muted">points</div>
               <div className="summary-lines">
                 <span>

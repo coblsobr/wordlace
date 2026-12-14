@@ -6,9 +6,11 @@ import { maxScoreOf } from '../../../shared/dictionary';
 import { minWordLength, wordScore } from '../../../shared/game';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
-import { ErrorBox, PageHeader, Segmented } from '../components/ui';
+import { Confetti, ErrorBox, PageHeader, Segmented } from '../components/ui';
+import { ROLL_MS } from '../components/Board';
 import { GameScreen, type GameSetup } from '../game/GameScreen';
 import { loadLocalDictionary } from '../game/localDictionary';
+import { useCountUp, useShake } from '../hooks';
 import { formatClock, plural, upper } from '../util';
 
 // Random mode runs entirely on the phone: boards are made and checked locally,
@@ -34,6 +36,7 @@ interface Played {
   found: string[];
   score: number;
   maxScore: number;
+  newBest: boolean;
 }
 
 const SETTINGS_KEY = 'wl.random.settings';
@@ -61,7 +64,7 @@ function makeGame(dict: Dictionary, settings: Settings) {
     board: { size: b.size, tiles: b.tiles },
     minLength: minWordLength(b.size),
     seconds: settings.seconds,
-    startedAt: Date.now(),
+    startedAt: Date.now() + ROLL_MS, // the clock starts once the dice-roll intro has finished
     totalWords: b.words.length,
     words: [],
     finished: false,
@@ -77,6 +80,8 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
   const mine = [...played.found].sort((a, b) => b.length - a.length || a.localeCompare(b));
   const missed = played.all.filter((w) => !found.has(w));
   const longestPossible = played.all[0];
+  const shownScore = useCountUp(0, played.score, true, 900);
+  const canShake = typeof window !== 'undefined' && 'ontouchstart' in window;
 
   return (
     <div className="results">
@@ -86,8 +91,9 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
           <div className="muted small center">{traced ? upper(traced) : 'Tap a word to trace it'}</div>
         </div>
         <div className="results-summary">
-          <div className="big-score">{played.score}</div>
+          <div className="big-score">{shownScore}</div>
           <div className="muted">points</div>
+          {played.newBest && <div className="new-best">New best!</div>}
           <div className="summary-lines">
             <span>
               <b>{played.found.length}</b> of {played.all.length} words
@@ -105,8 +111,10 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
       </section>
 
       <button className="btn big pulse" onClick={onNext}>
-        <Icon name="play" size={20} /> Next board
+        <Icon name="dice" size={22} /> Next board
       </button>
+      {canShake && <p className="muted small center shake-hint">or give your phone a shake</p>}
+      {played.newBest && <Confetti />}
 
       {mine.length > 0 && (
         <section>
@@ -177,7 +185,9 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
     (words: string[]) => {
       if (!current) return;
       const score = words.reduce((s, w) => s + wordScore(w), 0);
+      const prevBest = stats.best[String(current.game.board.size)] ?? 0;
       setPlayed({
+        newBest: prevBest > 0 && score > prevBest,
         seed: current.seed,
         tiles: current.game.board.tiles,
         size: current.game.board.size,
@@ -200,8 +210,11 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
         return next;
       });
     },
-    [current],
+    [current, stats],
   );
+
+  // Shake the phone on the setup or results screen to deal a new board.
+  useShake(start, view !== 'playing' && !!dict);
 
   const onDone = useCallback(() => setView('results'), []);
   const title = useMemo(

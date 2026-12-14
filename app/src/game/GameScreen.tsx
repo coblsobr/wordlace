@@ -72,7 +72,9 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
   const [trace, setTrace] = useState('');
   const [typed, setTyped] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [flash, setFlash] = useState<{ kind: FlashKind; path: number[]; key: number } | null>(null);
+  const [flash, setFlash] = useState<{ kind: FlashKind; path: number[]; key: number; points?: number } | null>(null);
+  // New boards get the dice-roll intro; a resumed game shows its letters straight away.
+  const [intro] = useState(() => game.words.length === 0 && !game.finished);
   const [rotation, setRotation] = useState(0);
   const [phase, setPhase] = useState<'playing' | 'ending' | 'error'>(game.finished ? 'ending' : 'playing');
   const [endReason, setEndReason] = useState<'time' | 'manual'>('time');
@@ -151,7 +153,7 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
         vibrate([10, 40, 10]);
       }
       setFeedback({ kind, word, points: wordScore(word), key });
-      setFlash({ kind: kind === 'short' ? 'bad' : kind, path, key });
+      setFlash({ kind: kind === 'short' ? 'bad' : kind, path, key, points: kind === 'good' ? wordScore(word) : undefined });
       setTimeout(() => setFlash((f) => (f?.key === key ? null : f)), 420);
     },
     [phase, game],
@@ -196,10 +198,15 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
         <div className="game-stats">
           <div className={`timer ${low ? 'low' : ''}`} aria-label={timed ? 'Time left' : 'Time played'}>
             <Icon name="clock" size={18} />
-            {timed ? formatClock(remaining) : formatClock(now - game.startedAt)}
+            <span key={low ? Math.ceil(remaining / 1000) : 'steady'} className={low ? 'tick' : ''}>
+              {timed ? formatClock(Math.min(remaining, game.seconds * 1000)) : formatClock(Math.max(0, now - game.startedAt))}
+            </span>
           </div>
           <div className="game-score">
-            <strong>{score}</strong> pts
+            <strong key={score} className={score ? 'bump' : ''}>
+              {score}
+            </strong>{' '}
+            pts
           </div>
           <div className="game-count">
             {found.length}/{game.totalWords}
@@ -237,6 +244,7 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
         disabled={phase !== 'playing'}
         highlight={typedPath}
         flash={flash}
+        intro={intro}
         onTrace={onTrace}
         onSubmit={onSubmitPath}
       />

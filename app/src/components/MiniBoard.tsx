@@ -14,7 +14,8 @@ export function MiniBoard({ tiles, size, word, className = '' }: { tiles: string
       ))}
       {path.length > 1 && (
         <svg className="lace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          <polyline points={path.map((i) => center(i).join(',')).join(' ')} style={{ strokeWidth: 100 / size / 5 }} />
+          <polyline className="lace-edge" points={path.map((i) => center(i).join(',')).join(' ')} style={{ strokeWidth: 100 / size / 7 }} />
+          <polyline className="lace-cord" points={path.map((i) => center(i).join(',')).join(' ')} style={{ strokeWidth: 100 / size / 11 }} />
         </svg>
       )}
     </div>

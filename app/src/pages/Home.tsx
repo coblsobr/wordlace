@@ -25,7 +25,7 @@ export function Home() {
       <header className="home-header">
         <Logo size={34} />
         <div className="home-hello">
-          <span className="muted">Hi, {me.username}</span>
+          <span className="muted">Game night, {me.username}</span>
           <strong>Wordlace</strong>
         </div>
         {!!stats.data?.currentStreak && (

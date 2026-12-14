@@ -5,7 +5,7 @@ import { post } from '../api';
 import { useMe } from '../auth';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
-import { Avatar, ErrorBox, PageHeader, Spinner } from '../components/ui';
+import { Avatar, Confetti, ErrorBox, PageHeader, Spinner } from '../components/ui';
 import { useApi, useCountUp } from '../hooks';
 import { plural, upper } from '../util';
 
@@ -75,27 +75,6 @@ function StandingRow({ p, target, run, rank, isMe, winner }: { p: RevealPlayer; 
           <div className="after" style={{ width: grown ? pct(p.totalAfter) : pct(p.totalBefore), background: p.user.color }} />
         </div>
       </div>
-    </div>
-  );
-}
-
-function Confetti() {
-  const bits = useMemo(
-    () =>
-      Array.from({ length: 42 }, (_, i) => ({
-        left: Math.random() * 100,
-        delay: Math.random() * 0.9,
-        dur: 2.2 + Math.random() * 1.6,
-        color: ['#e2553f', '#2a9d8f', '#e9a03b', '#6c5ce7', '#3c8dde', '#d6487e'][i % 6],
-        rot: Math.random() * 360,
-      })),
-    [],
-  );
-  return (
-    <div className="confetti" aria-hidden>
-      {bits.map((b, i) => (
-        <span key={i} style={{ left: `${b.left}%`, background: b.color, animationDelay: `${b.delay}s`, animationDuration: `${b.dur}s`, transform: `rotate(${b.rot}deg)` }} />
-      ))}
     </div>
   );
 }

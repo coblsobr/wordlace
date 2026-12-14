@@ -33,7 +33,7 @@ export function Icon({ name, size = 22, className = '' }: { name: keyof typeof P
       viewBox="0 0 24 24"
       fill={filled ? 'currentColor' : 'none'}
       stroke={filled ? 'none' : 'currentColor'}
-      strokeWidth={2}
+      strokeWidth={2.3}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
@@ -43,15 +43,28 @@ export function Icon({ name, size = 22, className = '' }: { name: keyof typeof P
   );
 }
 
-/** The Wordlace mark: a thread looping through four tiles. */
+/** The Wordlace mark: an engraved wooden "W" tile with a red cord threaded through it. */
 export function Logo({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className="logo">
-      <rect x="4" y="4" width="25" height="25" rx="7" fill="var(--tile)" stroke="var(--tile-edge)" strokeWidth="2" />
-      <rect x="35" y="4" width="25" height="25" rx="7" fill="var(--accent)" />
-      <rect x="4" y="35" width="25" height="25" rx="7" fill="var(--accent)" />
-      <rect x="35" y="35" width="25" height="25" rx="7" fill="var(--tile)" stroke="var(--tile-edge)" strokeWidth="2" />
-      <path d="M16.5 16.5 47.5 16.5 16.5 47.5 47.5 47.5" fill="none" stroke="var(--ink)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity=".85" />
+      <rect x="6" y="9" width="52" height="52" rx="11" fill="#9a6633" />
+      <rect x="6" y="4" width="52" height="52" rx="11" fill="#f2dcb0" stroke="#2a1a0c" strokeWidth="3" />
+      <text x="32" y="43" textAnchor="middle" fontFamily="Alfa Slab One, serif" fontSize="34" fill="#3a2412">W</text>
+      <path d="M1 50 C 14 46, 18 20, 32 22 S 52 12, 63 6" fill="none" stroke="#2a1a0c" strokeWidth="6.5" strokeLinecap="round" opacity=".35" />
+      <path d="M1 50 C 14 46, 18 20, 32 22 S 52 12, 63 6" fill="none" stroke="#d9472b" strokeWidth="4.5" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/** A word spelled out in small wooden tiles (for titles). */
+export function TileWord({ word, className = '' }: { word: string; className?: string }) {
+  return (
+    <span className={`tile-word ${className}`} aria-label={word}>
+      {word.split('').map((ch, i) => (
+        <span key={i} className="tile-word-tile" aria-hidden style={{ transform: `rotate(${((i * 37) % 7) - 3}deg)` }}>
+          {ch}
+        </span>
+      ))}
+    </span>
   );
 }

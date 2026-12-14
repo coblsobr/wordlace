@@ -58,7 +58,8 @@ function Shell() {
   const immersive = /^\/(play|round)\//.test(loc.pathname) || loc.pathname === '/random';
   return (
     <div className={`shell ${immersive ? 'immersive' : ''}`}>
-      <main className="page">
+      {/* Keyed by path so each screen plays its entrance animation. */}
+      <main className="page" key={loc.pathname}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/play/daily/:day" element={<DailyPlay />} />

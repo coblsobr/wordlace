@@ -89,3 +89,34 @@ export function useCountUp(from: number, to: number, run: boolean, duration = 90
   }, [from, to, run, duration]);
   return v;
 }
+
+/**
+ * Calls onShake when the phone is given a few quick shakes (Android; iPhones
+ * need a motion permission the web can't ask for here, so nothing happens there).
+ */
+export function useShake(onShake: () => void, enabled = true) {
+  const cb = useRef(onShake);
+  cb.current = onShake;
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined' || !('DeviceMotionEvent' in window)) return;
+    let hits = 0;
+    let lastHit = 0;
+    let lastFire = 0;
+    const onMotion = (e: DeviceMotionEvent) => {
+      const a = e.accelerationIncludingGravity;
+      if (!a) return;
+      const jolt = Math.abs(Math.hypot(a.x ?? 0, a.y ?? 0, a.z ?? 0) - 9.81);
+      const now = Date.now();
+      if (jolt < 11 || now - lastHit < 90) return;
+      hits = now - lastHit < 700 ? hits + 1 : 1;
+      lastHit = now;
+      if (hits >= 3 && now - lastFire > 1500) {
+        lastFire = now;
+        hits = 0;
+        cb.current();
+      }
+    };
+    window.addEventListener('devicemotion', onMotion);
+    return () => window.removeEventListener('devicemotion', onMotion);
+  }, [enabled]);
+}

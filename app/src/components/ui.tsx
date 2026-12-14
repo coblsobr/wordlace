@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { UserSummary } from '../../../shared/api';
 import { Icon } from './icons';
@@ -131,4 +131,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function useToast() {
   return useContext(ToastContext);
+}
+
+/** A burst of falling confetti for wins and personal bests. */
+export function Confetti() {
+  const bits = useMemo(
+    () =>
+      Array.from({ length: 42 }, (_, i) => ({
+        left: Math.random() * 100,
+        delay: Math.random() * 0.9,
+        dur: 2.2 + Math.random() * 1.6,
+        color: ['#d8452a', '#2b8a7e', '#f2b133', '#7a49aa', '#3567b0', '#2f8f57'][i % 6],
+        rot: Math.random() * 360,
+      })),
+    [],
+  );
+  return (
+    <div className="confetti" aria-hidden>
+      {bits.map((b, i) => (
+        <span key={i} style={{ left: `${b.left}%`, background: b.color, animationDelay: `${b.delay}s`, animationDuration: `${b.dur}s`, transform: `rotate(${b.rot}deg)` }} />
+      ))}
+    </div>
+  );
 }

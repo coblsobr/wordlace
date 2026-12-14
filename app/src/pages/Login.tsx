@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { isNativeApp, serverUrl, setServerUrl } from '../api';
 import { useAuth } from '../auth';
-import { Icon, Logo } from '../components/icons';
+import { Icon, TileWord } from '../components/icons';
 
 export function Login() {
   const { login, signup } = useAuth();
@@ -32,8 +32,9 @@ export function Login() {
   return (
     <div className="login">
       <div className="login-brand">
-        <Logo size={72} />
-        <h1>Wordlace</h1>
+        <h1>
+          <TileWord word="WORDLACE" />
+        </h1>
         <p>A new letter grid every day. Thread words together, see how rare your finds were, and take on your friends.</p>
       </div>
 
@@ -95,9 +96,12 @@ export function Login() {
         )}
       </form>
 
-      <button type="button" className="btn ghost wide" onClick={() => nav('/random')}>
-        <Icon name="dice" size={18} /> Just play random boards (no account)
-      </button>
+      <div className="login-random">
+        <button type="button" className="btn ghost wide" onClick={() => nav('/random')}>
+          <Icon name="dice" size={20} /> Play random boards
+        </button>
+        <p className="muted small center">No account or internet needed</p>
+      </div>
     </div>
   );
 }

@@ -9,18 +9,24 @@ const { chromium } = require('playwright');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
 // pad: fraction of the canvas left empty around the mark (maskable/adaptive icons need room).
-const svg = (size, pad, bg = '#f4efe6', round = false) => {
+// bg: background colour ('' for transparent). round: circular background.
+const svg = (size, pad, bg = '#173d38', round = false) => {
   const inner = size * (1 - pad * 2);
   const s = inner / 64;
   const o = size * pad;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-  ${bg ? `<rect width="${size}" height="${size}" ${round ? `rx="${size / 2}"` : ''} fill="${bg}"/>` : ''}
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#2b625b"/><stop offset="1" stop-color="#123430"/></radialGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8e8c8"/><stop offset="1" stop-color="#ebcf9c"/></linearGradient>
+  </defs>
+  ${bg ? `<rect width="${size}" height="${size}" ${round ? `rx="${size / 2}"` : ''} fill="url(#felt)"/>` : ''}
   <g transform="translate(${o} ${o}) scale(${s})">
-    <rect x="4" y="4" width="25" height="25" rx="7" fill="#fffdf7" stroke="#d7c8ae" stroke-width="2"/>
-    <rect x="35" y="4" width="25" height="25" rx="7" fill="#e2553f"/>
-    <rect x="4" y="35" width="25" height="25" rx="7" fill="#e2553f"/>
-    <rect x="35" y="35" width="25" height="25" rx="7" fill="#fffdf7" stroke="#d7c8ae" stroke-width="2"/>
-    <path d="M16.5 16.5 47.5 16.5 16.5 47.5 47.5 47.5" fill="none" stroke="#1f2a44" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <rect x="7" y="11" width="50" height="50" rx="10" fill="#2a1a0c"/>
+    <rect x="7" y="9" width="50" height="50" rx="10" fill="#a87140" stroke="#2a1a0c" stroke-width="3"/>
+    <rect x="7" y="3" width="50" height="50" rx="10" fill="url(#face)" stroke="#2a1a0c" stroke-width="3"/>
+    <text x="32" y="42" text-anchor="middle" font-family="Alfa Slab One, Rockwell, serif" font-size="33" fill="#3a2412">W</text>
+    <path d="M2 49 C 15 45, 18 20, 32 22 S 51 12, 62 7" fill="none" stroke="#2a1a0c" stroke-width="6.5" stroke-linecap="round" opacity=".4"/>
+    <path d="M2 49 C 15 45, 18 20, 32 22 S 51 12, 62 7" fill="none" stroke="#d8452a" stroke-width="4.2" stroke-linecap="round"/>
   </g></svg>`;
 };
 
@@ -51,11 +57,18 @@ if (fs.existsSync(res)) {
   }
 }
 
+// Embed the slab font so the "W" renders in it.
+const fontFile = path.join(root, 'node_modules/@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2');
+const fontCss = fs.existsSync(fontFile)
+  ? `@font-face{font-family:'Alfa Slab One';src:url(data:font/woff2;base64,${fs.readFileSync(fontFile).toString('base64')}) format('woff2');}`
+  : '';
+
 const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [file, size, pad, round = false, bg] of targets) {
   await page.setViewportSize({ width: size, height: size });
-  await page.setContent(`<html><body style="margin:0;background:transparent">${svg(size, pad, bg ?? '#f4efe6', round)}</body></html>`);
+  await page.setContent(`<html><head><style>${fontCss}</style></head><body style="margin:0;background:transparent">${svg(size, pad, bg ?? '#173d38', round)}</body></html>`);
+  await page.evaluate(() => document.fonts.ready);
   fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
   await page.locator('svg').screenshot({ path: path.join(root, file), omitBackground: true });
   console.log('wrote', file);
@@ -63,7 +76,8 @@ for (const [file, size, pad, round = false, bg] of targets) {
 for (const [file, w, h] of splashes) {
   const mark = Math.round(Math.min(w, h) * 0.32);
   await page.setViewportSize({ width: w, height: h });
-  await page.setContent(`<html><body style="margin:0;width:${w}px;height:${h}px;background:#f4efe6;display:flex;align-items:center;justify-content:center">${svg(mark, 0, '')}</body></html>`);
+  await page.setContent(`<html><head><style>${fontCss}</style></head><body style="margin:0;width:${w}px;height:${h}px;background:radial-gradient(ellipse at 50% 35%, #2b625b, #123430);display:flex;align-items:center;justify-content:center">${svg(mark, 0, '')}</body></html>`);
+  await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(root, file) });
   console.log('wrote', file);
 }

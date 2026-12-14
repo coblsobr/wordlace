@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { areAdjacent, tileLabel } from '../../../shared/game';
 import { vibrate } from '../util';
 
@@ -12,7 +12,9 @@ interface Props {
   disabled?: boolean;
   /** Path to show from typing on a keyboard. */
   highlight?: number[] | null;
-  flash?: { kind: FlashKind; path: number[]; key: number } | null;
+  flash?: { kind: FlashKind; path: number[]; key: number; points?: number } | null;
+  /** Shake the tray and roll the tiles like dice before showing the letters. */
+  intro?: boolean;
   onTrace?: (path: number[]) => void;
   onSubmit: (path: number[]) => void;
 }
@@ -21,8 +23,66 @@ interface Props {
  * The letter grid. Drag a finger across touching tiles to spell a word; slide
  * back onto the previous tile to undo a letter; lift to submit.
  */
-export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, onTrace, onSubmit }: Props) {
+const ROLL_LETTERS = 'ABCDEFGHIKLMNOPRSTUWY';
+export const ROLL_MS = 950;
+
+function reducedMotion(): boolean {
+  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, onTrace, onSubmit, intro = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
+  // While rolling, every tile flicks through random letters, then lands on its real one.
+  const [rolling, setRolling] = useState(() => intro && !reducedMotion());
+  const [rollTick, setRollTick] = useState(0);
+  // Per-tile tumble: random spin and landing delay, fixed for this board.
+  const tumble = useMemo(
+    () => tiles.map(() => ({ r: Math.round(Math.random() * 50 - 25), d: Math.round(Math.random() * 260) })),
+    [tiles],
+  );
+  useEffect(() => {
+    if (!rolling) return;
+    vibrate([35, 45, 35, 45, 35, 45, 60]);
+    const tick = setInterval(() => setRollTick((t) => t + 1), 70);
+    const done = setTimeout(() => setRolling(false), ROLL_MS);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(done);
+    };
+  }, [rolling]);
+  // The tumble-and-land styling is only needed for the first second or so.
+  const [landing, setLanding] = useState(intro);
+  useEffect(() => {
+    if (!intro) return;
+    const t = setTimeout(() => setLanding(false), ROLL_MS + 900);
+    return () => clearTimeout(t);
+  }, [intro]);
+  // Points float up from the last letter of each new word.
+  const [floats, setFloats] = useState<{ key: number; x: number; y: number; points: number }[]>([]);
+  useEffect(() => {
+    if (flash?.kind !== 'good' || !flash.points) return;
+    const f = { key: flash.key, points: flash.points, ...floatAt(flash.path, size, rotation) };
+    setFloats((all) => [...all, f]);
+    // Not cancelled when the highlight clears: each bubble removes itself once it has floated away.
+    setTimeout(() => setFloats((all) => all.filter((x) => x.key !== f.key)), 950);
+    // Only when a new word comes in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flash?.key]);
+  // A wrong word gives the whole tray a quick shake.
+  useEffect(() => {
+    if (flash?.kind !== 'bad' || reducedMotion()) return;
+    wrap.current?.animate(
+      [
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-9px) rotate(-1.2deg)' },
+        { transform: 'translateX(8px) rotate(1deg)' },
+        { transform: 'translateX(-5px) rotate(-0.6deg)' },
+        { transform: 'translateX(3px)' },
+        { transform: 'translateX(0)' },
+      ],
+      { duration: 360, easing: 'ease-out' },
+    );
+  }, [flash]);
   const [path, setPath] = useState<number[]>([]);
   const pathRef = useRef<number[]>([]);
   const active = useRef(false);
@@ -60,7 +120,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, o
   };
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (disabled) return;
+    if (disabled || rolling) return;
     const t = tileAt(e, true);
     if (t === null) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -70,7 +130,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, o
   };
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!active.current || disabled) return;
+    if (!active.current || disabled || rolling) return;
     const t = tileAt(e, false);
     if (t === null) return;
     const p = pathRef.current;
@@ -103,7 +163,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, o
   return (
     <div
       ref={wrap}
-      className={`board-wrap ${disabled ? 'is-disabled' : ''}`}
+      className={`board-wrap ${disabled ? 'is-disabled' : ''} ${rolling ? 'rolling' : ''}`}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
@@ -112,31 +172,49 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, o
       aria-label="Letter grid"
     >
       <div className="board" style={{ ['--n' as string]: size, transform: `rotate(${rotation * 90}deg)` }}>
-        {tiles.map((t, i) => (
-          <div
-            key={i}
-            className={[
-              'tile',
-              lit.has(i) ? (flashing ? `flash-${flashing.kind}` : 'sel') : '',
-              line[line.length - 1] === i && !flashing ? 'head' : '',
-            ].join(' ')}
-          >
-            <span style={{ transform: `rotate(${-rotation * 90}deg)` }} className={t.length > 1 ? 'qu' : ''}>
-              {tileLabel(t)}
-            </span>
-          </div>
-        ))}
+        {tiles.map((t, i) => {
+          const label = rolling ? ROLL_LETTERS[(i * 7 + rollTick * 3 + i * rollTick) % ROLL_LETTERS.length] : tileLabel(t);
+          return (
+            <div
+              key={i}
+              className={[
+                'tile',
+                landing ? 'landing' : '',
+                lit.has(i) ? (flashing ? `flash-${flashing.kind}` : 'sel') : '',
+                line[line.length - 1] === i && !flashing ? 'head' : '',
+              ].join(' ')}
+              style={landing ? ({ ['--spin' as string]: `${tumble[i].r}deg`, ['--delay' as string]: `${tumble[i].d}ms` }) : undefined}
+            >
+              <span style={{ transform: `rotate(${-rotation * 90}deg)` }} className={!rolling && t.length > 1 ? 'qu' : ''}>
+                {label}
+              </span>
+            </div>
+          );
+        })}
         <svg className="lace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
           {line.length > 1 && (
-            <polyline
-              key={flashing ? `f${flashing.key}` : 'live'}
-              className={flashing ? `lace-${flashing.kind}` : ''}
-              points={line.map((i) => center(i).join(',')).join(' ')}
-              style={{ strokeWidth: 100 / size / 4.2 }}
-            />
+            <g key={flashing ? `f${flashing.key}` : 'live'} className={flashing ? `lace-${flashing.kind}` : ''}>
+              <polyline className="lace-edge" points={line.map((i) => center(i).join(',')).join(' ')} style={{ strokeWidth: 100 / size / 6.2 }} />
+              <polyline className="lace-cord" points={line.map((i) => center(i).join(',')).join(' ')} style={{ strokeWidth: 100 / size / 10 }} />
+            </g>
           )}
         </svg>
       </div>
+      {floats.map((f) => (
+        <span key={f.key} className={`float-points ${f.points >= 5 ? 'big' : ''}`} style={{ left: `${f.x}%`, top: `${f.y}%` }} aria-hidden>
+          +{f.points}
+        </span>
+      ))}
     </div>
   );
 }
+
+/** Where the last tile of a word sits on screen (after any rotation), as percentages. */
+function floatAt(path: number[], size: number, rotation: number): { x: number; y: number } {
+  const i = path[path.length - 1];
+  let x = ((i % size) + 0.5) / size - 0.5;
+  let y = (Math.floor(i / size) + 0.5) / size - 0.5;
+  for (let k = 0; k < ((rotation % 4) + 4) % 4; k++) [x, y] = [-y, x];
+  return { x: (x + 0.5) * 100, y: (y + 0.5) * 100 };
+}
+
