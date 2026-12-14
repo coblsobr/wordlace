@@ -76,8 +76,9 @@ for (const [file, size, pad, round = false, bg] of targets) {
 for (const [file, w, h] of splashes) {
   const mark = Math.round(Math.min(w, h) * 0.32);
   await page.setViewportSize({ width: w, height: h });
-  await page.setContent(`<html><head><style>${fontCss}</style></head><body style="margin:0;width:${w}px;height:${h}px;background:radial-gradient(ellipse at 50% 35%, #2b625b, #123430);display:flex;align-items:center;justify-content:center">${svg(mark, 0, '')}</body></html>`);
+  await page.setContent(`<html><head><style>${fontCss}</style></head><body style="margin:0;width:${w}px;height:${h}px;background:#173d38;display:flex;align-items:center;justify-content:center">${svg(mark, 0, '')}</body></html>`);
   await page.evaluate(() => document.fonts.ready);
+  // A flat background keeps these small (a gradient makes each one ~2 MB).
   await page.screenshot({ path: path.join(root, file) });
   console.log('wrote', file);
 }

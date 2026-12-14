@@ -2,6 +2,8 @@
 
 A daily word-grid game for Android (and any browser), with friends, leaderboards, group matches and endless random boards.
 
+![Wordlace screens](docs/screenshots.png)
+
 **Try it on Android:** [download the latest APK](https://github.com/coblsobr/wordlace/releases/latest/download/wordlace.apk) and open it to install. Random boards work straight away with no account and no server. Daily boards, friends and groups need the server to be online (see below).
 
 - **Daily board.** Everyone gets the same 4×4 letter grid each day and has 3 minutes to find words by dragging across touching letters (diagonals count, each tile once per word). One try per day.
