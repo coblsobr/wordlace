@@ -64,7 +64,7 @@ export function SettingsFields({ value, onChange }: { value: GroupSettings; onCh
 }
 
 export function Groups() {
-  const res = useApi<{ groups: GroupSummary[] }>('/groups', 15_000);
+  const res = useApi<{ groups: GroupSummary[] }>('/groups', 30_000);
   const nav = useNavigate();
   const toast = useToast();
   const [creating, setCreating] = useState(false);

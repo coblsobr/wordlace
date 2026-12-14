@@ -11,9 +11,9 @@ import { groupStatusText } from './Groups';
 export function Home() {
   const me = useMe();
   const today = localDay();
-  const status = useApi<DailyStatus>(`/daily/${today}`, 30_000);
-  const groups = useApi<{ groups: GroupSummary[] }>('/groups', 20_000);
-  const board = useApi<Leaderboard>(`/leaderboard?scope=friends&period=today&day=${today}`, 30_000);
+  const status = useApi<DailyStatus>(`/daily/${today}`, 60_000);
+  const groups = useApi<{ groups: GroupSummary[] }>('/groups', 45_000);
+  const board = useApi<Leaderboard>(`/leaderboard?scope=friends&period=today&day=${today}`, 60_000);
   const stats = useApi<Stats>(`/me/stats?day=${today}`);
   const now = useNow(30_000);
   const nav = useNavigate();
@@ -72,6 +72,17 @@ export function Home() {
           )}
         </section>
       )}
+
+      <Link to="/random" className="random-card">
+        <span className="random-icon">
+          <Icon name="dice" size={24} />
+        </span>
+        <div className="grow">
+          <div className="row-title">Random boards</div>
+          <div className="row-sub">Endless practice. A new board every time, even offline.</div>
+        </div>
+        <Icon name="chevron" size={18} />
+      </Link>
 
       {attention.length > 0 && (
         <section>

@@ -1,5 +1,5 @@
 // Offline shell: caches the app's files so it opens instantly. API calls always go to the network.
-const CACHE = 'wordlace-v1';
+const CACHE = 'wordlace-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest'])).then(() => self.skipWaiting()));
@@ -14,6 +14,23 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+
+  // The word list for Random mode: answer from the cache (works offline), refresh it in the background.
+  if (url.pathname === '/words.dat') {
+    event.respondWith(
+      caches.open(CACHE).then(async (c) => {
+        const hit = await c.match(event.request);
+        const fresh = fetch(event.request)
+          .then((res) => {
+            if (res.ok) c.put(event.request, res.clone());
+            return res;
+          })
+          .catch(() => hit);
+        return hit || fresh;
+      }),
+    );
+    return;
+  }
 
   // Hashed build files never change: cache first.
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/')) {

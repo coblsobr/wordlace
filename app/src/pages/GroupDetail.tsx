@@ -161,7 +161,11 @@ export function GroupDetailPage() {
   const me = useMe();
   const nav = useNavigate();
   const toast = useToast();
-  const res = useApi<GroupDetail>(`/groups/${id}`, 8_000);
+  // Check often only while you're waiting on others to finish a round.
+  const [waiting, setWaiting] = useState(false);
+  const res = useApi<GroupDetail>(`/groups/${id}`, waiting ? 10_000 : 30_000);
+  const nowWaiting = res.data?.match?.current?.myState === 'waiting';
+  useEffect(() => setWaiting(nowWaiting), [nowWaiting]);
   const friends = useApi<FriendsList>(`/friends?day=${localDay()}`);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);

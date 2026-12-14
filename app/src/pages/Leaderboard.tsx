@@ -11,7 +11,7 @@ export function LeaderboardPage() {
   const me = useMe();
   const [scope, setScope] = useState<LeaderboardScope>('friends');
   const [period, setPeriod] = useState<LeaderboardPeriod>('today');
-  const res = useApi<Leaderboard>(`/leaderboard?scope=${scope}&period=${period}&day=${localDay()}`, 30_000);
+  const res = useApi<Leaderboard>(`/leaderboard?scope=${scope}&period=${period}&day=${localDay()}`, 60_000);
   const data = res.data;
   const meShown = data?.rows.some((r) => r.user.id === me.id);
 

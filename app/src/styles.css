@@ -1938,3 +1938,48 @@ section {
     padding-top: 24px;
   }
 }
+
+/* ------------------------------------------------------------ random mode */
+
+.random-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 14px;
+  color: var(--ink);
+}
+
+.random-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.random-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chip.found {
+  background: var(--good-soft);
+  border-color: transparent;
+}
+
+.chip.missed {
+  color: var(--ink-2);
+}
+
+.chip.traced {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}

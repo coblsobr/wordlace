@@ -7,8 +7,9 @@ android {
         applicationId "com.wordlace.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI sets VERSION_CODE so each test build counts up and installs over the last one.
+        versionCode((System.getenv("VERSION_CODE") ?: "1").toInteger())
+        versionName "0.1." + (System.getenv("VERSION_CODE") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,7 +17,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // A fixed key for test builds, so a new APK installs as an update instead of
+        // clashing with the one already on the phone. It's public on purpose: use your
+        // own private key for anything you publish to the Play Store.
+        testBuilds {
+            storeFile file('wordlace-test.keystore')
+            storePassword 'wordlace-test'
+            keyAlias 'wordlace'
+            keyPassword 'wordlace-test'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.testBuilds
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

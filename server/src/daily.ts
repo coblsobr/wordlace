@@ -67,8 +67,12 @@ function finalizePlay(ctx: Ctx, play: PlayRow) {
     ).changes;
     if (changed) {
       for (const w of words) {
-        ctx.db.run('INSERT OR IGNORE INTO daily_words (day, word, user_id) VALUES (?, ?, ?)', play.day, w, play.user_id);
+        ctx.db.run(
+          'INSERT INTO daily_word_counts (day, word, n) VALUES (?, ?, 1) ON CONFLICT (day, word) DO UPDATE SET n = n + 1',
+          play.day, w,
+        );
       }
+      ctx.db.run('UPDATE daily_boards SET players = players + 1 WHERE day = ?', play.day);
     }
   });
 }
@@ -95,7 +99,7 @@ export function sweepDaily(ctx: Ctx) {
 }
 
 function playerCount(ctx: Ctx, day: string): number {
-  return ctx.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM daily_plays WHERE day = ? AND finished_at IS NOT NULL', day)!.n;
+  return ctx.db.one<{ players: number }>('SELECT players FROM daily_boards WHERE day = ?', day)?.players ?? 0;
 }
 
 function session(ctx: Ctx, day: string, play: PlayRow): PlaySession {
@@ -181,7 +185,7 @@ export function dailyRoutes(ctx: Ctx): Router {
     const board = dailyBoard(ctx, day);
     const players = playerCount(ctx, day);
     const counts = new Map(
-      ctx.db.all<{ word: string; n: number }>('SELECT word, COUNT(*) AS n FROM daily_words WHERE day = ? GROUP BY word', day)
+      ctx.db.all<{ word: string; n: number }>('SELECT word, n FROM daily_word_counts WHERE day = ?', day)
         .map((r) => [r.word, r.n]),
     );
     const mine: string[] = play ? JSON.parse(play.words) : [];

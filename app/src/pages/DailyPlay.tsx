@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import type { DailyStatus, PlaySession } from '../../../shared/api';
 import { dayNumber, minWordLength } from '../../../shared/game';
 import { post } from '../api';
 import { Icon } from '../components/icons';
 import { ErrorBox, PageHeader, Spinner } from '../components/ui';
-import { GameScreen } from '../game/GameScreen';
+import { GameScreen, setupFromSession } from '../game/GameScreen';
 import { useApi } from '../hooks';
 import { formatDay } from '../util';
 
@@ -38,11 +38,12 @@ export function DailyPlay() {
   const onSave = useCallback((words: string[]) => post(`/daily/${day}/words`, { words }), [day]);
   const onFinish = useCallback((words: string[]) => post(`/daily/${day}/finish`, { words }), [day]);
   const onDone = useCallback(() => nav(`/results/${day}`, { replace: true }), [nav, day]);
+  const game = useMemo(() => (session ? setupFromSession(session) : null), [session]);
 
-  if (session) {
+  if (game) {
     return (
       <GameScreen
-        session={session}
+        game={game}
         storageKey={`wl.daily.${day}`}
         title={`Daily #${dayNumber(day)}`}
         onSave={onSave}

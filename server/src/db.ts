@@ -30,13 +30,15 @@ CREATE TABLE IF NOT EXISTS friendships (
 CREATE INDEX IF NOT EXISTS friendships_b ON friendships(b);
 
 -- Boards are stored once generated so old days never change.
+-- players counts finished games, so stats pages don't have to count rows.
 CREATE TABLE IF NOT EXISTS daily_boards (
   day TEXT PRIMARY KEY,
   size INTEGER NOT NULL,
   tiles TEXT NOT NULL,
   words TEXT NOT NULL,
   max_score INTEGER NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  players INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS daily_plays (
@@ -48,15 +50,19 @@ CREATE TABLE IF NOT EXISTS daily_plays (
   score INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, day)
 );
-CREATE INDEX IF NOT EXISTS daily_plays_day ON daily_plays(day, finished_at, score);
+-- Finished games by score, for ranks and the daily leaderboard.
+CREATE INDEX IF NOT EXISTS daily_plays_rank ON daily_plays(day, score) WHERE finished_at IS NOT NULL;
+-- Games still running, for the job that closes timed-out games.
+CREATE INDEX IF NOT EXISTS daily_plays_open ON daily_plays(started_at) WHERE finished_at IS NULL;
 
--- Words of finished daily games, for the "% of players found it" stats.
-CREATE TABLE IF NOT EXISTS daily_words (
+-- How many players found each word on each day, for the "% of players found it" stats.
+-- One row per word per day (not per player), so it stays small however many people play.
+CREATE TABLE IF NOT EXISTS daily_word_counts (
   day TEXT NOT NULL,
   word TEXT NOT NULL,
-  user_id INTEGER NOT NULL,
-  PRIMARY KEY (day, word, user_id)
-);
+  n INTEGER NOT NULL,
+  PRIMARY KEY (day, word)
+) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS game_groups (
   id INTEGER PRIMARY KEY,
@@ -137,8 +143,43 @@ export class Db {
   constructor(file: string) {
     if (file !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
     this.raw = new DatabaseSync(file);
-    this.raw.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+    this.raw.exec(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = NORMAL;
+      PRAGMA foreign_keys = ON;
+      PRAGMA busy_timeout = 5000;
+      PRAGMA temp_store = MEMORY;
+      PRAGMA cache_size = -16000;
+    `);
     this.raw.exec(SCHEMA);
+    this.migrate();
+  }
+
+  /** Brings databases made by older versions up to date. Safe to run every start. */
+  private migrate() {
+    const hasTable = (name: string) => !!this.raw.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`).get(name);
+    const hasColumn = (table: string, col: string) =>
+      (this.raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === col);
+
+    this.tx(() => {
+      // v1: per-player word rows -> per-day word counts.
+      if (hasTable('daily_words')) {
+        this.raw.exec(`
+          INSERT OR REPLACE INTO daily_word_counts (day, word, n)
+            SELECT day, word, COUNT(*) FROM daily_words GROUP BY day, word;
+          DROP TABLE daily_words;
+        `);
+      }
+      // v1: player counter on daily boards.
+      if (!hasColumn('daily_boards', 'players')) {
+        this.raw.exec(`
+          ALTER TABLE daily_boards ADD COLUMN players INTEGER NOT NULL DEFAULT 0;
+          UPDATE daily_boards SET players =
+            (SELECT COUNT(*) FROM daily_plays p WHERE p.day = daily_boards.day AND p.finished_at IS NOT NULL);
+        `);
+      }
+      this.raw.exec('DROP INDEX IF EXISTS daily_plays_day; PRAGMA user_version = 1;');
+    });
   }
 
   private stmt(sql: string) {

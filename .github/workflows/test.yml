@@ -1,7 +1,9 @@
+# Checks branches and pull requests. (Pushes to main are checked by the Release workflow.)
 name: Tests
 
 on:
   push:
+    branches-ignore: [main]
   pull_request:
 
 jobs:

@@ -34,6 +34,11 @@ function newSession(ctx: Ctx, userId: number): string {
   return token;
 }
 
+/** Deletes logins that haven't been used for longer than the session lifetime. */
+export function cleanupSessions(ctx: Ctx) {
+  ctx.db.run('DELETE FROM sessions WHERE last_seen < ?', ctx.now() - SESSION_TTL_MS);
+}
+
 /** Reads the bearer token and sets req.user. Does not reject anonymous requests. */
 export function authenticate(ctx: Ctx): RequestHandler {
   return (req, _res, next) => {

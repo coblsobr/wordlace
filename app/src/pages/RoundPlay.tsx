@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { PlaySession, RoundReveal } from '../../../shared/api';
 import { get, post } from '../api';
 import { ErrorBox, PageHeader, Spinner } from '../components/ui';
-import { GameScreen } from '../game/GameScreen';
+import { GameScreen, setupFromSession } from '../game/GameScreen';
 
 export function RoundPlay() {
   const { id } = useParams();
@@ -42,6 +42,8 @@ export function RoundPlay() {
     }
   }, [id, nav, info]);
 
+  const game = useMemo(() => (session ? setupFromSession(session) : null), [session]);
+
   if (error) {
     return (
       <>
@@ -50,11 +52,11 @@ export function RoundPlay() {
       </>
     );
   }
-  if (!session || !info) return <Spinner label="Shuffling letters…" />;
+  if (!game || !info) return <Spinner label="Shuffling letters…" />;
 
   return (
     <GameScreen
-      session={session}
+      game={game}
       storageKey={`wl.round.${id}`}
       title={`${info.groupName} · Round ${info.number}`}
       onSave={onSave}

@@ -3,7 +3,7 @@ import type {
   FriendsList, HistoryDay, Leaderboard, LeaderboardPeriod, LeaderboardRow, LeaderboardScope, Stats, UserSummary,
 } from '../../shared/api.ts';
 import { addDays, dayNumber, EPOCH_DAY, isDayString } from '../../shared/game.ts';
-import { type Ctx, currentUser, friendIds, toUser, usersById } from './context.ts';
+import { cached, type Ctx, currentUser, friendIds, toUser, usersById } from './context.ts';
 import { utcDay } from './daily.ts';
 import { badRequest, conflict, intParam, json, notFound, strField } from './http.ts';
 
@@ -109,6 +109,26 @@ export function userRoutes(ctx: Ctx): Router {
   return r;
 }
 
+interface Total {
+  user_id: number;
+  score: number;
+  games: number;
+}
+
+/** Everyone's total for a date range, best first. */
+function totals(ctx: Ctx, from: string, to: string, ids: number[] | null): Total[] {
+  const userFilter = ids ? `AND user_id IN (${ids.map(() => '?').join(',')})` : '';
+  return ctx.db.all<Total>(
+    `SELECT user_id, SUM(score) AS score, COUNT(*) AS games FROM daily_plays
+     WHERE finished_at IS NOT NULL AND day BETWEEN ? AND ? ${userFilter}
+     GROUP BY user_id ORDER BY score DESC, games ASC, user_id ASC`,
+    from, to, ...(ids ?? []),
+  );
+}
+
+// How long the "Everyone" boards may be out of date. Friends boards are always live.
+const GLOBAL_TTL: Record<LeaderboardPeriod, number> = { today: 30_000, week: 2 * 60_000, all: 10 * 60_000 };
+
 export function leaderboardRoutes(ctx: Ctx): Router {
   const r = Router();
   r.get('/', json((req): Leaderboard => {
@@ -118,34 +138,31 @@ export function leaderboardRoutes(ctx: Ctx): Router {
     const day = dayQuery(ctx, req.query.day);
     const from = period === 'today' ? day : period === 'week' ? addDays(day, -6) : '0000-00-00';
 
-    const ids = scope === 'friends' ? [me.id, ...friendIds(ctx.db, me.id)] : null;
-    const userFilter = ids ? `AND user_id IN (${ids.map(() => '?').join(',')})` : '';
-    const params = [from, day, ...(ids ?? [])];
+    const all = scope === 'global'
+      ? cached(ctx, `lb|${from}|${day}`, GLOBAL_TTL[period], () => totals(ctx, from, day, null))
+      : totals(ctx, from, day, [me.id, ...friendIds(ctx.db, me.id)]);
 
-    const totals = `SELECT user_id, SUM(score) AS score, COUNT(*) AS games FROM daily_plays
-      WHERE finished_at IS NOT NULL AND day BETWEEN ? AND ? ${userFilter} GROUP BY user_id`;
-    const top = ctx.db.all<{ user_id: number; score: number; games: number }>(
-      `${totals} ORDER BY score DESC, games ASC, user_id ASC LIMIT 100`,
-      ...params,
-    );
-    const totalPlayers = ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM (${totals})`, ...params)!.n;
+    // Standard competition ranking: ties share a rank (1, 2, 2, 4).
+    const rankAt = (i: number) => {
+      let j = i;
+      while (j > 0 && all[j - 1].score === all[i].score) j--;
+      return j + 1;
+    };
+    const top = all.slice(0, 100);
     const users = usersById(ctx.db, [...top.map((t) => t.user_id), me.id]);
+    const rows: LeaderboardRow[] = top.map((t, i) => ({ rank: rankAt(i), user: users.get(t.user_id)!, score: t.score, games: t.games }));
 
-    const rows: LeaderboardRow[] = [];
-    top.forEach((t, i) => {
-      const rank = i > 0 && t.score === top[i - 1].score ? rows[i - 1].rank : i + 1;
-      rows.push({ rank, user: users.get(t.user_id)!, score: t.score, games: t.games });
-    });
-
-    let mine: LeaderboardRow | null = rows.find((x) => x.user.id === me.id) ?? null;
-    if (!mine) {
-      const m = ctx.db.one<{ score: number; games: number }>(
-        `SELECT SUM(score) AS score, COUNT(*) AS games FROM daily_plays WHERE finished_at IS NOT NULL AND day BETWEEN ? AND ? AND user_id = ?`,
-        from, day, me.id,
-      );
-      if (m && m.games > 0) {
-        const above = ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM (${totals}) WHERE score > ?`, ...params, m.score)!.n;
-        mine = { rank: above + 1, user: users.get(me.id)!, score: m.score, games: m.games };
+    let mine: LeaderboardRow | null = null;
+    let totalPlayers = all.length;
+    const idx = all.findIndex((t) => t.user_id === me.id);
+    if (idx >= 0) {
+      mine = { rank: rankAt(idx), user: users.get(me.id)!, score: all[idx].score, games: all[idx].games };
+    } else {
+      // Not in a cached board yet (e.g. just finished): work out our own row live.
+      const m = totals(ctx, from, day, [me.id])[0];
+      if (m) {
+        mine = { rank: all.filter((t) => t.score > m.score).length + 1, user: users.get(me.id)!, score: m.score, games: m.games };
+        totalPlayers++;
       }
     }
     return { scope, period, day, rows, me: mine, totalPlayers };
@@ -234,10 +251,8 @@ export function statsRoutes(ctx: Ctx): Router {
       ).map((p) => [p.day, p]),
     );
     const counts = new Map(
-      ctx.db.all<{ day: string; n: number }>(
-        'SELECT day, COUNT(*) AS n FROM daily_plays WHERE finished_at IS NOT NULL AND day BETWEEN ? AND ? GROUP BY day',
-        start, end,
-      ).map((c) => [c.day, c.n]),
+      ctx.db.all<{ day: string; n: number }>('SELECT day, players AS n FROM daily_boards WHERE day BETWEEN ? AND ?', start, end)
+        .map((c) => [c.day, c.n]),
     );
     const days: HistoryDay[] = [];
     for (let d = end; d >= start; d = addDays(d, -1)) {

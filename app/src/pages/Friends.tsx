@@ -7,7 +7,7 @@ import { Avatar, Empty, ErrorBox, PageHeader, Spinner, useToast } from '../compo
 import { useApi } from '../hooks';
 
 export function Friends() {
-  const res = useApi<FriendsList>(`/friends?day=${localDay()}`, 30_000);
+  const res = useApi<FriendsList>(`/friends?day=${localDay()}`, 60_000);
   const toast = useToast();
   const [query, setQuery] = useState('');
   const [suggest, setSuggest] = useState<UserSummary[]>([]);

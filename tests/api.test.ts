@@ -101,6 +101,8 @@ test('daily game, word stats, friends and leaderboards', async () => {
   await ok(p1.token, 'POST', `/daily/${TODAY}/finish`, { words: [w0, w1, w2] });
   await ok(p2.token, 'POST', `/daily/${TODAY}/finish`, { words: [w0, w3] });
 
+  const raw = await fetch(`${base}/api/daily/${TODAY}/results`, { headers: { Authorization: `Bearer ${p1.token}` } });
+  assert.equal(raw.headers.get('content-encoding'), 'gzip', 'responses are compressed');
   const res = await ok<DailyResults>(p1.token, 'GET', `/daily/${TODAY}/results`);
   assert.equal(res.players, 2);
   assert.equal(res.me.score, wordScore(w0) + wordScore(w1) + wordScore(w2));
@@ -150,7 +152,15 @@ test('daily game, word stats, friends and leaderboards', async () => {
   const global = await ok<Leaderboard>(p2.token, 'GET', `/leaderboard?scope=global&period=week&day=${TODAY}`);
   assert.equal(global.totalPlayers, 3);
 
-  const search = await ok(p1.token, 'GET', '/users/search?q=p_t');
+  // The global board is cached, but you always see your own fresh row.
+  const late = await signup('p_late');
+  const ls = await ok<PlaySession>(late.token, 'POST', `/daily/${TODAY}/start`);
+  await ok(late.token, 'POST', `/daily/${TODAY}/finish`, { words: dict.solve(ls.board.tiles, 4).slice(0, 40) });
+  const lateBoard = await ok<Leaderboard>(late.token, 'GET', `/leaderboard?scope=global&period=week&day=${TODAY}`);
+  assert.equal(lateBoard.me?.rank, 1);
+  assert.equal(lateBoard.totalPlayers, 4);
+
+    const search = await ok(p1.token, 'GET', '/users/search?q=p_t');
   assert.equal(search.users.length, 2);
 
   // Stats and history

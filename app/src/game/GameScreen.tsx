@@ -1,17 +1,48 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { PlaySession } from '../../../shared/api';
+import type { BoardData, PlaySession } from '../../../shared/api';
 import { findPath, hashWord, pathWord, wordScore } from '../../../shared/game';
 import { Board, type FlashKind } from '../components/Board';
 import { Icon } from '../components/icons';
 import { formatClock, upper, vibrate } from '../util';
 
+/** Everything the game screen needs, whether the board came from the server or was made on the phone. */
+export interface GameSetup {
+  board: BoardData;
+  minLength: number;
+  /** Length of the game; 0 means no timer. */
+  seconds: number;
+  /** When the clock started, in this device's time. */
+  startedAt: number;
+  totalWords: number;
+  /** Words already found (when resuming). */
+  words: string[];
+  finished: boolean;
+  isWord: (word: string) => boolean;
+}
+
+/** Turns a server game into a GameSetup: checks words against salted hashes and corrects for clock differences. */
+export function setupFromSession(s: PlaySession): GameSetup {
+  const hashes = new Set(s.hashes);
+  return {
+    board: s.board,
+    minLength: s.minLength,
+    seconds: s.seconds,
+    startedAt: s.startedAt - (s.serverNow - Date.now()),
+    totalWords: s.totalWords,
+    words: s.words,
+    finished: s.finished,
+    isWord: (w) => hashes.has(hashWord(s.salt, w)),
+  };
+}
+
 interface Props {
-  session: PlaySession;
-  /** Unique key for this game, used to keep words safe on the phone if the app closes. */
-  storageKey: string;
+  game: GameSetup;
   title: string;
-  onSave: (words: string[]) => Promise<unknown>;
-  onFinish: (words: string[]) => Promise<unknown>;
+  /** Unique key for this game, used to keep words safe on the phone if the app closes. */
+  storageKey?: string;
+  /** Sends progress to the server now and then (for resuming on another device or after a crash). */
+  onSave?: (words: string[]) => Promise<unknown>;
+  onFinish: (words: string[]) => Promise<unknown> | void;
   onDone: () => void;
 }
 
@@ -24,67 +55,79 @@ const FEEDBACK_TEXT: Record<Feedback['kind'], string> = {
   short: 'Too short',
 };
 
-export function GameScreen({ session, storageKey, title, onSave, onFinish, onDone }: Props) {
-  const hashes = useMemo(() => new Set(session.hashes), [session.hashes]);
-  const offset = useMemo(() => session.serverNow - Date.now(), [session]);
-  const endsAt = session.startedAt + session.seconds * 1000;
+/** Progress is sent at most this often while playing. Words are also kept on the phone the whole time. */
+const SAVE_EVERY_MS = 5000;
+
+export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }: Props) {
+  const timed = game.seconds > 0;
+  const endsAt = game.startedAt + game.seconds * 1000;
 
   const [found, setFound] = useState<string[]>(() => {
-    const saved: string[] = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    const merged = [...session.words];
-    for (const w of saved) if (!merged.includes(w) && hashes.has(hashWord(session.salt, w))) merged.push(w);
+    const saved: string[] = storageKey ? JSON.parse(localStorage.getItem(storageKey) ?? '[]') : [];
+    const merged = [...game.words];
+    for (const w of saved) if (!merged.includes(w) && game.isWord(w)) merged.push(w);
     return merged;
   });
-  const [now, setNow] = useState(() => Date.now() + offset);
+  const [now, setNow] = useState(() => Date.now());
   const [trace, setTrace] = useState('');
   const [typed, setTyped] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [flash, setFlash] = useState<{ kind: FlashKind; path: number[]; key: number } | null>(null);
   const [rotation, setRotation] = useState(0);
-  const [phase, setPhase] = useState<'playing' | 'ending' | 'error'>(session.finished ? 'ending' : 'playing');
+  const [phase, setPhase] = useState<'playing' | 'ending' | 'error'>(game.finished ? 'ending' : 'playing');
+  const [endReason, setEndReason] = useState<'time' | 'manual'>('time');
   const [confirmEnd, setConfirmEnd] = useState(false);
   const foundRef = useRef(found);
   foundRef.current = found;
+  const lastSave = useRef(Date.now());
 
-  const remaining = endsAt - now;
+  const remaining = timed ? endsAt - now : Infinity;
   const score = found.reduce((s, w) => s + wordScore(w), 0);
 
   // Clock
   useEffect(() => {
     if (phase !== 'playing') return;
-    const t = setInterval(() => setNow(Date.now() + offset), 250);
+    const t = setInterval(() => setNow(Date.now()), timed ? 250 : 1000);
     return () => clearInterval(t);
-  }, [phase, offset]);
+  }, [phase, timed]);
 
-  // Keep a copy on the phone and send progress to the server shortly after each word.
+  // Keep a copy on the phone, and send progress to the server at most every few seconds.
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(found));
-    if (phase !== 'playing' || found.length === session.words.length) return;
-    const t = setTimeout(() => onSave(found).catch(() => {}), 1200);
+    if (storageKey) localStorage.setItem(storageKey, JSON.stringify(found));
+    if (!onSave || phase !== 'playing' || found.length === game.words.length) return;
+    const wait = Math.max(800, lastSave.current + SAVE_EVERY_MS - Date.now());
+    const t = setTimeout(() => {
+      lastSave.current = Date.now();
+      onSave(foundRef.current).catch(() => {});
+    }, wait);
     return () => clearTimeout(t);
-  }, [found, storageKey, phase, onSave, session.words.length]);
+  }, [found, storageKey, phase, onSave, game.words.length]);
 
-  const finish = useCallback(async () => {
-    setPhase('ending');
-    for (let attempt = 0; attempt < 4; attempt++) {
-      try {
-        await onFinish(foundRef.current);
-        localStorage.removeItem(storageKey);
-        onDone();
-        return;
-      } catch {
-        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+  const finish = useCallback(
+    async (reason: 'time' | 'manual') => {
+      setEndReason(reason);
+      setPhase('ending');
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          await onFinish(foundRef.current);
+          if (storageKey) localStorage.removeItem(storageKey);
+          onDone();
+          return;
+        } catch {
+          await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+        }
       }
-    }
-    setPhase('error');
-  }, [onFinish, onDone, storageKey]);
+      setPhase('error');
+    },
+    [onFinish, onDone, storageKey],
+  );
 
   useEffect(() => {
-    if (phase === 'playing' && remaining <= 0) finish();
+    if (phase === 'playing' && remaining <= 0) finish('time');
   }, [remaining, phase, finish]);
 
   useEffect(() => {
-    if (session.finished) finish();
+    if (game.finished) finish('time');
     // Only on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -94,9 +137,9 @@ export function GameScreen({ session, storageKey, title, onSave, onFinish, onDon
       if (phase !== 'playing' || !word) return;
       const key = Date.now();
       let kind: Feedback['kind'];
-      if (word.length < session.minLength) kind = 'short';
+      if (word.length < game.minLength) kind = 'short';
       else if (foundRef.current.includes(word)) kind = 'dup';
-      else if (hashes.has(hashWord(session.salt, word))) kind = 'good';
+      else if (game.isWord(word)) kind = 'good';
       else kind = 'bad';
 
       if (kind === 'short' && path.length <= 1) return; // a simple tap
@@ -111,20 +154,14 @@ export function GameScreen({ session, storageKey, title, onSave, onFinish, onDon
       setFlash({ kind: kind === 'short' ? 'bad' : kind, path, key });
       setTimeout(() => setFlash((f) => (f?.key === key ? null : f)), 420);
     },
-    [phase, session.minLength, session.salt, hashes],
+    [phase, game],
   );
 
-  const onTrace = useCallback((p: number[]) => setTrace(pathWord(session.board.tiles, p)), [session.board.tiles]);
-  const onSubmitPath = useCallback(
-    (p: number[]) => submitWord(pathWord(session.board.tiles, p), p),
-    [session.board.tiles, submitWord],
-  );
+  const onTrace = useCallback((p: number[]) => setTrace(pathWord(game.board.tiles, p)), [game.board.tiles]);
+  const onSubmitPath = useCallback((p: number[]) => submitWord(pathWord(game.board.tiles, p), p), [game.board.tiles, submitWord]);
 
   // Physical keyboard support (handy on tablets and computers).
-  const typedPath = useMemo(
-    () => (typed ? findPath(session.board.tiles, session.board.size, typed) : null),
-    [typed, session.board],
-  );
+  const typedPath = useMemo(() => (typed ? findPath(game.board.tiles, game.board.size, typed) : null), [typed, game.board]);
   const typedRef = useRef('');
   const setTypedBoth = (t: string) => {
     typedRef.current = t;
@@ -139,38 +176,40 @@ export function GameScreen({ session, storageKey, title, onSave, onFinish, onDon
       else if (e.key === 'Backspace') setTypedBoth(t.slice(0, -1));
       else if (e.key === 'Escape') setTypedBoth('');
       else if (e.key === 'Enter') {
-        if (t) submitWord(t, findPath(session.board.tiles, session.board.size, t) ?? []);
+        if (t) submitWord(t, findPath(game.board.tiles, game.board.size, t) ?? []);
         setTypedBoth('');
       } else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [phase, session.board, submitWord]);
+  }, [phase, game.board, submitWord]);
 
   const current = trace || typed;
-  const pct = Math.max(0, Math.min(1, remaining / (session.seconds * 1000)));
-  const low = remaining < 15_000;
+  const pct = timed ? Math.max(0, Math.min(1, remaining / (game.seconds * 1000))) : 1;
+  const low = timed && remaining < 15_000;
 
   return (
     <div className="game">
       <div className="game-top">
         <div className="game-title">{title}</div>
         <div className="game-stats">
-          <div className={`timer ${low ? 'low' : ''}`} aria-label="Time left">
+          <div className={`timer ${low ? 'low' : ''}`} aria-label={timed ? 'Time left' : 'Time played'}>
             <Icon name="clock" size={18} />
-            {formatClock(remaining)}
+            {timed ? formatClock(remaining) : formatClock(now - game.startedAt)}
           </div>
           <div className="game-score">
             <strong>{score}</strong> pts
           </div>
           <div className="game-count">
-            {found.length}/{session.totalWords}
+            {found.length}/{game.totalWords}
           </div>
         </div>
-        <div className="timebar">
-          <div className={low ? 'low' : ''} style={{ transform: `scaleX(${pct})` }} />
-        </div>
+        {timed && (
+          <div className="timebar">
+            <div className={low ? 'low' : ''} style={{ transform: `scaleX(${pct})` }} />
+          </div>
+        )}
       </div>
 
       <div className="current-word" aria-live="polite">
@@ -192,8 +231,8 @@ export function GameScreen({ session, storageKey, title, onSave, onFinish, onDon
       </div>
 
       <Board
-        tiles={session.board.tiles}
-        size={session.board.size}
+        tiles={game.board.tiles}
+        size={game.board.size}
         rotation={rotation}
         disabled={phase !== 'playing'}
         highlight={typedPath}
@@ -206,9 +245,9 @@ export function GameScreen({ session, storageKey, title, onSave, onFinish, onDon
         <button className="icon-btn" onClick={() => setRotation((r) => r + 1)} aria-label="Rotate board">
           <Icon name="rotate" />
         </button>
-        <span className="min-len">{session.minLength}+ letters</span>
+        <span className="min-len">{game.minLength}+ letters</span>
         <button className="btn small ghost" onClick={() => setConfirmEnd(true)}>
-          End game
+          {timed ? 'End game' : 'Finish'}
         </button>
       </div>
 
@@ -228,8 +267,12 @@ export function GameScreen({ session, storageKey, title, onSave, onFinish, onDon
       {confirmEnd && phase === 'playing' && (
         <div className="overlay" onClick={() => setConfirmEnd(false)}>
           <div className="dialog" onClick={(e) => e.stopPropagation()}>
-            <h2>End now?</h2>
-            <p>You still have {formatClock(remaining)} left. Your words so far will be scored.</p>
+            <h2>{timed ? 'End now?' : 'Finish this board?'}</h2>
+            <p>
+              {timed
+                ? `You still have ${formatClock(remaining)} left. Your words so far will be scored.`
+                : `You've found ${found.length} of ${game.totalWords} words.`}
+            </p>
             <div className="dialog-actions">
               <button className="btn ghost" onClick={() => setConfirmEnd(false)}>
                 Keep playing
@@ -238,10 +281,10 @@ export function GameScreen({ session, storageKey, title, onSave, onFinish, onDon
                 className="btn"
                 onClick={() => {
                   setConfirmEnd(false);
-                  finish();
+                  finish('manual');
                 }}
               >
-                End game
+                {timed ? 'End game' : 'Finish'}
               </button>
             </div>
           </div>
@@ -253,7 +296,7 @@ export function GameScreen({ session, storageKey, title, onSave, onFinish, onDon
           <div className="dialog center">
             {phase === 'ending' ? (
               <>
-                <div className="times-up">Time's up!</div>
+                <div className="times-up">{endReason === 'time' ? "Time's up!" : 'Nice!'}</div>
                 <p>
                   {found.length} words · {score} points
                 </p>
@@ -263,7 +306,7 @@ export function GameScreen({ session, storageKey, title, onSave, onFinish, onDon
               <>
                 <h2>Couldn't send your words</h2>
                 <p>They're saved on this phone. Check your connection and try again.</p>
-                <button className="btn" onClick={finish}>
+                <button className="btn" onClick={() => finish(endReason)}>
                   Try again
                 </button>
               </>

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { isNativeApp, serverUrl, setServerUrl } from '../api';
 import { useAuth } from '../auth';
-import { Logo } from '../components/icons';
+import { Icon, Logo } from '../components/icons';
 
 export function Login() {
   const { login, signup } = useAuth();
+  const nav = useNavigate();
   const [mode, setMode] = useState<'login' | 'signup'>('signup');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -92,6 +94,10 @@ export function Login() {
           </button>
         )}
       </form>
+
+      <button type="button" className="btn ghost wide" onClick={() => nav('/random')}>
+        <Icon name="dice" size={18} /> Just play random boards (no account)
+      </button>
     </div>
   );
 }

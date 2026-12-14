@@ -1,0 +1,293 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { generateBoard } from '../../../shared/boards';
+import type { Dictionary } from '../../../shared/dictionary';
+import { maxScoreOf } from '../../../shared/dictionary';
+import { minWordLength, wordScore } from '../../../shared/game';
+import { Icon } from '../components/icons';
+import { MiniBoard } from '../components/MiniBoard';
+import { ErrorBox, PageHeader, Segmented } from '../components/ui';
+import { GameScreen, type GameSetup } from '../game/GameScreen';
+import { loadLocalDictionary } from '../game/localDictionary';
+import { formatClock, plural, upper } from '../util';
+
+// Random mode runs entirely on the phone: boards are made and checked locally,
+// so it works offline, needs no account, and costs the server nothing.
+
+interface Settings {
+  size: number;
+  seconds: number; // 0 = no timer
+}
+
+interface LocalStats {
+  games: number;
+  totalWords: number;
+  best: Record<string, number>; // by board size
+  longest: string | null;
+}
+
+interface Played {
+  seed: string;
+  tiles: string[];
+  size: number;
+  all: string[];
+  found: string[];
+  score: number;
+  maxScore: number;
+}
+
+const SETTINGS_KEY = 'wl.random.settings';
+const STATS_KEY = 'wl.random.stats';
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    return { ...fallback, ...JSON.parse(localStorage.getItem(key) ?? 'null') };
+  } catch {
+    return fallback;
+  }
+}
+
+function newSeed(): string {
+  const a = new Uint32Array(2);
+  crypto.getRandomValues(a);
+  return `${a[0].toString(36)}${a[1].toString(36)}`;
+}
+
+function makeGame(dict: Dictionary, settings: Settings) {
+  const seed = newSeed();
+  const b = generateBoard(`random|${seed}`, settings.size, dict);
+  const valid = new Set(b.words);
+  const game: GameSetup = {
+    board: { size: b.size, tiles: b.tiles },
+    minLength: minWordLength(b.size),
+    seconds: settings.seconds,
+    startedAt: Date.now(),
+    totalWords: b.words.length,
+    words: [],
+    finished: false,
+    isWord: (w) => valid.has(w),
+  };
+  return { seed, words: b.words, game };
+}
+
+function Results({ played, onNext, onSettings }: { played: Played; onNext: () => void; onSettings: () => void }) {
+  const [traced, setTraced] = useState<string | null>(null);
+  const [showMissed, setShowMissed] = useState(false);
+  const found = new Set(played.found);
+  const mine = [...played.found].sort((a, b) => b.length - a.length || a.localeCompare(b));
+  const missed = played.all.filter((w) => !found.has(w));
+  const longestPossible = played.all[0];
+
+  return (
+    <div className="results">
+      <section className="results-hero">
+        <div className="results-board">
+          <MiniBoard tiles={played.tiles} size={played.size} word={traced} />
+          <div className="muted small center">{traced ? upper(traced) : 'Tap a word to trace it'}</div>
+        </div>
+        <div className="results-summary">
+          <div className="big-score">{played.score}</div>
+          <div className="muted">points</div>
+          <div className="summary-lines">
+            <span>
+              <b>{played.found.length}</b> of {played.all.length} words
+            </span>
+            <span>
+              <b>{Math.round((played.score / Math.max(1, played.maxScore)) * 100)}%</b> of max ({played.maxScore})
+            </span>
+            {longestPossible && (
+              <span>
+                Longest possible: <b>{upper(longestPossible)}</b>
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <button className="btn big pulse" onClick={onNext}>
+        <Icon name="play" size={20} /> Next board
+      </button>
+
+      {mine.length > 0 && (
+        <section>
+          <h3 className="section-title">Your words</h3>
+          <div className="chips">
+            {mine.map((w) => (
+              <button key={w} className={`chip found ${traced === w ? 'traced' : ''}`} onClick={() => setTraced(w)}>
+                {upper(w)}
+                <small>+{wordScore(w)}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section>
+        <button className="section-toggle" onClick={() => setShowMissed((s) => !s)}>
+          <span>
+            Words you missed <span className="muted">({missed.length})</span>
+          </span>
+          <Icon name="chevron" size={18} className={showMissed ? 'turned' : ''} />
+        </button>
+        {showMissed && (
+          <div className="chips">
+            {missed.map((w) => (
+              <button key={w} className={`chip missed ${traced === w ? 'traced' : ''}`} onClick={() => setTraced(w)}>
+                {upper(w)}
+                <small>{wordScore(w)}</small>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <button className="btn ghost wide" onClick={onSettings}>
+        <Icon name="settings" size={18} /> Change board size or timer
+      </button>
+    </div>
+  );
+}
+
+export function RandomMode({ standalone = false }: { standalone?: boolean }) {
+  const nav = useNavigate();
+  const [settings, setSettings] = useState<Settings>(() => readJson(SETTINGS_KEY, { size: 4, seconds: 180 }));
+  const [stats, setStats] = useState<LocalStats>(() => readJson(STATS_KEY, { games: 0, totalWords: 0, best: {}, longest: null }));
+  const [dict, setDict] = useState<Dictionary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [current, setCurrent] = useState<ReturnType<typeof makeGame> | null>(null);
+  const [played, setPlayed] = useState<Played | null>(null);
+  const [view, setView] = useState<'setup' | 'playing' | 'results'>('setup');
+
+  useEffect(() => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }, [settings]);
+
+  // Start loading the word list straight away so "Start" is instant.
+  useEffect(() => {
+    loadLocalDictionary().then(setDict, (e) => setError((e as Error).message));
+  }, []);
+
+  const start = useCallback(() => {
+    if (!dict) return;
+    setCurrent(makeGame(dict, settings));
+    setView('playing');
+  }, [dict, settings]);
+
+  const onFinish = useCallback(
+    (words: string[]) => {
+      if (!current) return;
+      const score = words.reduce((s, w) => s + wordScore(w), 0);
+      setPlayed({
+        seed: current.seed,
+        tiles: current.game.board.tiles,
+        size: current.game.board.size,
+        all: current.words,
+        found: words,
+        score,
+        maxScore: maxScoreOf(current.words),
+      });
+      setStats((s) => {
+        const size = String(current.game.board.size);
+        let longest = s.longest;
+        for (const w of words) if (!longest || w.length > longest.length) longest = w;
+        const next = {
+          games: s.games + 1,
+          totalWords: s.totalWords + words.length,
+          best: { ...s.best, [size]: Math.max(s.best[size] ?? 0, score) },
+          longest,
+        };
+        localStorage.setItem(STATS_KEY, JSON.stringify(next));
+        return next;
+      });
+    },
+    [current],
+  );
+
+  const onDone = useCallback(() => setView('results'), []);
+  const title = useMemo(
+    () => `Random ${settings.size}×${settings.size}${settings.seconds ? ` · ${formatClock(settings.seconds * 1000)}` : ' · no timer'}`,
+    [settings],
+  );
+
+  if (view === 'playing' && current) {
+    return <GameScreen key={current.seed} game={current.game} title={title} onFinish={onFinish} onDone={onDone} />;
+  }
+
+  if (view === 'results' && played) {
+    return (
+      <div>
+        <PageHeader title="Random board" sub={title} back="/" />
+        <Results played={played} onNext={start} onSettings={() => setView('setup')} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="random-setup">
+      <PageHeader title="Random boards" sub="Endless practice: a fresh board every time" back="/" />
+      <div className="card">
+        <div className="field">
+          <span>Board</span>
+          <Segmented
+            value={settings.size}
+            onChange={(size) => setSettings({ ...settings, size })}
+            options={[
+              { value: 4, label: '4×4' },
+              { value: 5, label: '5×5 (4+ letters)' },
+            ]}
+          />
+        </div>
+        <div className="field">
+          <span>Timer</span>
+          <Segmented
+            value={settings.seconds}
+            onChange={(seconds) => setSettings({ ...settings, seconds })}
+            options={[
+              { value: 90, label: '1:30' },
+              { value: 180, label: '3:00' },
+              { value: 0, label: 'No timer' },
+            ]}
+          />
+        </div>
+        {error && <ErrorBox message={error} />}
+        <button className="btn big" onClick={start} disabled={!dict}>
+          {dict ? (
+            <>
+              <Icon name="play" size={20} /> Start
+            </>
+          ) : (
+            'Getting the word list…'
+          )}
+        </button>
+        <p className="muted small center">Works offline. Random games don't count toward the daily leaderboards.</p>
+      </div>
+
+      {stats.games > 0 && (
+        <div className="stat-grid">
+          <div className="stat">
+            <strong>{stats.games}</strong>
+            <span>Boards played</span>
+          </div>
+          <div className="stat">
+            <strong>{stats.best[String(settings.size)] ?? 0}</strong>
+            <span>Best on {settings.size}×{settings.size}</span>
+          </div>
+          <div className="stat">
+            <strong>{stats.totalWords}</strong>
+            <span>Words found</span>
+          </div>
+        </div>
+      )}
+      {stats.longest && (
+        <p className="muted small center">
+          Longest word you've found here: <b>{upper(stats.longest)}</b> ({plural(stats.longest.length, 'letter')})
+        </p>
+      )}
+      {standalone && (
+        <button className="link-btn center-block" onClick={() => nav('/')}>
+          Log in or create an account for daily boards, friends and groups
+        </button>
+      )}
+    </div>
+  );
+}

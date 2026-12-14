@@ -35,7 +35,7 @@ export function DailyResults() {
   const { day = localDay() } = useParams();
   const me = useMe();
   const toast = useToast();
-  const res = useApi<Results>(`/daily/${day}/results`, 60_000);
+  const res = useApi<Results>(`/daily/${day}/results`, 120_000);
   const [selected, setSelected] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>('rare');
   const [showMissed, setShowMissed] = useState(false);

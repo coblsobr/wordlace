@@ -62,3 +62,24 @@ export function areFriends(db: Db, x: number, y: number): boolean {
   const [a, b] = x < y ? [x, y] : [y, x];
   return !!db.one(`SELECT 1 FROM friendships WHERE a = ? AND b = ? AND status = 'accepted'`, a, b);
 }
+
+// ---------------------------------------------------------------------------
+// Small in-memory cache for expensive, slightly-stale-is-fine results (like the
+// global leaderboard), so thousands of players don't recompute it every request.
+
+const caches = new WeakMap<Ctx, Map<string, { at: number; value: unknown }>>();
+
+export function cached<T>(ctx: Ctx, key: string, ttlMs: number, fn: () => T): T {
+  let m = caches.get(ctx);
+  if (!m) {
+    m = new Map();
+    caches.set(ctx, m);
+  }
+  const now = ctx.now();
+  const hit = m.get(key);
+  if (hit && now - hit.at < ttlMs) return hit.value as T;
+  const value = fn();
+  m.set(key, { at: now, value });
+  if (m.size > 100) for (const [k, v] of m) if (now - v.at > 15 * 60_000) m.delete(k);
+  return value;
+}

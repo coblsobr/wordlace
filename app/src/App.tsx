@@ -12,6 +12,7 @@ import { Home } from './pages/Home';
 import { LeaderboardPage } from './pages/Leaderboard';
 import { Login } from './pages/Login';
 import { Profile } from './pages/Profile';
+import { RandomMode } from './pages/RandomMode';
 import { RoundPlay } from './pages/RoundPlay';
 import { RoundRevealPage } from './pages/RoundReveal';
 
@@ -40,9 +41,21 @@ function Shell() {
   const { user, ready } = useAuth();
   const loc = useLocation();
   if (!ready) return <Spinner />;
-  if (!user) return <Login />;
-  // Full-screen pages (playing, reveals) hide the tab bar.
-  const immersive = /^\/(play|round)\//.test(loc.pathname);
+  if (!user) {
+    // Random boards work without an account (and without a server).
+    if (loc.pathname === '/random') {
+      return (
+        <div className="shell immersive">
+          <main className="page">
+            <RandomMode standalone />
+          </main>
+        </div>
+      );
+    }
+    return <Login />;
+  }
+  // Full-screen pages (playing, reveals, random boards) hide the tab bar.
+  const immersive = /^\/(play|round)\//.test(loc.pathname) || loc.pathname === '/random';
   return (
     <div className={`shell ${immersive ? 'immersive' : ''}`}>
       <main className="page">
@@ -58,6 +71,7 @@ function Shell() {
           <Route path="/play/round/:id" element={<RoundPlay />} />
           <Route path="/round/:id" element={<RoundRevealPage />} />
           <Route path="/me" element={<Profile />} />
+          <Route path="/random" element={<RandomMode />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

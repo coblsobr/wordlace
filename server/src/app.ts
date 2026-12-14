@@ -1,7 +1,8 @@
+import compression from 'compression';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { authenticate, authRoutes, requireUser } from './auth.ts';
+import { authenticate, authRoutes, cleanupSessions, requireUser } from './auth.ts';
 import type { Ctx } from './context.ts';
 import { dailyRoutes, sweepDaily } from './daily.ts';
 import { groupRoutes, roundRoutes, sweepRounds } from './groups.ts';
@@ -11,6 +12,8 @@ import { friendRoutes, leaderboardRoutes, statsRoutes, userRoutes } from './soci
 export function createApp(ctx: Ctx, opts: { publicDir?: string } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // gzip responses: word lists and results shrink to a fraction of their size.
+  app.use(compression());
   // Behind a hosting proxy, set TRUST_PROXY=1 so rate limits see real client IPs.
   const tp = process.env.TRUST_PROXY;
   if (tp) app.set('trust proxy', tp === 'true' ? true : /^\d+$/.test(tp) ? Number(tp) : tp);
@@ -71,10 +74,15 @@ export function createApp(ctx: Ctx, opts: { publicDir?: string } = {}) {
 
 /** Background job that closes timed-out games and overdue group rounds. */
 export function startSweeper(ctx: Ctx, everyMs = 30_000): () => void {
+  let lastCleanup = 0;
   const tick = () => {
     try {
       sweepDaily(ctx);
       sweepRounds(ctx);
+      if (ctx.now() - lastCleanup > 3600_000) {
+        lastCleanup = ctx.now();
+        cleanupSessions(ctx);
+      }
     } catch (e) {
       console.error('sweeper failed', e);
     }
