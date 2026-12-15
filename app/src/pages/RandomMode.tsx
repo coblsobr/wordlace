@@ -6,7 +6,7 @@ import { maxScoreOf } from '../../../shared/dictionary';
 import { minWordLength, wordScore } from '../../../shared/game';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
-import { Confetti, ErrorBox, PageHeader, Segmented } from '../components/ui';
+import { Confetti, ErrorBox, PageHeader } from '../components/ui';
 import { ROLL_MS } from '../components/Board';
 import { GameScreen, type GameSetup } from '../game/GameScreen';
 import { loadLocalDictionary } from '../game/localDictionary';
@@ -110,10 +110,13 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
         </div>
       </section>
 
-      <button className="btn big pulse" onClick={onNext}>
-        <Icon name="dice" size={22} /> Next board
-      </button>
-      {canShake && <p className="muted small center shake-hint">or give your phone a shake</p>}
+      <div className="roll-area">
+        <button className="round-token big pulse" onClick={onNext}>
+          <Icon name="dice" size={34} />
+          <span>Next</span>
+        </button>
+        {canShake && <p className="muted small center">Tap, or give your phone a shake</p>}
+      </div>
       {played.newBest && <Confetti />}
 
       {mine.length > 0 && (
@@ -238,41 +241,56 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
   return (
     <div className="random-setup">
       <PageHeader title="Random boards" sub="Endless practice: a fresh board every time" back="/" />
-      <div className="card">
-        <div className="field">
-          <span>Board</span>
-          <Segmented
-            value={settings.size}
-            onChange={(size) => setSettings({ ...settings, size })}
-            options={[
-              { value: 4, label: '4×4' },
-              { value: 5, label: '5×5 (4+ letters)' },
-            ]}
-          />
-        </div>
-        <div className="field">
-          <span>Timer</span>
-          <Segmented
-            value={settings.seconds}
-            onChange={(seconds) => setSettings({ ...settings, seconds })}
-            options={[
-              { value: 90, label: '1:30' },
-              { value: 180, label: '3:00' },
-              { value: 0, label: 'No timer' },
-            ]}
-          />
-        </div>
-        {error && <ErrorBox message={error} />}
-        <button className="btn big" onClick={start} disabled={!dict}>
-          {dict ? (
-            <>
-              <Icon name="play" size={20} /> Start
-            </>
-          ) : (
-            'Getting the word list…'
-          )}
+      <div className="size-picks" role="radiogroup" aria-label="Board size">
+        {[
+          { size: 4, name: 'Classic', note: '3+ letter words' },
+          { size: 5, name: 'Big board', note: '4+ letter words' },
+        ].map((o) => (
+          <button
+            key={o.size}
+            role="radio"
+            aria-checked={settings.size === o.size}
+            className={`size-pick ${settings.size === o.size ? 'on' : ''}`}
+            onClick={() => setSettings({ ...settings, size: o.size })}
+          >
+            <span className="size-grid" style={{ ['--n' as string]: o.size }} aria-hidden>
+              {Array.from({ length: o.size * o.size }, (_, i) => (
+                <i key={i} />
+              ))}
+            </span>
+            <b>
+              {o.size}×{o.size} · {o.name}
+            </b>
+            <small>{o.note}</small>
+          </button>
+        ))}
+      </div>
+
+      <div className="timer-picks" role="radiogroup" aria-label="Timer">
+        {[
+          { value: 90, label: '1:30' },
+          { value: 180, label: '3:00' },
+          { value: 0, label: 'No timer' },
+        ].map((o) => (
+          <button
+            key={o.value}
+            role="radio"
+            aria-checked={settings.seconds === o.value}
+            className={`timer-pick ${settings.seconds === o.value ? 'on' : ''}`}
+            onClick={() => setSettings({ ...settings, seconds: o.value })}
+          >
+            <Icon name="clock" size={16} /> {o.label}
+          </button>
+        ))}
+      </div>
+
+      {error && <ErrorBox message={error} />}
+      <div className="roll-area">
+        <button className="round-token big pulse" onClick={start} disabled={!dict}>
+          <Icon name="dice" size={36} />
+          <span>{dict ? 'Roll' : '…'}</span>
         </button>
-        <p className="muted small center">Works offline. Random games don't count toward the daily leaderboards.</p>
+        <p className="muted small center">{dict ? 'Works offline. Random games don\'t count toward the daily ranks.' : 'Getting the word list…'}</p>
       </div>
 
       {stats.games > 0 && (

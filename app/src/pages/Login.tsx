@@ -75,7 +75,7 @@ export function Login() {
                 autoFocus
               />
             </label>
-            <p className="muted small">On your old phone, open Me → Move to a new phone to get your code.</p>
+            <p className="muted small">On your old phone, tap your token at the top of Today, then Move to a new phone.</p>
           </>
         )}
         {showServer && (

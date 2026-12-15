@@ -34,6 +34,9 @@ export function Home() {
             {stats.data.currentStreak}
           </Link>
         )}
+        <Link to="/me" className="me-token" aria-label="Your profile and settings">
+          <Avatar user={me} size={42} />
+        </Link>
       </header>
 
       {status.error && <ErrorBox message={status.error} onRetry={status.reload} />}
@@ -45,44 +48,42 @@ export function Home() {
             <span className="muted">{formatDay(today, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
           </div>
           {status.data.state === 'done' ? (
-            <>
-              <div className="daily-score">
-                <strong>{status.data.score}</strong>
-                <span>points · {plural(status.data.wordCount ?? 0, 'word')}</span>
+            <div className="daily-body">
+              <div className="grow">
+                <div className="daily-score">
+                  <strong>{status.data.score}</strong>
+                  <span>points</span>
+                </div>
+                <div className="daily-meta">
+                  <span>{plural(status.data.wordCount ?? 0, 'word')}</span>
+                  <span>Next board in {formatDuration(msUntilLocalMidnight(now))}</span>
+                </div>
               </div>
-              <button className="btn big" onClick={() => nav(`/results/${today}`)}>
-                See results & word stats
+              <button className="round-token ghost" onClick={() => nav(`/results/${today}`)}>
+                <Icon name="trophy" size={26} />
+                <span>Results</span>
               </button>
-              <div className="daily-foot muted">Next board in {formatDuration(msUntilLocalMidnight(now))}</div>
-            </>
+            </div>
           ) : (
-            <>
-              <h2 className="daily-cta">{status.data.state === 'playing' ? 'Your game is still running!' : "Today's board is ready"}</h2>
-              <div className="daily-meta">
-                <span>
-                  {status.data.size}×{status.data.size} grid
-                </span>
-                <span>{Math.round(DAILY_SECONDS / 60)} minutes</span>
-                <span>{plural(status.data.players, 'player')} so far</span>
+            <div className="daily-body">
+              <div className="grow">
+                <h2 className="daily-cta">{status.data.state === 'playing' ? 'Your game is still going!' : "Today's board is ready"}</h2>
+                <div className="daily-meta">
+                  <span>
+                    {status.data.size}×{status.data.size}
+                  </span>
+                  <span>{Math.round(DAILY_SECONDS / 60)} min</span>
+                  <span>{plural(status.data.players, 'player')}</span>
+                </div>
               </div>
-              <button className="btn big pulse" onClick={() => nav(`/play/daily/${today}`)}>
-                <Icon name="play" size={20} /> {status.data.state === 'playing' ? 'Resume' : 'Play'}
+              <button className="round-token pulse" onClick={() => nav(`/play/daily/${today}`)}>
+                <Icon name="play" size={30} />
+                <span>{status.data.state === 'playing' ? 'Resume' : 'Play'}</span>
               </button>
-            </>
+            </div>
           )}
         </section>
       )}
-
-      <Link to="/random" className="random-card">
-        <span className="random-icon">
-          <Icon name="dice" size={24} />
-        </span>
-        <div className="grow">
-          <div className="row-title">Random boards</div>
-          <div className="row-sub">Endless practice. A new board every time, even offline.</div>
-        </div>
-        <Icon name="chevron" size={18} />
-      </Link>
 
       {attention.length > 0 && (
         <section>
@@ -144,9 +145,9 @@ export function Home() {
           <Icon name="history" />
           <span>Past boards</span>
         </Link>
-        <Link to="/groups" className="tile-link">
-          <Icon name="groups" />
-          <span>Group matches</span>
+        <Link to="/random" className="tile-link">
+          <Icon name="dice" />
+          <span>Random boards</span>
         </Link>
       </section>
     </div>

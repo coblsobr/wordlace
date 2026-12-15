@@ -57,7 +57,7 @@ export function Logo({ size = 32 }: { size?: number }) {
       <rect x="6" y="10" width="52" height="50" rx="11" fill="#9a6633" />
       <rect x="6" y="4" width="52" height="50" rx="11" fill="url(#logo-face)" />
       <rect x="7.5" y="5.5" width="49" height="2" rx="1" fill="#fff" opacity=".55" />
-      <text x="32" y="42" textAnchor="middle" fontFamily="Alfa Slab One, serif" fontSize="33" fill="#4a2e14">W</text>
+      <text x="32" y="43" textAnchor="middle" fontFamily="'Fraunces Variable', serif" fontWeight={900} fontSize="36" fill="#4a2e14" style={{ fontVariationSettings: "'SOFT' 100, 'WONK' 1" }}>W</text>
       <path d="M1 50 C 14 46, 18 20, 32 22 S 52 12, 63 6" fill="none" stroke="#7a2412" strokeWidth="5.5" strokeLinecap="round" opacity=".35" />
       <path d="M1 49 C 14 45, 18 19, 32 21 S 52 11, 63 5" fill="none" stroke="#d8452a" strokeWidth="4" strokeLinecap="round" />
     </svg>

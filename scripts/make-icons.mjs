@@ -26,7 +26,7 @@ const svg = (size, pad, bg = '#173d38', round = false) => {
     <rect x="7" y="9" width="50" height="50" rx="10" fill="#a8713f"/>
     <rect x="7" y="3" width="50" height="50" rx="10" fill="url(#face)"/>
     <rect x="9" y="4.5" width="46" height="2" rx="1" fill="#fff" opacity=".6"/>
-    <text x="32" y="42" text-anchor="middle" font-family="Alfa Slab One, Rockwell, serif" font-size="33" fill="#46290f">W</text>
+    <text x="32" y="43" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="900" font-size="36" fill="#46290f" style="font-variation-settings: 'SOFT' 100, 'WONK' 1">W</text>
     <path d="M2 50 C 15 46, 18 21, 32 23 S 51 13, 62 8" fill="none" stroke="#7a2412" stroke-width="5.5" stroke-linecap="round" opacity=".35"/>
     <path d="M2 49 C 15 45, 18 20, 32 22 S 51 12, 62 7" fill="none" stroke="#d8452a" stroke-width="4" stroke-linecap="round"/>
   </g></svg>`;
@@ -60,9 +60,9 @@ if (fs.existsSync(res)) {
 }
 
 // Embed the slab font so the "W" renders in it.
-const fontFile = path.join(root, 'node_modules/@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2');
+const fontFile = path.join(root, 'node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2');
 const fontCss = fs.existsSync(fontFile)
-  ? `@font-face{font-family:'Alfa Slab One';src:url(data:font/woff2;base64,${fs.readFileSync(fontFile).toString('base64')}) format('woff2');}`
+  ? `@font-face{font-family:'Fraunces';font-weight:100 900;src:url(data:font/woff2;base64,${fs.readFileSync(fontFile).toString('base64')}) format('woff2-variations');}`
   : '';
 
 const browser = await chromium.launch();

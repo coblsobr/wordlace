@@ -194,7 +194,16 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
   return (
     <div className="game">
       <div className="game-top">
-        <div className="game-title">{title}</div>
+        <div className="game-head">
+          <button className="btn small ghost end-btn" onClick={() => setConfirmEnd(true)}>
+            {timed ? 'End' : 'Finish'}
+          </button>
+          <div className="game-title">
+            {title}
+            <small>{game.minLength}+ letters</small>
+          </div>
+          <span className="end-btn-spacer" aria-hidden />
+        </div>
         <div className="game-stats">
           <div className={`timer ${low ? 'low' : ''}`} aria-label={timed ? 'Time left' : 'Time played'}>
             <Icon name="clock" size={18} />
@@ -237,25 +246,21 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
         )}
       </div>
 
-      <Board
-        tiles={game.board.tiles}
-        size={game.board.size}
-        rotation={rotation}
-        disabled={phase !== 'playing'}
-        highlight={typedPath}
-        flash={flash}
-        intro={intro}
-        onTrace={onTrace}
-        onSubmit={onSubmitPath}
-      />
-
-      <div className="game-actions">
-        <button className="icon-btn" onClick={() => setRotation((r) => r + 1)} aria-label="Rotate board">
-          <Icon name="rotate" />
-        </button>
-        <span className="min-len">{game.minLength}+ letters</span>
-        <button className="btn small ghost" onClick={() => setConfirmEnd(true)}>
-          {timed ? 'End game' : 'Finish'}
+      <div className="board-area">
+        <Board
+          tiles={game.board.tiles}
+          size={game.board.size}
+          rotation={rotation}
+          disabled={phase !== 'playing'}
+          highlight={typedPath}
+          flash={flash}
+          intro={intro}
+          onTrace={onTrace}
+          onSubmit={onSubmitPath}
+        />
+        {/* A knob on the tray's corner turns the board. */}
+        <button className="rotate-knob" onClick={() => setRotation((r) => r + 1)} aria-label="Rotate board">
+          <Icon name="rotate" size={22} />
         </button>
       </div>
 

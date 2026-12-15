@@ -19,20 +19,30 @@ import { RoundRevealPage } from './pages/RoundReveal';
 const TABS = [
   { to: '/', icon: 'today', label: 'Today', end: true },
   { to: '/groups', icon: 'groups', label: 'Groups' },
+  { to: '/random', icon: 'dice', label: 'Play', center: true },
   { to: '/leaderboard', icon: 'trophy', label: 'Ranks' },
   { to: '/friends', icon: 'friends', label: 'Friends' },
-  { to: '/me', icon: 'me', label: 'Me' },
 ];
 
 function TabBar() {
   return (
     <nav className="tabbar">
-      {TABS.map((t) => (
-        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'on' : '')}>
-          <Icon name={t.icon} />
-          <span>{t.label}</span>
-        </NavLink>
-      ))}
+      {TABS.map((t) =>
+        t.center ? (
+          // The big round die in the middle deals a random board.
+          <NavLink key={t.to} to={t.to} className="tab-play" aria-label="Play a random board">
+            <span className="tab-play-token">
+              <Icon name="dice" size={30} />
+            </span>
+            <span>{t.label}</span>
+          </NavLink>
+        ) : (
+          <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'on' : '')}>
+            <Icon name={t.icon} />
+            <span>{t.label}</span>
+          </NavLink>
+        ),
+      )}
     </nav>
   );
 }
