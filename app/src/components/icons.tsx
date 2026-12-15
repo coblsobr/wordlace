@@ -20,6 +20,7 @@ const PATHS: Record<string, string> = {
   skip: 'M5 5l8 7-8 7zM14 5l6 7-6 7',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.2-1.3L14.5 3h-5l-.4 2.4A7.5 7.5 0 0 0 7 6.7l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.2 1.3l.4 2.4h5l.4-2.4a7.5 7.5 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3Z',
   logout: 'M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 16l4-4-4-4M14 12H4',
+  phone: 'M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3Zm3 15h2',
   dice: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
 };
 
@@ -47,11 +48,18 @@ export function Icon({ name, size = 22, className = '' }: { name: keyof typeof P
 export function Logo({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className="logo">
-      <rect x="6" y="9" width="52" height="52" rx="11" fill="#9a6633" />
-      <rect x="6" y="4" width="52" height="52" rx="11" fill="#f2dcb0" stroke="#2a1a0c" strokeWidth="3" />
-      <text x="32" y="43" textAnchor="middle" fontFamily="Alfa Slab One, serif" fontSize="34" fill="#3a2412">W</text>
-      <path d="M1 50 C 14 46, 18 20, 32 22 S 52 12, 63 6" fill="none" stroke="#2a1a0c" strokeWidth="6.5" strokeLinecap="round" opacity=".35" />
-      <path d="M1 50 C 14 46, 18 20, 32 22 S 52 12, 63 6" fill="none" stroke="#d9472b" strokeWidth="4.5" strokeLinecap="round" />
+      <defs>
+        <linearGradient id="logo-face" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fbefd6" />
+          <stop offset="1" stopColor="#ecd2a2" />
+        </linearGradient>
+      </defs>
+      <rect x="6" y="10" width="52" height="50" rx="11" fill="#9a6633" />
+      <rect x="6" y="4" width="52" height="50" rx="11" fill="url(#logo-face)" />
+      <rect x="7.5" y="5.5" width="49" height="2" rx="1" fill="#fff" opacity=".55" />
+      <text x="32" y="42" textAnchor="middle" fontFamily="Alfa Slab One, serif" fontSize="33" fill="#4a2e14">W</text>
+      <path d="M1 50 C 14 46, 18 20, 32 22 S 52 12, 63 6" fill="none" stroke="#7a2412" strokeWidth="5.5" strokeLinecap="round" opacity=".35" />
+      <path d="M1 49 C 14 45, 18 19, 32 21 S 52 11, 63 5" fill="none" stroke="#d8452a" strokeWidth="4" strokeLinecap="round" />
     </svg>
   );
 }

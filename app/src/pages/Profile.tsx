@@ -2,33 +2,55 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { Stats } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
-import { isNativeApp, post, serverUrl } from '../api';
+import { isNativeApp, serverUrl } from '../api';
 import { useAuth, useMe } from '../auth';
 import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi } from '../hooks';
-import { formatDay, upper } from '../util';
+import { formatDay, shareText, upper } from '../util';
 
 export function Profile() {
   const me = useMe();
-  const { logout } = useAuth();
+  const { logout, rename, makeTransferCode, hasTransferCode } = useAuth();
   const toast = useToast();
   const stats = useApi<Stats>(`/me/stats?day=${localDay()}`);
-  const [pw, setPw] = useState({ current: '', next: '' });
-  const [showPw, setShowPw] = useState(false);
+  const [open, setOpen] = useState<'name' | 'move' | null>(null);
+  const [newName, setNewName] = useState(me.username);
+  const [code, setCode] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const s = stats.data;
   const maxBucket = Math.max(1, ...(s?.distribution.map((d) => d.count) ?? [1]));
 
-  const changePw = async (e: FormEvent) => {
+  const saveName = async (e: FormEvent) => {
     e.preventDefault();
+    setBusy(true);
     try {
-      await post('/auth/password', pw);
-      toast('Password changed');
-      setPw({ current: '', next: '' });
-      setShowPw(false);
+      await rename(newName.trim());
+      toast('Username changed');
+      setOpen(null);
     } catch (err) {
       toast((err as Error).message);
+    } finally {
+      setBusy(false);
     }
+  };
+
+  const getCode = async () => {
+    setBusy(true);
+    try {
+      setCode(await makeTransferCode());
+    } catch (err) {
+      toast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const signOut = () => {
+    const warning = hasTransferCode
+      ? 'Sign out of this phone? To come back you will need your transfer code.'
+      : "Sign out of this phone? You haven't made a transfer code, so you won't be able to get this account back. Make one first under Move to a new phone.";
+    if (confirm(warning)) logout();
   };
 
   return (
@@ -119,27 +141,62 @@ export function Profile() {
           <span className="grow row-title">Past boards</span>
           <Icon name="chevron" size={16} />
         </Link>
-        <button className="list-row" onClick={() => setShowPw((v) => !v)}>
-          <Icon name="settings" />
-          <span className="grow row-title">Change password</span>
-          <Icon name="chevron" size={16} className={showPw ? 'turned' : ''} />
+        <button className="list-row" onClick={() => setOpen(open === 'name' ? null : 'name')}>
+          <Icon name="me" />
+          <span className="grow row-title">Change username</span>
+          <Icon name="chevron" size={16} className={open === 'name' ? 'turned' : ''} />
         </button>
-        {showPw && (
-          <form className="card soft" onSubmit={changePw}>
+        {open === 'name' && (
+          <form className="inset-panel" onSubmit={saveName}>
             <label className="field">
-              <span>Current password</span>
-              <input type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required autoComplete="current-password" />
+              <span>New username</span>
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} autoCapitalize="none" autoCorrect="off" maxLength={20} required />
             </label>
-            <label className="field">
-              <span>New password</span>
-              <input type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} minLength={6} required autoComplete="new-password" />
-            </label>
-            <button className="btn">Save</button>
+            <button className="btn" disabled={busy || newName.trim() === me.username}>
+              Save
+            </button>
           </form>
         )}
-        <button className="list-row" onClick={() => confirm('Log out?') && logout()}>
+        <button className="list-row" onClick={() => setOpen(open === 'move' ? null : 'move')}>
+          <Icon name="phone" />
+          <div className="grow">
+            <div className="row-title">Move to a new phone</div>
+            <div className="row-sub">{hasTransferCode ? 'You have a transfer code' : 'Get a code to keep your account safe'}</div>
+          </div>
+          <Icon name="chevron" size={16} className={open === 'move' ? 'turned' : ''} />
+        </button>
+        {open === 'move' && (
+          <div className="inset-panel">
+            {code ? (
+              <>
+                <div className="transfer-code">{code}</div>
+                <p className="muted small">
+                  On the new phone, tap <b>Played on another phone?</b> and enter this code. Keep it somewhere safe: anyone with it can
+                  play as you. It's only shown now; getting a new one cancels this one.
+                </p>
+                <button
+                  className="btn ghost"
+                  onClick={async () => (await shareText(`My Wordlace transfer code: ${code}`)) === 'copied' && toast('Copied')}
+                >
+                  <Icon name="share" size={16} /> Save or share it
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="muted small">
+                  Your account lives on this phone. A transfer code lets you bring it to a new phone (or get it back if this one is lost or
+                  reset).{hasTransferCode && ' Making a new code cancels your old one.'}
+                </p>
+                <button className="btn" onClick={getCode} disabled={busy}>
+                  {hasTransferCode ? 'Make a new transfer code' : 'Get my transfer code'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        <button className="list-row" onClick={signOut}>
           <Icon name="logout" />
-          <span className="grow row-title">Log out</span>
+          <span className="grow row-title">Sign out of this phone</span>
         </button>
       </div>
       {isNativeApp() && <p className="muted small center">Server: {serverUrl() || '(not set)'}</p>}

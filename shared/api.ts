@@ -11,6 +11,12 @@ export interface AuthResponse {
   user: UserSummary;
 }
 
+export interface MeResponse {
+  user: UserSummary;
+  /** Whether a transfer code exists for moving this account to another phone. */
+  hasTransferCode: boolean;
+}
+
 export interface BoardData {
   size: number;
   tiles: string[];

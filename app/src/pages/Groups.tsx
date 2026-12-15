@@ -137,7 +137,7 @@ export function Groups() {
       {res.error && <ErrorBox message={res.error} onRetry={res.reload} />}
       {!res.data && !res.error && <Spinner />}
       {res.data && res.data.groups.length === 0 && !creating && (
-        <Empty icon="🎲" title="No groups yet">
+        <Empty icon="dice" title="No groups yet">
           Make a group for up to {MAX_GROUP_MEMBERS} friends. Each round, everyone plays the same board. Shared words get crossed off and only your unique finds score.
         </Empty>
       )}

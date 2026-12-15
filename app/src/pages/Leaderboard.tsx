@@ -41,7 +41,7 @@ export function LeaderboardPage() {
       {res.error && <ErrorBox message={res.error} onRetry={res.reload} />}
       {!data && !res.error && <Spinner />}
       {data && data.rows.length === 0 && (
-        <Empty icon="🏁" title="No scores yet">
+        <Empty icon="trophy" title="No scores yet">
           {scope === 'friends' ? (
             <>
               Play today's board and <Link to="/friends">add some friends</Link> to fill this up.

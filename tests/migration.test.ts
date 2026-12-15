@@ -6,12 +6,18 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Db } from '../server/src/db.ts';
 
-test('databases from the first version are upgraded in place', () => {
+test('databases from older versions are upgraded in place', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wl-mig-'));
   const file = path.join(dir, 'old.sqlite');
   // The first version's daily tables: no player counter, one row per word per player.
   const old = new DatabaseSync(file);
   old.exec(`
+    CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, pass_hash TEXT NOT NULL,
+      color TEXT NOT NULL, created_at INTEGER NOT NULL);
+    CREATE TABLE sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL, last_seen INTEGER NOT NULL);
+    INSERT INTO users VALUES (1, 'ann', 'scrypt$aa$bb', '#123456', 0), (2, 'bo', 'scrypt$cc$dd', '#654321', 0);
+    INSERT INTO sessions VALUES ('tok1', 1, 0, 0);
     CREATE TABLE daily_boards (day TEXT PRIMARY KEY, size INTEGER NOT NULL, tiles TEXT NOT NULL, words TEXT NOT NULL,
       max_score INTEGER NOT NULL, created_at INTEGER NOT NULL);
     CREATE TABLE daily_plays (user_id INTEGER NOT NULL, day TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER,
@@ -32,7 +38,13 @@ test('databases from the first version are upgraded in place', () => {
   );
   assert.equal(db.one<{ players: number }>('SELECT players FROM daily_boards')!.players, 2, 'only finished games count');
   assert.equal(db.one(`SELECT 1 FROM sqlite_master WHERE name = 'daily_words'`), undefined);
-  assert.equal(db.one<{ user_version: number }>('PRAGMA user_version')!.user_version, 1);
+  // Passwords are gone; players and their phone logins are kept.
+  const cols = db.all<{ name: string }>('PRAGMA table_info(users)').map((c) => c.name);
+  assert.ok(!cols.includes('pass_hash') && cols.includes('recovery_hash'));
+  assert.deepEqual(db.all('SELECT id, username FROM users ORDER BY id').map((r) => ({ ...r })), [{ id: 1, username: 'ann' }, { id: 2, username: 'bo' }]);
+  assert.equal(db.one<{ n: number }>('SELECT COUNT(*) AS n FROM sessions')!.n, 1, 'logins survive the table swap');
+  db.run('INSERT INTO users (username, color, created_at) VALUES (?, ?, ?)', 'cy', '#000000', 1);
+  assert.equal(db.one<{ user_version: number }>('PRAGMA user_version')!.user_version, 2);
   db.close();
   // Opening again is a no-op.
   new Db(file).close();

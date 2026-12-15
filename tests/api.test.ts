@@ -7,7 +7,7 @@ import type { Ctx } from '../server/src/context.ts';
 import { Db } from '../server/src/db.ts';
 import { loadDictionary } from '../server/src/dictionary.ts';
 import type {
-  AuthResponse, DailyResults, DailyStatus, FriendsList, GroupDetail, GroupSummary, Leaderboard, PlaySession, RoundReveal, Stats,
+  AuthResponse, MeResponse, DailyResults, DailyStatus, FriendsList, GroupDetail, GroupSummary, Leaderboard, PlaySession, RoundReveal, Stats,
 } from '../shared/api.ts';
 import { findPath, hashWord, wordScore } from '../shared/game.ts';
 
@@ -47,20 +47,44 @@ async function ok<T = any>(token: string | null, method: string, path: string, b
 }
 
 async function signup(username: string) {
-  return ok<AuthResponse>(null, 'POST', '/auth/signup', { username, password: 'secret123' });
+  return ok<AuthResponse>(null, 'POST', '/auth/register', { username });
 }
 
-test('accounts', async () => {
+test('accounts: just a username, tied to the phone, movable with a transfer code', async () => {
   const a = await signup('Ada');
   assert.equal(a.user.username, 'Ada');
-  assert.equal((await call(null, 'POST', '/auth/signup', { username: 'ada', password: 'secret123' })).status, 409);
-  assert.equal((await call(null, 'POST', '/auth/signup', { username: 'x', password: 'secret123' })).status, 400);
-  assert.equal((await call(null, 'POST', '/auth/login', { username: 'ada', password: 'nope' })).status, 401);
-  const login = await ok<AuthResponse>(null, 'POST', '/auth/login', { username: 'ADA', password: 'secret123' });
-  assert.equal(login.user.id, a.user.id);
+  assert.ok(a.token.length > 20);
+  assert.equal((await call(null, 'POST', '/auth/register', { username: 'ada' })).status, 409, 'usernames are unique, any case');
+  assert.equal((await call(null, 'POST', '/auth/register', { username: 'x' })).status, 400);
   assert.equal((await call(null, 'GET', '/daily/' + TODAY)).status, 401);
-  await ok(login.token, 'POST', '/auth/logout');
-  assert.equal((await call(login.token, 'GET', '/auth/me')).status, 401);
+  const me = await ok<MeResponse>(a.token, 'GET', '/auth/me');
+  assert.equal(me.user.id, a.user.id);
+  assert.equal(me.hasTransferCode, false);
+
+  // Moving to a new phone.
+  assert.equal((await call(null, 'POST', '/auth/recover', { code: 'AAAA-BBBB-CCCC-DDDD' })).status, 404);
+  const { code } = await ok<{ code: string }>(a.token, 'POST', '/auth/transfer-code');
+  assert.match(code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const moved = await ok<AuthResponse>(null, 'POST', '/auth/recover', { code: code.toLowerCase().replace(/-/g, ' ') });
+  assert.equal(moved.user.id, a.user.id);
+  assert.notEqual(moved.token, a.token);
+  assert.equal((await ok<MeResponse>(moved.token, 'GET', '/auth/me')).hasTransferCode, true);
+  // A new code cancels the old one.
+  const second = await ok<{ code: string }>(moved.token, 'POST', '/auth/transfer-code');
+  assert.equal((await call(null, 'POST', '/auth/recover', { code })).status, 404);
+  assert.equal((await ok<AuthResponse>(null, 'POST', '/auth/recover', { code: second.code })).user.id, a.user.id);
+
+  // Renaming.
+  await signup('Bob_taken');
+  assert.equal((await call(a.token, 'POST', '/auth/username', { username: 'bob_TAKEN' })).status, 409);
+  const renamed = await ok<{ user: { username: string } }>(a.token, 'POST', '/auth/username', { username: 'Ada_L' });
+  assert.equal(renamed.user.username, 'Ada_L');
+  assert.equal((await ok<MeResponse>(moved.token, 'GET', '/auth/me')).user.username, 'Ada_L', 'every phone sees the new name');
+
+  // Signing out of one phone leaves the others signed in.
+  await ok(a.token, 'POST', '/auth/logout');
+  assert.equal((await call(a.token, 'GET', '/auth/me')).status, 401);
+  assert.equal((await call(moved.token, 'GET', '/auth/me')).status, 200);
 });
 
 test('daily game, word stats, friends and leaderboards', async () => {

@@ -3,7 +3,8 @@
 //
 //   DB_PATH=wordlace.sqlite npm run seed
 //
-// Every demo account's password is "password". Log in as "amy".
+// It prints a transfer code at the end: enter it on the welcome screen
+// ("Played on another phone?") to play as the demo player "amy".
 import type { AddressInfo } from 'node:net';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -62,9 +63,13 @@ const PEOPLE: [string, number][] = [
 const users: Record<string, AuthResponse> = {};
 for (const [name] of PEOPLE) {
   try {
-    users[name] = await call<AuthResponse>(null, 'POST', '/auth/signup', { username: name, password: 'password' });
+    users[name] = await call<AuthResponse>(null, 'POST', '/auth/register', { username: name });
   } catch {
-    users[name] = await call<AuthResponse>(null, 'POST', '/auth/login', { username: name, password: 'password' });
+    // Already there from an earlier run: give this script its own login for them.
+    const row = ctx.db.one<{ id: number; username: string; color: string }>('SELECT id, username, color FROM users WHERE username = ?', name)!;
+    const token = crypto.randomBytes(24).toString('base64url');
+    ctx.db.run('INSERT INTO sessions (token, user_id, created_at, last_seen) VALUES (?, ?, ?, ?)', token, row.id, realNow, realNow);
+    users[name] = { token, user: { id: row.id, username: row.username, color: row.color } };
   }
 }
 const tok = (n: string) => users[n].token;
@@ -134,6 +139,11 @@ await call(tok('ben'), 'POST', '/groups', { name: 'Lunch Break', targetScore: 25
   call(tok('amy'), 'POST', '/groups/join', { code: x.inviteCode }),
 );
 
+clock = realNow;
+const { code } = await call<{ code: string }>(tok('amy'), 'POST', '/auth/transfer-code');
+if (process.env.SEED_TOKENS_FILE) {
+  fs.writeFileSync(process.env.SEED_TOKENS_FILE, JSON.stringify(Object.fromEntries(Object.entries(users).map(([k, v]) => [k, v]))));
+}
 server.close();
 ctx.db.close();
-console.log(`Seeded ${dbPath}. Log in as "amy" with password "password".`);
+console.log(`Seeded ${dbPath}. To play as "amy", enter transfer code ${code} on the welcome screen.`);

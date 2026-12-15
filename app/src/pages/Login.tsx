@@ -4,12 +4,13 @@ import { isNativeApp, serverUrl, setServerUrl } from '../api';
 import { useAuth } from '../auth';
 import { Icon, TileWord } from '../components/icons';
 
+/** First launch: pick a username and play. No password; this phone remembers you. */
 export function Login() {
-  const { login, signup } = useAuth();
+  const { register, recover } = useAuth();
   const nav = useNavigate();
-  const [mode, setMode] = useState<'login' | 'signup'>('signup');
+  const [mode, setMode] = useState<'new' | 'transfer'>('new');
   const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [server, setServer] = useState(serverUrl());
   const [showServer, setShowServer] = useState(isNativeApp() && !serverUrl());
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +22,8 @@ export function Login() {
     setBusy(true);
     try {
       if (showServer) setServerUrl(server);
-      await (mode === 'login' ? login : signup)(username.trim(), password);
+      if (mode === 'new') await register(username.trim());
+      else await recover(code.trim());
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -39,39 +41,43 @@ export function Login() {
       </div>
 
       <form className="card login-card" onSubmit={submit}>
-        <div className="segmented">
-          <button type="button" className={mode === 'signup' ? 'on' : ''} onClick={() => setMode('signup')}>
-            New player
-          </button>
-          <button type="button" className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>
-            Log in
-          </button>
-        </div>
-        <label className="field">
-          <span>Username</span>
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoCapitalize="none"
-            autoCorrect="off"
-            autoComplete="username"
-            placeholder="letters, numbers, _"
-            maxLength={20}
-            required
-          />
-        </label>
-        <label className="field">
-          <span>Password</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            placeholder={mode === 'signup' ? 'at least 6 characters' : ''}
-            minLength={mode === 'signup' ? 6 : undefined}
-            required
-          />
-        </label>
+        {mode === 'new' ? (
+          <>
+            <label className="field">
+              <span>Pick a username</span>
+              <input
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoComplete="nickname"
+                placeholder="letters, numbers, _"
+                maxLength={20}
+                required
+                autoFocus
+              />
+            </label>
+            <p className="muted small">Friends add you by this name. No password: this phone remembers you.</p>
+          </>
+        ) : (
+          <>
+            <label className="field">
+              <span>Transfer code</span>
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                autoCapitalize="characters"
+                autoCorrect="off"
+                placeholder="XXXX-XXXX-XXXX-XXXX"
+                className="code-input"
+                maxLength={24}
+                required
+                autoFocus
+              />
+            </label>
+            <p className="muted small">On your old phone, open Me → Move to a new phone to get your code.</p>
+          </>
+        )}
         {showServer && (
           <label className="field">
             <span>Server</span>
@@ -87,20 +93,25 @@ export function Login() {
         )}
         {error && <div className="form-error">{error}</div>}
         <button className="btn big" disabled={busy}>
-          {busy ? '…' : mode === 'signup' ? 'Create account' : 'Log in'}
+          {busy ? '…' : mode === 'new' ? "Let's play" : 'Bring my account over'}
         </button>
-        {!showServer && isNativeApp() && (
-          <button type="button" className="link-btn" onClick={() => setShowServer(true)}>
-            Change server
+        <div className="login-links">
+          <button type="button" className="link-btn" onClick={() => { setMode(mode === 'new' ? 'transfer' : 'new'); setError(null); }}>
+            {mode === 'new' ? 'Played on another phone?' : 'New here? Pick a username'}
           </button>
-        )}
+          {!showServer && isNativeApp() && (
+            <button type="button" className="link-btn" onClick={() => setShowServer(true)}>
+              Change server
+            </button>
+          )}
+        </div>
       </form>
 
       <div className="login-random">
         <button type="button" className="btn ghost wide" onClick={() => nav('/random')}>
           <Icon name="dice" size={20} /> Play random boards
         </button>
-        <p className="muted small center">No account or internet needed</p>
+        <p className="muted small center">Works offline, no username needed</p>
       </div>
     </div>
   );

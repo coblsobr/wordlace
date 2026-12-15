@@ -17,16 +17,18 @@ const svg = (size, pad, bg = '#173d38', round = false) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
   <defs>
     <radialGradient id="felt" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#2b625b"/><stop offset="1" stop-color="#123430"/></radialGradient>
-    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8e8c8"/><stop offset="1" stop-color="#ebcf9c"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeed4"/><stop offset="1" stop-color="#edd3a3"/></linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
   </defs>
   ${bg ? `<rect width="${size}" height="${size}" ${round ? `rx="${size / 2}"` : ''} fill="url(#felt)"/>` : ''}
   <g transform="translate(${o} ${o}) scale(${s})">
-    <rect x="7" y="11" width="50" height="50" rx="10" fill="#2a1a0c"/>
-    <rect x="7" y="9" width="50" height="50" rx="10" fill="#a87140" stroke="#2a1a0c" stroke-width="3"/>
-    <rect x="7" y="3" width="50" height="50" rx="10" fill="url(#face)" stroke="#2a1a0c" stroke-width="3"/>
-    <text x="32" y="42" text-anchor="middle" font-family="Alfa Slab One, Rockwell, serif" font-size="33" fill="#3a2412">W</text>
-    <path d="M2 49 C 15 45, 18 20, 32 22 S 51 12, 62 7" fill="none" stroke="#2a1a0c" stroke-width="6.5" stroke-linecap="round" opacity=".4"/>
-    <path d="M2 49 C 15 45, 18 20, 32 22 S 51 12, 62 7" fill="none" stroke="#d8452a" stroke-width="4.2" stroke-linecap="round"/>
+    <rect x="7" y="13" width="50" height="48" rx="10" fill="#000" opacity=".28" filter="url(#soft)"/>
+    <rect x="7" y="9" width="50" height="50" rx="10" fill="#a8713f"/>
+    <rect x="7" y="3" width="50" height="50" rx="10" fill="url(#face)"/>
+    <rect x="9" y="4.5" width="46" height="2" rx="1" fill="#fff" opacity=".6"/>
+    <text x="32" y="42" text-anchor="middle" font-family="Alfa Slab One, Rockwell, serif" font-size="33" fill="#46290f">W</text>
+    <path d="M2 50 C 15 46, 18 21, 32 23 S 51 13, 62 8" fill="none" stroke="#7a2412" stroke-width="5.5" stroke-linecap="round" opacity=".35"/>
+    <path d="M2 49 C 15 45, 18 20, 32 22 S 51 12, 62 7" fill="none" stroke="#d8452a" stroke-width="4" stroke-linecap="round"/>
   </g></svg>`;
 };
 

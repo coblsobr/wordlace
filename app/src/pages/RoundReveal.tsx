@@ -59,7 +59,7 @@ function StandingRow({ p, target, run, rank, isMe, winner }: { p: RevealPlayer; 
   const pct = (v: number) => `${Math.min(100, (v / target) * 100)}%`;
   return (
     <div className={`standing reveal-standing ${isMe ? 'me' : ''} ${winner ? 'winner' : ''}`} style={{ animationDelay: `${rank * 90}ms` }}>
-      <span className="rank">{winner ? '🏆' : rank + 1}</span>
+      <span className="rank">{winner ? <Icon name="trophy" size={20} className="gold" /> : rank + 1}</span>
       <Avatar user={p.user} size={30} />
       <div className="grow">
         <div className="standing-top">
@@ -197,7 +197,9 @@ export function RoundRevealPage() {
         <section className="card reveal-standings">
           {data.match.status === 'finished' && winner && (
             <div className="winner-banner big">
-              <span className="trophy">🏆</span>
+              <span className="trophy">
+                <Icon name="trophy" size={30} />
+              </span>
               <div>
                 <strong>{iWon ? 'You win the match!' : `${winner.user.username} wins the match!`}</strong>
                 <div className="muted small">First to {data.match.targetScore}</div>

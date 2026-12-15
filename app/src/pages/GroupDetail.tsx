@@ -53,7 +53,9 @@ function MatchPanel({ group, match, onChanged }: { group: GroupDetail; match: Ma
 
       {match.status === 'finished' && winner && (
         <div className="winner-banner">
-          <span className="trophy">🏆</span>
+          <span className="trophy">
+            <Icon name="trophy" size={30} />
+          </span>
           <div>
             <strong>{winner.user.id === me.id ? 'You won!' : `${winner.user.username} won!`}</strong>
             <div className="muted small">{winner.total} points in {plural(match.rounds.filter((r) => r.status === 'resolved').length, 'round')}</div>
@@ -300,7 +302,15 @@ export function GroupDetailPage() {
                   {m.id === me.id ? 'You' : m.username}
                   {m.id === g.ownerId && <span className="badge tiny">owner</span>}
                 </div>
-                <div className="row-sub">{m.wins ? `🏆 ${plural(m.wins, 'win')}` : 'No wins yet'}</div>
+                <div className="row-sub">
+                  {m.wins ? (
+                    <span className="wins">
+                      <Icon name="trophy" size={14} /> {plural(m.wins, 'win')}
+                    </span>
+                  ) : (
+                    'No wins yet'
+                  )}
+                </div>
               </div>
               {isOwner && m.id !== me.id && (
                 <button
@@ -332,7 +342,7 @@ export function GroupDetailPage() {
           <div className="list">
             {g.pastMatches.map((m) => (
               <div key={m.id} className="list-row">
-                <span className="trophy-small">{m.winner ? '🏆' : '—'}</span>
+                <span className="trophy-small">{m.winner ? <Icon name="trophy" size={20} /> : '—'}</span>
                 <div className="grow">
                   <div className="row-title">{m.winner ? `${m.winner.id === me.id ? 'You' : m.winner.username} won` : 'Ended early'}</div>
                   <div className="row-sub">

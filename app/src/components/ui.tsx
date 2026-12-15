@@ -7,7 +7,7 @@ export function Avatar({ user, size = 36, ring }: { user: UserSummary; size?: nu
   return (
     <span
       className={`avatar ${ring ? 'ring' : ''}`}
-      style={{ width: size, height: size, background: user.color, fontSize: size * 0.44 }}
+      style={{ width: size, height: size, ['--c' as string]: user.color, fontSize: size * 0.42 }}
       title={user.username}
       aria-hidden
     >
@@ -98,7 +98,11 @@ export function Segmented<T extends string | number>({
 export function Empty({ icon, title, children }: { icon?: string; title: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      {icon && <div className="empty-icon">{icon}</div>}
+      {icon && (
+        <div className="empty-icon">
+          <Icon name={icon} size={28} />
+        </div>
+      )}
       <div className="empty-title">{title}</div>
       {children && <div className="empty-body">{children}</div>}
     </div>

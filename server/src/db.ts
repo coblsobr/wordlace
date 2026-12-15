@@ -3,10 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SCHEMA = `
+-- No passwords: a player is a username plus the phones that hold its session
+-- tokens. recovery_hash is the SHA-256 of their current transfer code, if any.
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY,
   username TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  pass_hash TEXT NOT NULL,
+  recovery_hash TEXT,
   color TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
@@ -161,6 +163,31 @@ export class Db {
     const hasColumn = (table: string, col: string) =>
       (this.raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === col);
 
+    // v2: passwords -> phone logins. Rebuild the users table without the
+    // password column (foreign keys must be off while the table is swapped,
+    // or dropping it would delete everyone's games).
+    if (hasColumn('users', 'pass_hash')) {
+      this.raw.exec('PRAGMA foreign_keys = OFF');
+      try {
+        this.tx(() => {
+          this.raw.exec(`
+            CREATE TABLE users_v2 (
+              id INTEGER PRIMARY KEY,
+              username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+              recovery_hash TEXT,
+              color TEXT NOT NULL,
+              created_at INTEGER NOT NULL
+            );
+            INSERT INTO users_v2 (id, username, color, created_at) SELECT id, username, color, created_at FROM users;
+            DROP TABLE users;
+            ALTER TABLE users_v2 RENAME TO users;
+          `);
+        });
+      } finally {
+        this.raw.exec('PRAGMA foreign_keys = ON');
+      }
+    }
+
     this.tx(() => {
       // v1: per-player word rows -> per-day word counts.
       if (hasTable('daily_words')) {
@@ -178,7 +205,11 @@ export class Db {
             (SELECT COUNT(*) FROM daily_plays p WHERE p.day = daily_boards.day AND p.finished_at IS NOT NULL);
         `);
       }
-      this.raw.exec('DROP INDEX IF EXISTS daily_plays_day; PRAGMA user_version = 1;');
+      this.raw.exec(`
+        DROP INDEX IF EXISTS daily_plays_day;
+        CREATE UNIQUE INDEX IF NOT EXISTS users_recovery ON users(recovery_hash);
+        PRAGMA user_version = 2;
+      `);
     });
   }
 

@@ -116,7 +116,7 @@ export function Friends() {
         <section>
           <h3 className="section-title">Your friends</h3>
           {data.friends.length === 0 ? (
-            <Empty icon="👋" title="No friends yet">
+            <Empty icon="friends" title="No friends yet">
               Add friends by username to compare daily scores and start group matches.
             </Empty>
           ) : (

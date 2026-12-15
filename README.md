@@ -86,7 +86,7 @@ npm run dev          # server on :8787, app on http://localhost:5173
 npm run seed         # optional: demo players, a week of scores and a group mid-match
 ```
 
-Log in as `amy` with password `password` to see the demo data. Phones on the same Wi-Fi can open `http://<your-computer's-IP>:5173`.
+The seed prints a transfer code: on the welcome screen tap **Played on another phone?** and enter it to play as the demo player `amy`. Phones on the same Wi-Fi can open `http://<your-computer's-IP>:5173`.
 
 ```bash
 npm test             # API tests
@@ -120,8 +120,8 @@ Android Studio: `VITE_API_URL=https://your-server npm run android:sync`, then `n
 - Daily boards follow each player's own calendar date, so the new board appears at local midnight.
 - Words are checked instantly on the phone using hashes of the board's answers, then checked again by the server. Found words are kept on the phone as you play, so closing the app mid-game doesn't lose them; when the timer runs out the server closes the game with whatever was saved.
 - If someone in a group never plays a round, it's scored without them after 24 hours (they get 0). The owner can also end a match early or remove players. If players leave and only one is left, that player wins.
-- There's no email on accounts, so a forgotten password can't be reset yet.
+- **No passwords.** Picking a username gives the phone a long-lived login, and that is the account. To move to a new phone (or recover after a reset), get a **transfer code** on the Me page and enter it on the new phone under *Played on another phone?*. Making a new code cancels the old one. If a phone is lost without a transfer code, that account can't be recovered.
 
 ## Ideas for later
 
-Push notifications ("your turn", "results are in") through Firebase Cloud Messaging, password reset by email, saving random-mode stats to your account, chat or reactions in groups, and a server-side profanity filter for usernames.
+Push notifications ("your turn", "results are in") through Firebase Cloud Messaging, saving random-mode stats to your account, chat or reactions in groups, and a server-side profanity filter for usernames.

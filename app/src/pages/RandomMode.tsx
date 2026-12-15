@@ -298,7 +298,7 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
       )}
       {standalone && (
         <button className="link-btn center-block" onClick={() => nav('/')}>
-          Log in or create an account for daily boards, friends and groups
+          Pick a username for daily boards, friends and groups
         </button>
       )}
     </div>
