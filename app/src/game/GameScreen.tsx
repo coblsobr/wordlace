@@ -196,7 +196,6 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
   }, [phase, game.board, submitWord]);
 
   const current = trace || pendingWord || typed;
-  const pct = timed ? Math.max(0, Math.min(1, remaining / (game.seconds * 1000))) : 1;
   const low = timed && remaining < 15_000;
 
   return (
@@ -225,15 +224,7 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
             </strong>{' '}
             pts
           </div>
-          <div className="game-count">
-            {found.length}/{game.totalWords}
-          </div>
         </div>
-        {timed && (
-          <div className="timebar">
-            <div className={low ? 'low' : ''} style={{ transform: `scaleX(${pct})` }} />
-          </div>
-        )}
       </div>
 
       <div className="current-word" aria-live="polite">
@@ -304,7 +295,7 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
             <p>
               {timed
                 ? `You still have ${formatClock(remaining)} left. Your words so far will be scored.`
-                : `You've found ${found.length} of ${game.totalWords} words.`}
+                : `You've found ${found.length} ${found.length === 1 ? 'word' : 'words'} so far.`}
             </p>
             <div className="dialog-actions">
               <button className="btn ghost" onClick={() => setConfirmEnd(false)}>

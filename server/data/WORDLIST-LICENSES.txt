@@ -1,7 +1,17 @@
 The word lists in this folder (words.txt, common.txt) are built by scripts/build-dictionary.mjs
-from the two sources below. Their notices are reproduced as their licenses require.
+from the sources below. Notices are reproduced as their licenses require or request.
 
-=== SCOWL (npm package "wordlist-english") ===
+=== 12dicts "3of6game" (source/12dicts-3of6game.txt) ===
+
+Compiled by Alan Beale, who released the 12dicts lists to the public domain and requests
+acknowledgment of their use. Thank you, Alan. http://wordlist.aspell.net/12dicts/
+
+=== List of Dirty, Naughty, Obscene and Otherwise Bad Words (npm "naughty-words") ===
+
+Used only to filter words out. By Shutterstock, licensed CC BY 4.0:
+https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+
+=== SCOWL (npm "wordlist-english"), used to pick everyday words for boards ===
 
 The collective work is Copyright 2000-2016 by Kevin Atkinson as well
 as any of the copyrights mentioned below:
@@ -252,7 +262,7 @@ and Australian word list.  It is under the following copyright:
   OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
   SUCH DAMAGE.
 
-=== Letterpress word list (npm package "word-list") ===
+=== Letterpress word list (npm "word-list"), used only to filter words out ===
 
 MIT License
 

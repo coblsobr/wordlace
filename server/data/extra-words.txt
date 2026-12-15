@@ -60,3 +60,18 @@ undress
 undressed
 undresses
 undressing
+
+# Innocent words the profanity list catches:
+escort
+escorts
+escorted
+escorting
+eunuchs
+snatch
+snatched
+snatches
+snatching
+domination
+fingering
+shrimping
+snowballing

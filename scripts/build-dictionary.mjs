@@ -2,28 +2,28 @@
 //   server/data/words.txt   every word the game accepts
 //   server/data/common.txt  very everyday words, used to make sure each board
 //                           has plenty of words anyone would spot
-// Run `npm run dict` after changing anything here or in server/data/*.txt.
+// Run `npm run dict` after changing anything here or in server/data/.
 //
 // Where the words come from:
-//  - SCOWL (npm "wordlist-english"), which grades English words by how common
-//    they are. We take levels up to WORD_LEVEL: a normal dictionary's worth of
-//    words, without the obscure Scrabble-only ones (no DAN, LUDS, QAT, AALS...).
-//  - Only words that are ALSO in the Letterpress game list (npm "word-list").
-//    That list leaves out swear words, slurs and sexual terms, so this keeps
-//    them out too.
-//  - Plus server/data/extra-words.txt (harmless words the filter above drops,
-//    like SELFIE or PAWN), minus server/data/blocklist.txt.
+//  - 12dicts "3of6game" (server/data/source/12dicts-3of6game.txt), a public
+//    domain list by Alan Beale made for word games: words found in at least 3
+//    of 6 learner's dictionaries, with no proper nouns, no abbreviations and no
+//    obscure Scrabble-only words. We skip its brand-new words (marked "!") and
+//    British-only spellings (marked "&").
+//  - Swear words, slurs and sexual terms are removed using the
+//    "List of Dirty, Naughty, Obscene and Otherwise Bad Words" (npm
+//    "naughty-words"), the Letterpress game list (npm "word-list", which leaves
+//    such words out) and server/data/blocklist.txt.
+//  - server/data/extra-words.txt adds harmless words (like SELFIE) back in.
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** SCOWL size: 35 = very common, 50 = a standard dictionary, 60/70 = bigger and more obscure. */
-const WORD_LEVEL = 50;
-/** Words at or below this level count as "everyday" for building good boards. */
+/** SCOWL level (npm "wordlist-english") at or below which a word counts as "everyday" for building boards. */
 const COMMON_LEVEL = 35;
-const LEVELS = [10, 20, 35, 40, 50, 55, 60, 70];
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const dataDir = path.join(root, 'server', 'data');
+const mod = (...p) => path.join(root, 'node_modules', ...p);
 
 const readList = (file) =>
   fs.existsSync(file)
@@ -33,26 +33,46 @@ const readList = (file) =>
 const block = new Set(readList(path.join(dataDir, 'blocklist.txt')));
 const extra = readList(path.join(dataDir, 'extra-words.txt'));
 
-// A word is playable if it is 3+ letters, only a-z, and every "q" is followed
-// by "u" (the board has a single "Qu" tile instead of a bare Q).
-const playable = (w) => /^[a-z]{3,16}$/.test(w) && !/q(?!u)/.test(w) && !block.has(w);
+// Playable: 3+ letters, only a-z, and every "q" followed by "u" (the board has
+// one "Qu" tile rather than a bare Q).
+const playable = (w) => /^[a-z]{3,16}$/.test(w) && !/q(?!u)/.test(w);
 
-const clean = new Set(fs.readFileSync(path.join(root, 'node_modules', 'word-list', 'words.txt'), 'utf8').split('\n'));
+// The game list. Lines look like "abaci$": the word, then markers.
+const game = [];
+for (const line of fs.readFileSync(path.join(dataDir, 'source', '12dicts-3of6game.txt'), 'utf8').split('\n')) {
+  const m = /^([a-z]+)([$!&+^]*)$/.exec(line.trim());
+  if (!m || m[2].includes('!') || m[2].includes('&')) continue;
+  if (playable(m[1])) game.push(m[1]);
+}
 
-const scowl = (maxLevel) => {
-  const out = new Set();
-  for (const level of LEVELS.filter((l) => l <= maxLevel)) {
-    for (const variant of ['english', 'american']) {
-      const file = path.join(root, 'node_modules', 'wordlist-english', `${variant}-words-${level}.json`);
-      for (const w of JSON.parse(fs.readFileSync(file, 'utf8'))) if (playable(w) && clean.has(w)) out.add(w);
+// Profanity filters.
+const naughty = new Set(
+  JSON.parse(fs.readFileSync(mod('naughty-words', 'en.json'), 'utf8'))
+    .map((w) => String(w).toLowerCase())
+    .filter((w) => /^[a-z]+$/.test(w)),
+);
+const clean = new Set(fs.readFileSync(mod('word-list', 'words.txt'), 'utf8').split('\n'));
+const SUFFIXES = ['s', 'es', 'ed', 'd', 'ing', 'er', 'ers', 'y', 'ier', 'iest', 'iness'];
+const formOfNaughty = (w) => SUFFIXES.some((s) => w.endsWith(s) && naughty.has(w.slice(0, -s.length)));
+const isBad = (w) =>
+  naughty.has(w) ||
+  // Forms like "fucker" only count as bad if the (filtered) Letterpress list
+  // also leaves them out, so "butter", "spicy" and "cocky" are safe.
+  (!clean.has(w) && formOfNaughty(w));
+
+const all = new Set(game.filter((w) => !isBad(w)));
+for (const w of extra) if (playable(w)) all.add(w);
+for (const w of block) all.delete(w);
+
+// Everyday words, for board quality.
+const common = new Set();
+for (const level of [10, 20, 35, 40, 50, 55, 60, 70].filter((l) => l <= COMMON_LEVEL)) {
+  for (const variant of ['english', 'american']) {
+    for (const w of JSON.parse(fs.readFileSync(mod('wordlist-english', `${variant}-words-${level}.json`), 'utf8'))) {
+      if (all.has(w)) common.add(w);
     }
   }
-  return out;
-};
-
-const all = scowl(WORD_LEVEL);
-for (const w of extra) if (playable(w)) all.add(w);
-const common = new Set([...scowl(COMMON_LEVEL)].filter((w) => all.has(w)));
+}
 
 const sorted = (s) => [...s].sort();
 fs.writeFileSync(path.join(dataDir, 'words.txt'), sorted(all).join('\n') + '\n');
