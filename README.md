@@ -41,7 +41,7 @@ Google Cloud's free tier includes one small always-on machine, which is plenty f
    bash <(curl -fsSL https://raw.githubusercontent.com/coblsobr/wordlace/main/deploy/gcp/create-server.sh)
    ```
 4. After a few minutes it prints your server's address, like `https://34-123-45-67.sslip.io`. That's the game, live with HTTPS.
-5. Put that address in [`deploy/server-url.txt`](deploy/server-url.txt) and push, so the next Android build connects to it automatically. (Until then, the app's login screen asks for the address.)
+5. Put that address in [`deploy/server-url.txt`](deploy/server-url.txt) and push, so the next Android build connects to it automatically. Until then, the app offers random boards only.
 
 What the server does by itself: installs updates from the latest release (and rolls back if a new version won't start), backs up the database every day (the last 14 copies are kept on the machine), and restarts if anything crashes.
 

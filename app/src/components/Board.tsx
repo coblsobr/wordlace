@@ -15,13 +15,20 @@ interface Props {
   flash?: { kind: FlashKind; path: number[]; key: number; points?: number } | null;
   /** Shake the tray and roll the tiles like dice before showing the letters. */
   intro?: boolean;
+  /** Letters picked by tapping so far (the parent owns this so it can show ✓ and × buttons). */
+  pending: number[];
+  onPendingChange: (path: number[]) => void;
   onTrace?: (path: number[]) => void;
   onSubmit: (path: number[]) => void;
 }
 
 /**
- * The letter grid. Drag a finger across touching tiles to spell a word; slide
- * back onto the previous tile to undo a letter; lift to submit.
+ * The letter grid. Two ways to spell a word:
+ *  - Swipe across touching tiles (slide back onto the previous tile to undo a
+ *    letter) and lift to play it.
+ *  - Tap tiles one at a time. Each tap must touch the last letter; tap the
+ *    last letter again (or ✓) to play the word, tap an earlier letter to back
+ *    up to it, and tapping a tile that doesn't touch starts a new word there.
  */
 const ROLL_LETTERS = 'ABCDEFGHIKLMNOPRSTUWY';
 export const ROLL_MS = 950;
@@ -30,7 +37,7 @@ function reducedMotion(): boolean {
   return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, onTrace, onSubmit, intro = false }: Props) {
+export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, pending, onPendingChange, onTrace, onSubmit, intro = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   // While rolling, every tile flicks through random letters, then lands on its real one.
   const [rolling, setRolling] = useState(() => intro && !reducedMotion());
@@ -68,33 +75,40 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, o
     // Only when a new word comes in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flash?.key]);
-  // A wrong word gives the whole tray a quick shake.
-  useEffect(() => {
-    if (flash?.kind !== 'bad' || reducedMotion()) return;
-    wrap.current?.animate(
-      [
-        { transform: 'translateX(0)' },
-        { transform: 'translateX(-9px) rotate(-1.2deg)' },
-        { transform: 'translateX(8px) rotate(1deg)' },
-        { transform: 'translateX(-5px) rotate(-0.6deg)' },
-        { transform: 'translateX(3px)' },
-        { transform: 'translateX(0)' },
-      ],
-      { duration: 360, easing: 'ease-out' },
-    );
-  }, [flash]);
-  const [path, setPath] = useState<number[]>([]);
-  const pathRef = useRef<number[]>([]);
-  const active = useRef(false);
+  // A swipe in progress (empty when not swiping).
+  const [drag, setDrag] = useState<number[]>([]);
+  const dragRef = useRef<number[]>([]);
+  // The tile a finger went down on, and whether it has moved onto another tile since (a swipe) or not (a tap).
+  const press = useRef<{ tile: number; moved: boolean } | null>(null);
+  const [pressed, setPressed] = useState<number | null>(null);
 
-  const update = useCallback(
+  const setDragPath = useCallback(
     (p: number[]) => {
-      pathRef.current = p;
-      setPath(p);
+      dragRef.current = p;
+      setDrag(p);
       onTrace?.(p);
     },
     [onTrace],
   );
+
+  const tap = (t: number) => {
+    const p = pending;
+    if (!p.length) return onPendingChange([t]);
+    const last = p[p.length - 1];
+    if (t === last) {
+      // Tapping the last letter again plays the word.
+      onPendingChange([]);
+      onSubmit(p);
+      return;
+    }
+    const at = p.indexOf(t);
+    if (at >= 0) return onPendingChange(p.slice(0, at + 1)); // back up to an earlier letter
+    if (areAdjacent(size, last, t)) {
+      vibrate(8);
+      return onPendingChange([...p, t]);
+    }
+    onPendingChange([t]); // doesn't touch the word: start a new one here
+  };
 
   // Which tile is under the pointer? Only counts near a tile's centre so
   // diagonal swipes don't clip the neighbouring tiles.
@@ -124,38 +138,60 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, o
     const t = tileAt(e, true);
     if (t === null) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    active.current = true;
+    press.current = { tile: t, moved: false };
+    setPressed(t);
     vibrate(8);
-    update([t]);
   };
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!active.current || disabled || rolling) return;
+    const pr = press.current;
+    if (!pr || disabled || rolling) return;
     const t = tileAt(e, false);
     if (t === null) return;
-    const p = pathRef.current;
+    // The first move onto another tile turns the press into a swipe. Starting on
+    // the last tapped letter carries on from the tapped word.
+    let p = pr.moved ? dragRef.current : pending.length && pending[pending.length - 1] === pr.tile ? pending : [pr.tile];
     const last = p[p.length - 1];
     if (t === last) return;
     if (p.length >= 2 && t === p[p.length - 2]) {
-      update(p.slice(0, -1));
+      p = p.slice(0, -1);
+    } else if (!p.includes(t) && areAdjacent(size, last, t)) {
+      vibrate(8);
+      p = [...p, t];
+    } else {
       return;
     }
-    if (!p.includes(t) && areAdjacent(size, last, t)) {
-      vibrate(8);
-      update([...p, t]);
+    if (!pr.moved) {
+      pr.moved = true;
+      setPressed(null);
+      onPendingChange([]);
     }
+    setDragPath(p);
   };
 
   const onUp = () => {
-    if (!active.current) return;
-    active.current = false;
-    const p = pathRef.current;
-    update([]);
-    if (p.length) onSubmit(p);
+    const pr = press.current;
+    press.current = null;
+    setPressed(null);
+    if (!pr) return;
+    if (pr.moved) {
+      const p = dragRef.current;
+      setDragPath([]);
+      if (p.length) onSubmit(p);
+    } else {
+      tap(pr.tile);
+    }
   };
 
-  const shown = path.length ? path : highlight ?? [];
-  const flashing = flash && !path.length ? flash : null;
+  const onCancel = () => {
+    press.current = null;
+    setPressed(null);
+    setDragPath([]);
+  };
+
+  const live = drag.length ? drag : pending;
+  const shown = live.length ? live : highlight ?? [];
+  const flashing = flash && !live.length ? flash : null;
   const lit = new Set(flashing ? flashing.path : shown);
   const line = flashing ? flashing.path : shown;
   const center = (i: number) => [((i % size) + 0.5) * (100 / size), (Math.floor(i / size) + 0.5) * (100 / size)];
@@ -167,7 +203,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, o
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
-      onPointerCancel={onUp}
+      onPointerCancel={onCancel}
       role="grid"
       aria-label="Letter grid"
     >
@@ -182,6 +218,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, o
                 landing ? 'landing' : '',
                 lit.has(i) ? (flashing ? `flash-${flashing.kind}` : 'sel') : '',
                 line[line.length - 1] === i && !flashing ? 'head' : '',
+                pressed === i && !lit.has(i) ? 'pressed' : '',
               ].join(' ')}
               style={landing ? ({ ['--spin' as string]: `${tumble[i].r}deg`, ['--delay' as string]: `${tumble[i].d}ms` }) : undefined}
             >

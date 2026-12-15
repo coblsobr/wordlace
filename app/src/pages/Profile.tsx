@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { Stats } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
-import { isNativeApp, serverUrl } from '../api';
 import { useAuth, useMe } from '../auth';
 import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
@@ -199,7 +198,6 @@ export function Profile() {
           <span className="grow row-title">Sign out of this phone</span>
         </button>
       </div>
-      {isNativeApp() && <p className="muted small center">Server: {serverUrl() || '(not set)'}</p>}
     </div>
   );
 }

@@ -76,6 +76,8 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
   // New boards get the dice-roll intro; a resumed game shows its letters straight away.
   const [intro] = useState(() => game.words.length === 0 && !game.finished);
   const [rotation, setRotation] = useState(0);
+  // Letters picked by tapping (swiping doesn't use this).
+  const [pending, setPending] = useState<number[]>([]);
   const [phase, setPhase] = useState<'playing' | 'ending' | 'error'>(game.finished ? 'ending' : 'playing');
   const [endReason, setEndReason] = useState<'time' | 'manual'>('time');
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -160,6 +162,12 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
   );
 
   const onTrace = useCallback((p: number[]) => setTrace(pathWord(game.board.tiles, p)), [game.board.tiles]);
+  const playPending = () => {
+    if (!pending.length) return;
+    submitWord(pathWord(game.board.tiles, pending), pending);
+    setPending([]);
+  };
+  const pendingWord = phase === 'playing' ? pathWord(game.board.tiles, pending) : '';
   const onSubmitPath = useCallback((p: number[]) => submitWord(pathWord(game.board.tiles, p), p), [game.board.tiles, submitWord]);
 
   // Physical keyboard support (handy on tablets and computers).
@@ -187,7 +195,7 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
     return () => window.removeEventListener('keydown', onKey);
   }, [phase, game.board, submitWord]);
 
-  const current = trace || typed;
+  const current = trace || pendingWord || typed;
   const pct = timed ? Math.max(0, Math.min(1, remaining / (game.seconds * 1000))) : 1;
   const low = timed && remaining < 15_000;
 
@@ -229,7 +237,17 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
       </div>
 
       <div className="current-word" aria-live="polite">
-        {current ? (
+        {pendingWord && !trace ? (
+          <div className="tap-word">
+            <button className="word-btn clear" onClick={() => setPending([])} aria-label="Clear letters">
+              <Icon name="close" size={20} />
+            </button>
+            <span className="trace">{upper(pendingWord)}</span>
+            <button className="word-btn go" onClick={playPending} aria-label="Play this word">
+              <Icon name="check" size={22} />
+            </button>
+          </div>
+        ) : current ? (
           <span className={`trace ${typed && !typedPath ? 'invalid' : ''}`}>{upper(current)}</span>
         ) : feedback ? (
           <span key={feedback.key} className={`feedback ${feedback.kind}`}>
@@ -242,7 +260,7 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
             )}
           </span>
         ) : (
-          <span className="hint">Drag across letters to make words</span>
+          <span className="hint">Swipe or tap letters to make words</span>
         )}
       </div>
 
@@ -255,6 +273,8 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
           highlight={typedPath}
           flash={flash}
           intro={intro}
+          pending={pending}
+          onPendingChange={setPending}
           onTrace={onTrace}
           onSubmit={onSubmitPath}
         />

@@ -1,11 +1,16 @@
 // Talks to the Wordlace server.
 //
 // On the web the app is served by the server itself, so requests go to the
-// same origin. Inside the Android app the server address comes from
-// VITE_API_URL at build time, or from the "Server" field on the login screen.
+// same origin. The Android app has the server's address built in (VITE_API_URL,
+// set from deploy/server-url.txt). Players never see or change it.
 
 const TOKEN_KEY = 'wl.token';
-const SERVER_KEY = 'wl.server';
+// Builds before this one could store a typed-in server address; forget it.
+try {
+  localStorage.removeItem('wl.server');
+} catch {
+  // Storage unavailable.
+}
 
 export function isNativeApp(): boolean {
   const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
@@ -13,13 +18,12 @@ export function isNativeApp(): boolean {
 }
 
 export function serverUrl(): string {
-  return (localStorage.getItem(SERVER_KEY) || import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+  return (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 }
 
-export function setServerUrl(url: string) {
-  const clean = url.trim().replace(/\/+$/, '');
-  if (clean) localStorage.setItem(SERVER_KEY, clean);
-  else localStorage.removeItem(SERVER_KEY);
+/** Whether daily boards, friends and groups can work: false only in an app built before the server existed. */
+export function onlineAvailable(): boolean {
+  return !isNativeApp() || !!serverUrl();
 }
 
 export function getToken(): string | null {
