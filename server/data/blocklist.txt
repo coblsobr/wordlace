@@ -1,2 +1,19 @@
 # Words listed here are never accepted and never shown in "all words" lists.
 # One word per line, lowercase. Run `npm run dict` after editing.
+# Slurs that slip past the Letterpress filter:
+gook
+gooks
+gyp
+gyps
+gypped
+gypping
+squaw
+squaws
+redskin
+redskins
+coolie
+coolies
+gringo
+gringos
+midget
+midgets

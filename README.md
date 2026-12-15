@@ -108,7 +108,7 @@ Android Studio: `VITE_API_URL=https://your-server npm run android:sync`, then `n
 
 ## Changing things
 
-- **Word list:** `server/data/words.txt` is every accepted word (about 270k, from a list made for word games, with many common swear words already left out). To ban words, add them to `server/data/blocklist.txt`; to allow extra words, add them to `server/data/extra-words.txt`; then run `npm run dict`. Boards already played are saved and never change.
+- **Word list:** the game accepts about 61,000 everyday English words (`server/data/words.txt`). They come from [SCOWL](http://wordlist.aspell.net/) up to level 50, which is roughly a standard dictionary, so obscure Scrabble-only words like DAN, LUDS or QAT don't count. Only words that are also in the Letterpress game list are kept, which leaves out swear words and slurs. To allow more words add them to `server/data/extra-words.txt`, to ban one add it to `server/data/blocklist.txt`, or change `WORD_LEVEL` in `scripts/build-dictionary.mjs` for a bigger or smaller dictionary; then run `npm run dict`. Boards already played are saved and never change.
 - **Group size:** `MAX_GROUP_MEMBERS` in `shared/game.ts` (8 now).
 - **Daily timer / grid size:** `DAILY_SECONDS` and `DAILY_SIZE` in `shared/game.ts`.
 - **Group options:** `GROUP_TARGETS`, `GROUP_SIZES`, `GROUP_SECONDS` in `shared/game.ts`.
