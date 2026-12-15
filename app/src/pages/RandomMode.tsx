@@ -6,6 +6,8 @@ import { maxScoreOf } from '../../../shared/dictionary';
 import { minWordLength, wordScore } from '../../../shared/game';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
+import { TracePeek } from '../components/TracePeek';
+import { WordGroups } from '../components/WordGroups';
 import { Confetti, ErrorBox, PageHeader } from '../components/ui';
 import { ROLL_MS } from '../components/Board';
 import { GameScreen, type GameSetup } from '../game/GameScreen';
@@ -140,17 +142,10 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
           </span>
           <Icon name="chevron" size={18} className={showMissed ? 'turned' : ''} />
         </button>
-        {showMissed && (
-          <div className="chips">
-            {missed.map((w) => (
-              <button key={w} className={`chip missed ${traced === w ? 'traced' : ''}`} onClick={() => setTraced(w)}>
-                {upper(w)}
-                <small>{wordScore(w)}</small>
-              </button>
-            ))}
-          </div>
-        )}
+        {showMissed && <WordGroups words={missed.map((word) => ({ word }))} selected={traced} onSelect={setTraced} />}
       </section>
+
+      <TracePeek tiles={played.tiles} size={played.size} word={traced} onClose={() => setTraced(null)} />
 
       <button className="btn ghost wide" onClick={onSettings}>
         <Icon name="settings" size={18} /> Change board size or timer

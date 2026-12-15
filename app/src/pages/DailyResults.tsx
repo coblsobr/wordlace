@@ -5,6 +5,8 @@ import { localDay } from '../../../shared/game';
 import { useMe } from '../auth';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
+import { TracePeek } from '../components/TracePeek';
+import { WordGroups } from '../components/WordGroups';
 import { Avatar, ErrorBox, PageHeader, Segmented, Spinner, useToast } from '../components/ui';
 import { useApi, useCountUp } from '../hooks';
 import { formatDay, formatPct, plural, rarityClass, shareText, upper } from '../util';
@@ -197,13 +199,14 @@ export function DailyResults() {
           <Icon name="chevron" size={18} className={showMissed ? 'turned' : ''} />
         </button>
         {showMissed && (
-          <div className="word-list">
-            {missed.map((w) => (
-              <WordRow key={w.word} w={w} players={data.players} selected={selected === w.word} onSelect={() => setSelected(w.word)} />
-            ))}
-          </div>
+          <>
+            <WordGroups words={missed.map((w) => ({ word: w.word, pct: w.pct }))} selected={selected} onSelect={setSelected} />
+            <p className="muted small">Most-found first. % = share of players who found it.</p>
+          </>
         )}
       </section>
+
+      <TracePeek tiles={data.board.tiles} size={data.board.size} word={selected} onClose={() => setSelected(null)} />
 
       <Link to="/history" className="btn ghost wide">
         <Icon name="history" size={18} /> Past boards
