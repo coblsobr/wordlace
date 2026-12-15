@@ -86,7 +86,7 @@ npm run dev          # server on :8787, app on http://localhost:5173
 npm run seed         # optional: demo players, a week of scores and a group mid-match
 ```
 
-The seed prints a transfer code: on the welcome screen tap **Played on another phone?** and enter it to play as the demo player `amy`. Phones on the same Wi-Fi can open `http://<your-computer's-IP>:5173`.
+To see it as the demo player `amy`, the seed prints a line to paste into the browser console on the app's page. Phones on the same Wi-Fi can open `http://<your-computer's-IP>:5173`.
 
 ```bash
 npm test             # API tests
@@ -120,7 +120,7 @@ Android Studio: `VITE_API_URL=https://your-server npm run android:sync`, then `n
 - Daily boards follow each player's own calendar date, so the new board appears at local midnight.
 - Words are checked instantly on the phone using hashes of the board's answers, then checked again by the server. Found words are kept on the phone as you play, so closing the app mid-game doesn't lose them; when the timer runs out the server closes the game with whatever was saved.
 - If someone in a group never plays a round, it's scored without them after 24 hours (they get 0). The owner can also end a match early or remove players. If players leave and only one is left, that player wins.
-- **No passwords.** Picking a username gives the phone a long-lived login, and that is the account. To move to a new phone (or recover after a reset), get a **transfer code** (tap your token at the top of Today, then *Move to a new phone*) and enter it on the new phone under *Played on another phone?*. Making a new code cancels the old one. If a phone is lost without a transfer code, that account can't be recovered.
+- **No accounts.** Picking a username ties you to that phone: no passwords, no email, no sign-in. Friends add you by your username, and you can change it on the Me page. If the app is uninstalled or the phone is reset, you just pick a username again.
 
 ## Ideas for later
 

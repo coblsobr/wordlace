@@ -6,16 +6,15 @@ import { useAuth, useMe } from '../auth';
 import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi } from '../hooks';
-import { formatDay, shareText, upper } from '../util';
+import { formatDay, upper } from '../util';
 
 export function Profile() {
   const me = useMe();
-  const { logout, rename, makeTransferCode, hasTransferCode } = useAuth();
+  const { rename } = useAuth();
   const toast = useToast();
   const stats = useApi<Stats>(`/me/stats?day=${localDay()}`);
-  const [open, setOpen] = useState<'name' | 'move' | null>(null);
+  const [open, setOpen] = useState<'name' | null>(null);
   const [newName, setNewName] = useState(me.username);
-  const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const s = stats.data;
   const maxBucket = Math.max(1, ...(s?.distribution.map((d) => d.count) ?? [1]));
@@ -32,24 +31,6 @@ export function Profile() {
     } finally {
       setBusy(false);
     }
-  };
-
-  const getCode = async () => {
-    setBusy(true);
-    try {
-      setCode(await makeTransferCode());
-    } catch (err) {
-      toast((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const signOut = () => {
-    const warning = hasTransferCode
-      ? 'Sign out of this phone? To come back you will need your transfer code.'
-      : "Sign out of this phone? You haven't made a transfer code, so you won't be able to get this account back. Make one first under Move to a new phone.";
-    if (confirm(warning)) logout();
   };
 
   return (
@@ -156,47 +137,6 @@ export function Profile() {
             </button>
           </form>
         )}
-        <button className="list-row" onClick={() => setOpen(open === 'move' ? null : 'move')}>
-          <Icon name="phone" />
-          <div className="grow">
-            <div className="row-title">Move to a new phone</div>
-            <div className="row-sub">{hasTransferCode ? 'You have a transfer code' : 'Get a code to keep your account safe'}</div>
-          </div>
-          <Icon name="chevron" size={16} className={open === 'move' ? 'turned' : ''} />
-        </button>
-        {open === 'move' && (
-          <div className="inset-panel">
-            {code ? (
-              <>
-                <div className="transfer-code">{code}</div>
-                <p className="muted small">
-                  On the new phone, tap <b>Played on another phone?</b> and enter this code. Keep it somewhere safe: anyone with it can
-                  play as you. It's only shown now; getting a new one cancels this one.
-                </p>
-                <button
-                  className="btn ghost"
-                  onClick={async () => (await shareText(`My Wordlace transfer code: ${code}`)) === 'copied' && toast('Copied')}
-                >
-                  <Icon name="share" size={16} /> Save or share it
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="muted small">
-                  Your account lives on this phone. A transfer code lets you bring it to a new phone (or get it back if this one is lost or
-                  reset).{hasTransferCode && ' Making a new code cancels your old one.'}
-                </p>
-                <button className="btn" onClick={getCode} disabled={busy}>
-                  {hasTransferCode ? 'Make a new transfer code' : 'Get my transfer code'}
-                </button>
-              </>
-            )}
-          </div>
-        )}
-        <button className="list-row" onClick={signOut}>
-          <Icon name="logout" />
-          <span className="grow row-title">Sign out of this phone</span>
-        </button>
       </div>
     </div>
   );

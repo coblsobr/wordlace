@@ -4,13 +4,11 @@ import { onlineAvailable } from '../api';
 import { useAuth } from '../auth';
 import { Icon, TileWord } from '../components/icons';
 
-/** First launch: pick a username and play. No password; this phone remembers you. */
+/** First launch: pick a username and play. No account or password; it lives on this phone. */
 export function Login() {
-  const { register, recover } = useAuth();
+  const { register } = useAuth();
   const nav = useNavigate();
-  const [mode, setMode] = useState<'new' | 'transfer'>('new');
   const [username, setUsername] = useState('');
-  const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Daily boards, friends and groups need the game server; until it's online the app is random boards only.
@@ -21,8 +19,7 @@ export function Login() {
     setError(null);
     setBusy(true);
     try {
-      if (mode === 'new') await register(username.trim());
-      else await recover(code.trim());
+      await register(username.trim());
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -41,52 +38,25 @@ export function Login() {
 
       {online && (
         <form className="card login-card" onSubmit={submit}>
-          {mode === 'new' ? (
-            <>
-              <label className="field">
-                <span>Pick a username</span>
-                <input
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  autoComplete="nickname"
-                  placeholder="letters, numbers, _"
-                  maxLength={20}
-                  required
-                  autoFocus
-                />
-              </label>
-              <p className="muted small">Friends add you by this name. No password: this phone remembers you.</p>
-            </>
-          ) : (
-            <>
-              <label className="field">
-                <span>Transfer code</span>
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  autoCapitalize="characters"
-                  autoCorrect="off"
-                  placeholder="XXXX-XXXX-XXXX-XXXX"
-                  className="code-input"
-                  maxLength={24}
-                  required
-                  autoFocus
-                />
-              </label>
-              <p className="muted small">On your old phone, tap your token at the top of Today, then Move to a new phone.</p>
-            </>
-          )}
+          <label className="field">
+            <span>Pick a username</span>
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="nickname"
+              placeholder="letters, numbers, _"
+              maxLength={20}
+              required
+              autoFocus
+            />
+          </label>
+          <p className="muted small">Friends add you by this name.</p>
           {error && <div className="form-error">{error}</div>}
           <button className="btn big" disabled={busy}>
-            {busy ? '…' : mode === 'new' ? "Let's play" : 'Bring my account over'}
+            {busy ? '…' : "Let's play"}
           </button>
-          <div className="login-links">
-            <button type="button" className="link-btn" onClick={() => { setMode(mode === 'new' ? 'transfer' : 'new'); setError(null); }}>
-              {mode === 'new' ? 'Played on another phone?' : 'New here? Pick a username'}
-            </button>
-          </div>
         </form>
       )}
 

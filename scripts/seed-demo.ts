@@ -3,8 +3,9 @@
 //
 //   DB_PATH=wordlace.sqlite npm run seed
 //
-// It prints a transfer code at the end: enter it on the welcome screen
-// ("Played on another phone?") to play as the demo player "amy".
+// To see it as the demo player "amy", it prints a line to paste into the
+// browser console on the app's page (players are tied to the device, so there
+// is no other way to "log in" as someone).
 import type { AddressInfo } from 'node:net';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -140,10 +141,11 @@ await call(tok('ben'), 'POST', '/groups', { name: 'Lunch Break', targetScore: 25
 );
 
 clock = realNow;
-const { code } = await call<{ code: string }>(tok('amy'), 'POST', '/auth/transfer-code');
 if (process.env.SEED_TOKENS_FILE) {
   fs.writeFileSync(process.env.SEED_TOKENS_FILE, JSON.stringify(Object.fromEntries(Object.entries(users).map(([k, v]) => [k, v]))));
 }
 server.close();
 ctx.db.close();
-console.log(`Seeded ${dbPath}. To play as "amy", enter transfer code ${code} on the welcome screen.`);
+console.log(`Seeded ${dbPath}.`);
+console.log('To play as "amy", open the app in a browser, paste this into the console, then reload:');
+console.log(`localStorage.setItem('wl.token', '${tok('amy')}'); localStorage.setItem('wl.user', '${JSON.stringify(users.amy.user)}');`);

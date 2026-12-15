@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SCHEMA = `
--- No passwords: a player is a username plus the phones that hold its session
--- tokens. recovery_hash is the SHA-256 of their current transfer code, if any.
+-- No accounts or passwords: a player is a username plus the phone holding its
+-- session token. (recovery_hash is unused, left over from an earlier version.)
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY,
   username TEXT NOT NULL UNIQUE COLLATE NOCASE,
