@@ -3,3 +3,4 @@
 #   https://34-123-45-67.sslip.io
 # Leave it empty and the app only offers random boards (daily boards, friends
 # and groups need the server). Players never see or change this address.
+https://35-209-206-68.sslip.io
