@@ -113,7 +113,7 @@ export function DailyResults() {
                 </span>
                 {data.me.rank && (
                   <span>
-                    Rank <b>#{data.me.rank}</b> of {data.players}
+                    Rank <b>#{data.me.rank}</b>
                   </span>
                 )}
               </div>
@@ -123,7 +123,6 @@ export function DailyResults() {
               <div className="big-score muted">—</div>
               <div className="muted">You didn't play this one</div>
               <div className="summary-lines">
-                <span>{plural(data.players, 'player')}</span>
                 <span>{data.totalWords} possible words</span>
               </div>
             </>
@@ -187,7 +186,7 @@ export function DailyResults() {
               <WordRow key={w.word} w={w} players={data.players} selected={selected === w.word} onSelect={() => setSelected(w.word)} />
             ))}
           </div>
-          <p className="muted small">% = share of the {plural(data.players, 'player')} who found that word.</p>
+          <p className="muted small">% = share of players who found that word.</p>
         </section>
       )}
 

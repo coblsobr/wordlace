@@ -73,7 +73,6 @@ export function Home() {
                     {status.data.size}×{status.data.size}
                   </span>
                   <span>{Math.round(DAILY_SECONDS / 60)} min</span>
-                  <span>{plural(status.data.players, 'player')}</span>
                 </div>
               </div>
               <button className="round-token pulse" onClick={() => nav(`/play/daily/${today}`)}>

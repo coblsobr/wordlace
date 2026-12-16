@@ -25,7 +25,6 @@ export function History() {
                 <span className="history-num">#{d.number}</span>
                 <div className="grow">
                   <div className="row-title">{isToday ? 'Today' : formatDay(d.day)}</div>
-                  <div className="row-sub">{plural(d.players, 'player')}</div>
                 </div>
                 {played ? (
                   <div className="history-score">
