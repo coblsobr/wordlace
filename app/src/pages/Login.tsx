@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { onlineAvailable } from '../api';
 import { useAuth } from '../auth';
+import { Credits } from '../components/Credits';
 import { Icon, TileWord } from '../components/icons';
 
 /** First launch: pick a username and play. No account or password; it lives on this phone. */
@@ -66,6 +67,7 @@ export function Login() {
         </button>
         <p className="muted small center">{online ? 'Works offline, no username needed' : 'Daily boards, friends and groups are coming soon.'}</p>
       </div>
+      <Credits />
     </div>
   );
 }

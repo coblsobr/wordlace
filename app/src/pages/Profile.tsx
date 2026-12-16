@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { Stats } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
 import { useAuth, useMe } from '../auth';
+import { Credits } from '../components/Credits';
 import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi } from '../hooks';
@@ -138,6 +139,7 @@ export function Profile() {
           </form>
         )}
       </div>
+      <Credits />
     </div>
   );
 }

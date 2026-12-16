@@ -7,7 +7,7 @@ A daily word-grid game for Android (and any browser), with friends, leaderboards
 **Try it on Android:** [download the latest APK](https://github.com/coblsobr/wordlace/releases/latest/download/wordhoard.apk) and open it to install. Random boards work straight away with no account and no server. Daily boards, friends and groups need the server to be online (see below).
 
 - **Daily board.** Everyone gets the same 4×4 letter grid each day and has 3 minutes to find words by dragging across touching letters (diagonals count, each tile once per word). One try per day.
-- **Word stats.** After playing, every word on the board shows the percent of players who found it ("only 12% of players found QUOTA"), so you can see how rare your finds were. You also see the words you missed and your friends' word lists.
+- **Word stats.** After playing, every word on the board shows the percent of players who found it ("only 12% of players found QUOTA"), so you can see how rare your finds were. You also see the words you missed and your friends' word lists. Tap any word to open it right there: where it is on the board and a short definition.
 - **History.** Go back to any earlier day and see its board, your words and the stats. Days you missed show the full word list.
 - **Friends and leaderboards.** Add friends by username. Leaderboards for today, the last 7 days and all time, for friends or everyone. Streaks, best scores and a score histogram on your profile.
 - **Group matches.** Make a group of up to 8 players. Each round, everyone plays the same board on their own time. When the last person finishes, the round is scored: **any word two or more players found is crossed off for everyone**, and you only score the words nobody else got. An animated reveal shows every player's sheet, crosses off shared words, lights up what's left and updates the standings. Rounds repeat until someone reaches the target score (25, 50, 75 or 100). A tie at the top plays another round.
@@ -111,6 +111,12 @@ Android Studio: `VITE_API_URL=https://your-server npm run android:sync`, then `n
 ## Changing things
 
 - **Word list:** the game accepts about 64,000 standard English words (`server/data/words.txt`), from the **12dicts "3of6game"** list: a public-domain list made for word games, with words found in at least 3 of 6 major learner's dictionaries and no proper nouns, abbreviations or obscure Scrabble-only words (no DAN, LUDS, ETA or QAT). Swear words, slurs and sexual terms are filtered out, and brand names like JEEP and GOOGLE are blocked. To allow a word add it to `server/data/extra-words.txt`, to ban one add it to `server/data/blocklist.txt`, then run `npm run dict`. Boards already played are saved and never change. Sources and credits: `server/data/WORDLIST-LICENSES.txt`.
+- **Definitions:** tapping a word shows a short definition from **Open English WordNet** (CC BY 4.0, based on Princeton WordNet), cut down to one clause, with forms like WALKED pointing at WALK. They're built into `server/data/definitions.txt` (committed, so builds don't need WordNet) and packed into the app as `defs.dat` (about 0.8 MB, loaded the first time you tap a word, and available offline). To fix or add one, edit `server/data/definitions-extra.txt`, then rebuild with WordNet:
+  ```bash
+  curl -LO https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet2022.zip && unzip wordnet2022.zip
+  npm run defs -- wordnet2022
+  ```
+  Credits are shown in the app under **Credits** (Me page and welcome screen).
 - **Group size:** `MAX_GROUP_MEMBERS` in `shared/game.ts` (8 now).
 - **Daily timer / grid size:** `DAILY_SECONDS` and `DAILY_SIZE` in `shared/game.ts`.
 - **Group options:** `GROUP_TARGETS`, `GROUP_SIZES`, `GROUP_SECONDS` in `shared/game.ts`.

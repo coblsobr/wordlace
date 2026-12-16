@@ -1,0 +1,219 @@
+# Hand-written definitions for words WordNet doesn't cover (or covers badly).
+#   word<TAB>pos:definition     becomes the word's main definition
+#   +word<TAB>pos:definition    only fills a gap (a verb sense of "bookmark", so "bookmarked" works too)
+# pos: n noun, v verb, a adjective, r adverb, pron, prep, conj, det, interj
+# Then run: node scripts/build-definitions.mjs <Open English WordNet folder>
+
+# Little words
+against	prep:in opposition to
+ahoy	interj:a call used to hail a ship
+albeit	conj:although
+although	conj:in spite of the fact that
+amen	interj:said at the end of a prayer, meaning “so be it”
+amid	prep:in the middle of
+among	prep:surrounded by, or in the company of
+and	conj:used to join words or ideas
+anybody	pron:any person at all
+anyone	pron:any person at all
+anything	pron:any thing at all, no matter what
+aye	interj:yes
+ayes	n:votes of yes
+because	conj:for the reason that
+beside	prep:at the side of, next to
+betcha	interj:informal for “I bet you”
+buts	n:objections, as in “no ifs or buts”
+cannot	v:is not able to
+circa	prep:about, used with dates
+could	v:was able to, or might
+dunno	v:informal for “don't know”
+during	prep:throughout, or at some point in
+else	a:other, different, or more
+eureka	interj:a cry of joy at discovering something
+everybody	pron:every person
+everyone	pron:every person
+for	prep:intended to be given to or used by
+from	prep:starting at, or coming out of
+gimme	v:informal for “give me”
+gonna	v:informal for “going to”
+goodnight	interj:said when parting at night or going to bed
+gosh	interj:a mild cry of surprise
+her	pron:that woman or girl, or belonging to her
+hers	pron:the one belonging to her
+herself	pron:her own self
+hey	interj:used to get attention or say hi
+him	pron:that man or boy
+himself	pron:his own self
+how	r:in what way
+huh	interj:used to ask “what?” or show surprise
+ifs	n:conditions or doubts, as in “no ifs or buts”
+into	prep:to the inside of
+its	det:belonging to it
+itself	pron:its own self
+lest	conj:for fear that
+maybes	n:things that are not certain
+myself	pron:my own self
+nor	conj:and not, as in “neither this nor that”
+oneself	pron:one's own self
+onto	prep:to a position on top of
+others	pron:other people or things
+ouch	interj:a cry of sudden pain
+ought	v:should
+our	det:belonging to us
+ours	pron:the one belonging to us
+ourselves	pron:our own selves
+per	prep:for each
+qua	prep:in the role of
+shall	v:will, or must
+she	pron:that woman or girl
+should	v:ought to
+since	prep:from a past time until now
+something	pron:a thing that isn't named or known
+than	conj:used to compare two things
+that	det:the one there, or the one just mentioned
+the	det:used before a noun to mean a particular one
+thee	pron:old word for “you”
+their	det:belonging to them
+theirs	pron:the one belonging to them
+them	pron:those people or things
+themselves	pron:their own selves
+thereupon	r:immediately after that
+these	det:the ones here
+they	pron:those people or things
+this	det:the one here, or the one just mentioned
+those	det:the ones there
+thy	det:old word for “your”
+toward	prep:in the direction of
+towards	prep:in the direction of
+ugh	interj:a sound of disgust
+until	prep:up to the time of
+unto	prep:old word for “to”
+upon	prep:on
+versus	prep:against, as in a game or contest
+via	prep:by way of, or by means of
+wanna	v:informal for “want to”
+what	pron:which thing
+when	r:at what time
+whenever	conj:at any time that
+where	r:in or to what place
+whereas	conj:while on the other hand
+whereby	r:by which
+wherein	r:in which
+whereupon	conj:immediately after which
+whether	conj:used to show a choice between options
+whew	interj:a sound of relief
+which	pron:what one of a group
+whichever	pron:any one that
+whilst	conj:while
+who	pron:what person
+whoa	interj:used to say “slow down” or to show surprise
+whoever	pron:any person who
+whom	pron:what person, as the object of a verb
+whose	det:belonging to which person
+with	prep:accompanied by, or using
+without	prep:not having
+wot	pron:informal for “what”
+would	v:used to talk about what might happen
+yuck	interj:a sound of disgust
+you	pron:the person being spoken to
+your	det:belonging to you
+yours	pron:the one belonging to you
+yourself	pron:your own self
+yourselves	pron:your own selves
+
+# Everyday words WordNet is missing
+amoral	a:without any sense of right and wrong
+backslash	n:the character \, a slash leaning backward
+castoff	n:something or someone thrown away or rejected
+casuals	n:informal clothes or shoes
+ceasefire	n:an agreement to stop fighting
+cognac	n:a fine brandy from western France
+consumables	n:things that get used up, like food or ink
+cornflakes	n:a breakfast cereal of toasted corn flakes
+councilor	n:a member of a council
+creatives	n:people who do creative work, like design or writing
+crunchy	a:firm, and crunching when bitten
+customization	n:changing something to suit a person's needs
+draconian	a:very harsh or severe
+feds	n:federal agents, informally
+fiddly	a:awkward to do because of small, fussy parts
+homeys	n:close friends, informally
+instrumentals	n:pieces of music without singing
+internationals	n:games between national teams
+jumbos	n:very large things, like jumbo jets
+keyword	n:an important word, or a word used to search
+legalistic	a:sticking too strictly to the letter of the law
+lowdown	n:the full facts or inside information
+monies	n:sums of money
+multinationals	n:companies that work in many countries
+multitasking	n:doing several things at once
+nightclubbing	n:going out to nightclubs
+noticeboard	n:a board for putting up notices
+overate	v:ate too much
+overeaten	v:eaten too much
+overlong	a:too long
+overnights	n:overnight trips or stays
+physicals	n:medical checkups
+practicals	n:hands-on exams or classes
+programmable	a:able to be programmed
+punchline	n:the funny last line of a joke
+redirection	n:sending something in a new direction
+renaissance	n:a revival, especially of art and learning
+schoolchildren	n:children who go to school
+southerners	n:people from the south
+spokespeople	n:people who speak for a group
+sweaty	a:damp with sweat
+testable	a:able to be tested
+timescale	n:the time over which something happens
+timezone	n:a region that keeps the same clock time
+toolkit	n:a set of tools
+trapdoor	n:a hinged door in a floor or ceiling
+trendies	n:trendy people, informally
+unbeliever	n:someone who doesn't hold a religious belief
+undoubted	a:not doubted or questioned
+visuals	n:pictures, video, or graphics
+wellington	n:a tall waterproof rubber boot
+woollies	n:woolly clothes
+
+# Verb senses WordNet is missing (their -ed and -ing forms follow)
++autopsy	v:examine a body to find the cause of death
++bookmark	v:save a link to a web page
++chow	v:eat, usually with “down”
++crater	v:collapse or fail suddenly
++deadlock	v:bring or come to a standstill
++diaper	v:put a diaper on
++discomfort	v:make uneasy
++finesse	v:handle with skill and subtlety
++friend	v:add as a friend online
++gig	v:play live music at a gig
++guest	v:appear as a guest
++gust	v:blow in sudden strong bursts
++hallmark	v:stamp with an official mark of quality
++hostess	v:act as hostess
++interface	v:connect or interact with
++inventory	v:make a list of what's in stock
++keyboard	v:type on a keyboard
++knee	v:hit with the knee
++leaflet	v:hand out leaflets
++mike	v:fit with a microphone
++minute	v:write up the notes of a meeting
++monogram	v:mark with someone's initials
++napalm	v:attack with napalm
++option	v:buy the right to use something, like a book for a film
++pill	v:form little balls of fluff, like an old sweater
++plateau	v:stop rising and level off
++savvy	a:shrewd and well informed
++scapegoat	v:blame unfairly for others' faults
++scope	v:look over or check out
++showcase	v:show off to advantage
++snowplow	v:clear with a snowplow
++stiff	v:cheat out of money owed, informally
++sucker	v:fool or trick
++tab	v:move between fields using the tab key
++truant	v:stay away from school without permission
++weasel	v:get out of something by sly means
++woof	v:bark like a dog
+
+# Words whose top WordNet sense is crude; give the everyday meaning instead
+bonk	v:hit, especially on the head
+eff	n:the name of the letter F
+stank	v:gave off a bad smell

@@ -7,3 +7,5 @@ dist/
 .DS_Store
 android/app/src/main/assets/public/
 app/public/words.dat
+app/public/defs.dat
+app/public/licenses.txt

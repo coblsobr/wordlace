@@ -15,8 +15,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
 
-  // The word list for Random mode: answer from the cache (works offline), refresh it in the background.
-  if (url.pathname === '/words.dat') {
+  // The word list for Random mode and the definitions: answer from the cache (works offline), refresh in the background.
+  if (url.pathname === '/words.dat' || url.pathname === '/defs.dat') {
     event.respondWith(
       caches.open(CACHE).then(async (c) => {
         const hit = await c.match(event.request);

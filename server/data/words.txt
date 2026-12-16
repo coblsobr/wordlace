@@ -33400,13 +33400,11 @@ mammalian
 mammals
 mammary
 mammas
-mammies
 mammogram
 mammograms
 mammography
 mammoth
 mammoths
-mammy
 mams
 man
 manacle
@@ -37232,9 +37230,7 @@ nonwhites
 noodle
 noodles
 nook
-nookie
 nooks
-nooky
 noon
 noonday
 noose
@@ -39448,8 +39444,6 @@ paperweight
 paperweights
 paperwork
 papery
-papist
-papists
 papoose
 papooses
 pappies
@@ -42399,10 +42393,8 @@ potting
 potty
 pouch
 pouches
-pouf
 pouffe
 pouffes
-poufs
 poultice
 poultices
 poultry

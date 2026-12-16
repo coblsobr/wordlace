@@ -3242,6 +3242,8 @@ section {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
   gap: 2px 10px;
+  /* A word's panel takes the next full row; dense packing keeps the rest of its row above it. */
+  grid-auto-flow: row dense;
 }
 
 .wg-word {
@@ -3281,41 +3283,171 @@ section {
   box-shadow: 0 1px 0 var(--mustard-dark);
 }
 
-/* the little board that floats in the corner when you trace a word far down a list */
-.trace-peek {
-  position: fixed;
-  right: 12px;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 14px);
-  z-index: 30;
-  width: 132px;
-  border: none;
-  border-radius: 14px;
-  padding: 8px 8px 6px;
+/* ---------------------------------------------------------- word details */
+/* Opens right under a tapped word: where it is on the board, and what it means. */
+
+.word-detail {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
   color: var(--ink);
-  background-color: var(--card);
-  background-image: var(--grain);
-  box-shadow: var(--frame), var(--shadow-lg);
-  font-family: var(--ui);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  animation: deal 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+  text-align: left;
+  background: var(--card-2);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 3px rgba(60, 40, 15, 0.2), 0 1px 0 rgba(255, 255, 255, 0.5);
+  animation: detail-open 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
 
-.trace-peek .mini-board {
+.chips > .word-detail,
+.sheet-words > .word-detail {
+  flex-basis: 100%;
+}
+
+.word-grid > .word-detail {
+  grid-column: 1 / -1;
+  margin: 4px 0 8px;
+}
+
+.word-list > .word-detail {
+  border-radius: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.word-detail .mini-board {
+  width: 96px;
+  flex-shrink: 0;
   padding: 4px;
   gap: 2px;
   border-radius: 8px;
 }
 
-.trace-peek .mini-tile {
-  font-size: 0.7rem;
+.word-detail .mini-tile {
+  font-size: calc(2.8rem / var(--n));
   border-radius: 4px;
 }
 
-.shell.immersive .trace-peek {
-  bottom: calc(env(safe-area-inset-bottom) + 16px);
+.wd-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wd-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.wd-head strong {
+  font-family: var(--display);
+  font-variation-settings: var(--display-feel);
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.03em;
+}
+
+.wd-meta {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+
+.wd-def,
+.wd-also {
+  margin: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.wd-def {
+  font-size: 0.92rem;
+}
+
+.wd-also {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.wd-pos {
+  font-style: italic;
+  color: var(--ink-2);
+  margin-right: 5px;
+}
+
+.wd-from b {
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.wd-also-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-right: 6px;
+}
+
+.word-detail.compact {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px;
+}
+
+.word-detail.compact .mini-board {
+  width: min(100%, 120px);
+  align-self: center;
+}
+
+.word-detail.compact .wd-head strong {
+  font-size: 1rem;
+}
+
+@keyframes detail-open {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+
+/* ---------------------------------------------------------------- credits */
+
+.credits {
+  color: var(--fg-2);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.credits summary {
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  padding: 6px;
+}
+
+.credits summary::-webkit-details-marker {
+  display: none;
+}
+
+.credits p {
+  margin: 6px auto;
+  max-width: 420px;
+  line-height: 1.45;
+}
+
+.credits .link-btn {
+  font-size: 0.8rem;
+}
+
+.credits-notices {
+  margin: 8px 0 0;
+  padding: 10px;
+  max-height: 50vh;
+  overflow: auto;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.7rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
 }

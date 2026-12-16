@@ -1,5 +1,7 @@
+import { Fragment } from 'react';
 import { wordScore } from '../../../shared/game';
 import { formatPct, rarityClass, upper } from '../util';
+import { WordDetail } from './WordDetail';
 
 export interface GroupWord {
   word: string;
@@ -9,16 +11,19 @@ export interface GroupWord {
 
 /**
  * A long list of words (like the ones you missed), grouped by length with the
- * longest first and laid out in columns so it's easy to scan.
+ * longest first and laid out in columns so it's easy to scan. Tapping a word opens
+ * its board and definition right below its row.
  */
 export function WordGroups({
   words,
   selected,
   onSelect,
+  board,
 }: {
   words: GroupWord[];
   selected?: string | null;
   onSelect?: (word: string) => void;
+  board?: { tiles: string[]; size: number };
 }) {
   const groups = new Map<number, GroupWord[]>();
   for (const w of words) {
@@ -48,14 +53,25 @@ export function WordGroups({
             </h4>
             <div className="word-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${colWidth}px, 1fr))` }}>
               {items.map((w) => (
-                <button
-                  key={w.word}
-                  className={`wg-word ${selected === w.word ? 'on' : ''}`}
-                  onClick={() => onSelect?.(w.word)}
-                >
-                  <span className="wg-text">{upper(w.word)}</span>
-                  {w.pct !== undefined && <small className={rarityClass(w.pct)}>{formatPct(w.pct)}</small>}
-                </button>
+                <Fragment key={w.word}>
+                  <button
+                    className={`wg-word ${selected === w.word ? 'on' : ''}`}
+                    aria-expanded={selected === w.word}
+                    onClick={() => onSelect?.(w.word)}
+                  >
+                    <span className="wg-text">{upper(w.word)}</span>
+                    {w.pct !== undefined && <small className={rarityClass(w.pct)}>{formatPct(w.pct)}</small>}
+                  </button>
+                  {/* The grid packs densely, so the rest of this row stays above the panel. */}
+                  {board && selected === w.word && (
+                    <WordDetail
+                      word={w.word}
+                      tiles={board.tiles}
+                      size={board.size}
+                      meta={w.pct !== undefined ? `${formatPct(w.pct)} of players found it` : `${pts} ${pts === 1 ? 'pt' : 'pts'}`}
+                    />
+                  )}
+                </Fragment>
               ))}
             </div>
           </section>

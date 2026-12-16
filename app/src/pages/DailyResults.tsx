@@ -1,17 +1,19 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { DailyResults as Results, FriendScore, WordStat } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
 import { useMe } from '../auth';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
-import { TracePeek } from '../components/TracePeek';
+import { ChipFlow, WordDetail } from '../components/WordDetail';
 import { WordGroups } from '../components/WordGroups';
 import { Avatar, ErrorBox, PageHeader, Segmented, Spinner, useToast } from '../components/ui';
 import { useApi, useCountUp } from '../hooks';
 import { formatDay, formatPct, plural, rarityClass, shareText, upper } from '../util';
 
 type Sort = 'rare' | 'long';
+/** The tapped word, and which list it was tapped in (its panel opens there). */
+type Picked = { word: string; where: string } | null;
 
 function sortWords(words: WordStat[], sort: Sort): WordStat[] {
   return [...words].sort((a, b) =>
@@ -22,7 +24,7 @@ function sortWords(words: WordStat[], sort: Sort): WordStat[] {
 function WordRow({ w, selected, onSelect, players }: { w: WordStat; selected: boolean; onSelect: () => void; players: number }) {
   const onlyYou = w.mine && w.count === 1 && players > 1;
   return (
-    <button className={`word-row ${selected ? 'selected' : ''} ${rarityClass(w.pct)}`} onClick={onSelect}>
+    <button className={`word-row ${selected ? 'selected' : ''} ${rarityClass(w.pct)}`} aria-expanded={selected} onClick={onSelect}>
       <span className="word-text">{upper(w.word)}</span>
       <span className="word-pts">+{w.points}</span>
       <span className="word-bar" aria-hidden>
@@ -38,7 +40,12 @@ export function DailyResults() {
   const me = useMe();
   const toast = useToast();
   const res = useApi<Results>(`/daily/${day}/results`, 120_000);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Picked>(null);
+  const selected = picked?.word ?? null;
+  // Tap a word to open it; tap it again to close.
+  const pick = (word: string, where: string) =>
+    setPicked((p) => (p?.word === word && p.where === where ? null : { word, where }));
+  const pickedIn = (where: string) => (picked?.where === where ? picked.word : null);
   const [sort, setSort] = useState<Sort>('rare');
   const [showMissed, setShowMissed] = useState(false);
   const [openFriend, setOpenFriend] = useState<number | null>(null);
@@ -149,19 +156,28 @@ export function DailyResults() {
                   <strong>{f.score}</strong>
                   <Icon name="chevron" size={16} className={openFriend === f.user.id ? 'turned' : ''} />
                 </button>
-                {openFriend === f.user.id && (
-                  <div className="chips">
-                    {[...f.words].sort((a, b) => b.length - a.length).map((w) => (
-                      <button
-                        key={w}
-                        className={`chip ${f.user.id !== me.id && myWords.has(w) ? 'shared' : ''}`}
-                        onClick={() => setSelected(w)}
-                      >
-                        {upper(w)}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {openFriend === f.user.id && (() => {
+                  const where = `friend:${f.user.id}`;
+                  const words = [...f.words].sort((a, b) => b.length - a.length);
+                  const open = pickedIn(where);
+                  return (
+                    <ChipFlow
+                      selectedIndex={open ? words.indexOf(open) : -1}
+                      detail={open && <WordDetail word={open} tiles={data.board.tiles} size={data.board.size} />}
+                    >
+                      {words.map((w) => (
+                        <button
+                          key={w}
+                          className={`chip ${f.user.id !== me.id && myWords.has(w) ? 'shared' : ''} ${open === w ? 'traced' : ''}`}
+                          aria-expanded={open === w}
+                          onClick={() => pick(w, where)}
+                        >
+                          {upper(w)}
+                        </button>
+                      ))}
+                    </ChipFlow>
+                  );
+                })()}
               </div>
             ))}
           </div>
@@ -183,7 +199,10 @@ export function DailyResults() {
           </div>
           <div className="word-list">
             {mine.map((w) => (
-              <WordRow key={w.word} w={w} players={data.players} selected={selected === w.word} onSelect={() => setSelected(w.word)} />
+              <Fragment key={w.word}>
+                <WordRow w={w} players={data.players} selected={pickedIn('mine') === w.word} onSelect={() => pick(w.word, 'mine')} />
+                {pickedIn('mine') === w.word && <WordDetail word={w.word} tiles={data.board.tiles} size={data.board.size} />}
+              </Fragment>
             ))}
           </div>
           <p className="muted small">% = share of players who found that word.</p>
@@ -199,13 +218,16 @@ export function DailyResults() {
         </button>
         {showMissed && (
           <>
-            <WordGroups words={missed.map((w) => ({ word: w.word, pct: w.pct }))} selected={selected} onSelect={setSelected} />
+            <WordGroups
+              words={missed.map((w) => ({ word: w.word, pct: w.pct }))}
+              selected={pickedIn('missed')}
+              onSelect={(w) => pick(w, 'missed')}
+              board={data.board}
+            />
             <p className="muted small">Most-found first. % = share of players who found it.</p>
           </>
         )}
       </section>
-
-      <TracePeek tiles={data.board.tiles} size={data.board.size} word={selected} onClose={() => setSelected(null)} />
 
       <Link to="/history" className="btn ghost wide">
         <Icon name="history" size={18} /> Past boards

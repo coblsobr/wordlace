@@ -2,7 +2,8 @@ import { Dictionary } from '../../../shared/dictionary';
 
 let loading: Promise<Dictionary> | null = null;
 
-async function readText(res: Response): Promise<string> {
+/** Reads one of the app's packed .dat files, gzipped or not. */
+export async function readPacked(res: Response): Promise<string> {
   const bytes = new Uint8Array(await res.arrayBuffer());
   // Some servers unzip the file on the way; only decompress if it's still gzipped.
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);
@@ -16,7 +17,7 @@ export function loadLocalDictionary(): Promise<Dictionary> {
     loading = (async () => {
       const res = await fetch('/words.dat');
       if (!res.ok) throw new Error("Couldn't load the word list");
-      const text = await readText(res);
+      const text = await readPacked(res);
       const words: string[] = [];
       const common: string[] = [];
       let prev = '';

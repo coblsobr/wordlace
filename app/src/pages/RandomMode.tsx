@@ -6,7 +6,7 @@ import { maxScoreOf } from '../../../shared/dictionary';
 import { minWordLength, wordScore } from '../../../shared/game';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
-import { TracePeek } from '../components/TracePeek';
+import { ChipFlow, WordDetail } from '../components/WordDetail';
 import { WordGroups } from '../components/WordGroups';
 import { Confetti, ErrorBox, PageHeader } from '../components/ui';
 import { ROLL_MS } from '../components/Board';
@@ -76,7 +76,11 @@ function makeGame(dict: Dictionary, settings: Settings) {
 }
 
 function Results({ played, onNext, onSettings }: { played: Played; onNext: () => void; onSettings: () => void }) {
-  const [traced, setTraced] = useState<string | null>(null);
+  // The tapped word and the list it was tapped in (its panel opens there). Tap again to close.
+  const [picked, setPicked] = useState<{ word: string; where: 'mine' | 'missed' } | null>(null);
+  const traced = picked?.word ?? null;
+  const pick = (word: string, where: 'mine' | 'missed') =>
+    setPicked((p) => (p?.word === word && p.where === where ? null : { word, where }));
   const [showMissed, setShowMissed] = useState(false);
   const found = new Set(played.found);
   const mine = [...played.found].sort((a, b) => b.length - a.length || a.localeCompare(b));
@@ -124,14 +128,20 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
       {mine.length > 0 && (
         <section>
           <h3 className="section-title">Your words</h3>
-          <div className="chips">
-            {mine.map((w) => (
-              <button key={w} className={`chip found ${traced === w ? 'traced' : ''}`} onClick={() => setTraced(w)}>
-                {upper(w)}
-                <small>+{wordScore(w)}</small>
-              </button>
-            ))}
-          </div>
+          <ChipFlow
+            selectedIndex={picked?.where === 'mine' ? mine.indexOf(picked.word) : -1}
+            detail={picked?.where === 'mine' && <WordDetail word={picked.word} tiles={played.tiles} size={played.size} />}
+          >
+            {mine.map((w) => {
+              const open = picked?.where === 'mine' && picked.word === w;
+              return (
+                <button key={w} className={`chip found ${open ? 'traced' : ''}`} aria-expanded={open} onClick={() => pick(w, 'mine')}>
+                  {upper(w)}
+                  <small>+{wordScore(w)}</small>
+                </button>
+              );
+            })}
+          </ChipFlow>
         </section>
       )}
 
@@ -142,10 +152,15 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
           </span>
           <Icon name="chevron" size={18} className={showMissed ? 'turned' : ''} />
         </button>
-        {showMissed && <WordGroups words={missed.map((word) => ({ word }))} selected={traced} onSelect={setTraced} />}
+        {showMissed && (
+          <WordGroups
+            words={missed.map((word) => ({ word }))}
+            selected={picked?.where === 'missed' ? picked.word : null}
+            onSelect={(w) => pick(w, 'missed')}
+            board={{ tiles: played.tiles, size: played.size }}
+          />
+        )}
       </section>
-
-      <TracePeek tiles={played.tiles} size={played.size} word={traced} onClose={() => setTraced(null)} />
 
       <button className="btn ghost wide" onClick={onSettings}>
         <Icon name="settings" size={18} /> Change board size or timer

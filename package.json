@@ -19,6 +19,7 @@
     "test": "node --disable-warning=ExperimentalWarning --import tsx --test tests/*.test.ts",
     "seed": "tsx scripts/seed-demo.ts",
     "dict": "node scripts/build-dictionary.mjs",
+    "defs": "node scripts/build-definitions.mjs",
     "icons": "node scripts/make-icons.mjs",
     "android:sync": "npm run build:app && cap sync android",
     "android:open": "cap open android"

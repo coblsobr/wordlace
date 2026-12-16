@@ -5,6 +5,7 @@ import { post } from '../api';
 import { useMe } from '../auth';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
+import { ChipFlow, WordDetail } from '../components/WordDetail';
 import { Avatar, Confetti, ErrorBox, PageHeader, Spinner } from '../components/ui';
 import { useApi, useCountUp } from '../hooks';
 import { plural, upper } from '../util';
@@ -86,7 +87,9 @@ export function RoundRevealPage() {
   const res = useApi<RoundReveal>(`/rounds/${id}`);
   const data = res.data;
   const [idx, setIdx] = useState(0);
-  const [traced, setTraced] = useState<string | null>(null);
+  // The tapped word and whose sheet it was tapped on (its panel opens there). Tap again to close.
+  const [picked, setPicked] = useState<{ word: string; player: number } | null>(null);
+  const traced = picked?.word ?? null;
 
   const plan = useMemo(() => (data && data.status === 'resolved' ? buildFrames(data) : null), [data]);
 
@@ -240,7 +243,11 @@ export function RoundRevealPage() {
               ) : words.length === 0 ? (
                 <div className="sheet-empty">No words</div>
               ) : (
-                <div className="sheet-words">
+                <ChipFlow
+                  className="sheet-words"
+                  selectedIndex={picked?.player === p.user.id ? words.findIndex((w) => w.word === picked.word) : -1}
+                  detail={picked?.player === p.user.id && <WordDetail compact word={picked.word} tiles={data.board.tiles} size={data.board.size} />}
+                >
                   {words.map((w) => {
                     const isShared = w.sharedWith.length > 0;
                     const cls = [
@@ -251,14 +258,21 @@ export function RoundRevealPage() {
                       done && !isShared ? 'lit' : '',
                     ].join(' ');
                     return (
-                      <button key={w.word} className={cls} onClick={() => setTraced(traced === w.word ? null : w.word)}>
+                      <button
+                        key={w.word}
+                        className={cls}
+                        aria-expanded={picked?.player === p.user.id && picked.word === w.word}
+                        onClick={() =>
+                          setPicked((cur) => (cur?.word === w.word && cur.player === p.user.id ? null : { word: w.word, player: p.user.id }))
+                        }
+                      >
                         {upper(w.word)}
                         {isShared && crossed.has(w.word) && <sup>×{finders.get(w.word)}</sup>}
                         {(litWords.has(w.word) || (done && !isShared)) && <small>+{w.points}</small>}
                       </button>
                     );
                   })}
-                </div>
+                </ChipFlow>
               )}
               <div className="sheet-foot muted small">
                 {plural(words.length, 'word')} found
