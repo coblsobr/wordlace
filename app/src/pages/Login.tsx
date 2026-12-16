@@ -31,9 +31,9 @@ export function Login() {
     <div className="login">
       <div className="login-brand">
         <h1>
-          <TileWord word="WORDLACE" />
+          <TileWord word="WORD HOARD" accent={4} />
         </h1>
-        <p>A new letter grid every day. Thread words together, see how rare your finds were, and take on your friends.</p>
+        <p>A new letter grid every day. Build your hoard of words, see how rare your finds were, and take on your friends.</p>
       </div>
 
       {online && (

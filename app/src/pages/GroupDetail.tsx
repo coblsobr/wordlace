@@ -200,7 +200,7 @@ export function GroupDetailPage() {
   };
 
   const invite = async () => {
-    const r = await shareText(`Join my Wordlace group "${g.name}"! Open the app, go to Groups and enter code ${g.inviteCode}`);
+    const r = await shareText(`Join my Wordhoard group "${g.name}"! Open the app, go to Groups and enter code ${g.inviteCode}`);
     if (r === 'copied') toast('Invite copied');
   };
 

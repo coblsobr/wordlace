@@ -1,9 +1,9 @@
 #!/bin/bash
-# Sets up (or re-checks) the Wordlace server. Google Compute Engine runs this as
+# Sets up (or re-checks) the Wordhoard server. Google Compute Engine runs this as
 # root every time the machine boots; create-server.sh installs it. Safe to re-run.
 #
 # What it sets up:
-#   - Node.js 22 and the Wordlace server (a single file from the repo's "latest" release)
+#   - Node.js 22 and the Wordhoard server (a single file from the repo's "latest" release)
 #   - Caddy in front of it for HTTPS, at https://<ip-with-dashes>.sslip.io
 #     (or at your own domain if the machine has a "wordlace-domain" metadata value)
 #   - auto-update: checks the latest release every 5 minutes, rolls back if a new one won't start
@@ -11,7 +11,7 @@
 #   - 1 GB of swap, since the free machine only has 1 GB of memory
 set -euo pipefail
 exec >>/var/log/wordlace-setup.log 2>&1
-echo "=== $(date -Is) Wordlace setup starting"
+echo "=== $(date -Is) Wordhoard setup starting"
 
 md() { curl -fsS -H 'Metadata-Flavor: Google' "http://metadata.google.internal/computeMetadata/v1/$1"; }
 REPO="$(md instance/attributes/wordlace-repo)"
@@ -124,7 +124,7 @@ chmod +x /usr/local/bin/wordlace-backup /usr/local/bin/wordlace-update
 # --- Services ---------------------------------------------------------------
 cat >/etc/systemd/system/wordlace.service <<'UNIT'
 [Unit]
-Description=Wordlace game server
+Description=Wordhoard game server
 After=network-online.target
 Wants=network-online.target
 
@@ -143,7 +143,7 @@ UNIT
 
 cat >/etc/systemd/system/wordlace-update.service <<'UNIT'
 [Unit]
-Description=Install the newest Wordlace server release
+Description=Install the newest Wordhoard server release
 After=network-online.target
 
 [Service]
@@ -153,7 +153,7 @@ UNIT
 
 cat >/etc/systemd/system/wordlace-update.timer <<'UNIT'
 [Unit]
-Description=Check for Wordlace updates every 5 minutes
+Description=Check for Wordhoard updates every 5 minutes
 
 [Timer]
 OnBootSec=1min
@@ -165,7 +165,7 @@ UNIT
 
 cat >/etc/systemd/system/wordlace-backup.service <<'UNIT'
 [Unit]
-Description=Back up the Wordlace database
+Description=Back up the Wordhoard database
 
 [Service]
 Type=oneshot
@@ -174,7 +174,7 @@ UNIT
 
 cat >/etc/systemd/system/wordlace-backup.timer <<'UNIT'
 [Unit]
-Description=Daily Wordlace database backup
+Description=Daily Wordhoard database backup
 
 [Timer]
 OnCalendar=daily
@@ -198,4 +198,4 @@ systemctl start wordlace-update.timer wordlace-backup.timer
 [ -e /opt/wordlace/current ] && systemctl start wordlace.service
 systemctl enable caddy
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
-echo "=== $(date -Is) Wordlace is set up at https://$DOMAIN"
+echo "=== $(date -Is) Wordhoard is set up at https://$DOMAIN"

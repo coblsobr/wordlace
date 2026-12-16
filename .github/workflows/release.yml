@@ -1,7 +1,9 @@
 # Every push to main: run the tests, then build the Android app and the server
 # package and publish them as the "latest" release, with links that never change:
-#   APK:    https://github.com/<you>/<repo>/releases/latest/download/wordlace.apk
+#   APK:    https://github.com/<you>/<repo>/releases/latest/download/wordhoard.apk
+#           (also published as wordlace.apk, the app's old name, so older links keep working)
 #   Server: https://github.com/<you>/<repo>/releases/latest/download/wordlace-server.tar.gz
+#           (keeps the old name: running servers download exactly this file)
 # Servers set up with deploy/gcp pick up new server packages automatically.
 name: Release
 
@@ -75,11 +77,15 @@ jobs:
             sleep $((attempt * 30))
           done
           exit 1
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk wordlace.apk
+      - run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk wordhoard.apk
+          cp wordhoard.apk wordlace.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: wordlace.apk
+          path: |
+            wordhoard.apk
+            wordlace.apk
 
   publish:
     needs: [server, android]
@@ -95,7 +101,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest out/wordlace.apk out/wordlace-server.tar.gz out/version.txt \
+          gh release create latest out/wordhoard.apk out/wordlace.apk out/wordlace-server.tar.gz out/version.txt \
             --target "$GITHUB_SHA" --latest \
             --title "Latest build (${GITHUB_SHA::7})" \
-            --notes "Built from ${GITHUB_SHA::7}. On Android, download **wordlace.apk** and open it to install (allow installs from your browser if asked)."
+            --notes "Built from ${GITHUB_SHA::7}. On Android, download **wordhoard.apk** and open it to install (allow installs from your browser if asked)."

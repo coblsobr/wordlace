@@ -44,7 +44,7 @@ export function Icon({ name, size = 22, className = '' }: { name: keyof typeof P
   );
 }
 
-/** The Wordlace mark: an engraved wooden "W" tile with a red cord threaded through it. */
+/** The Wordhoard mark: an engraved wooden "W" tile with a red cord threaded through it. */
 export function Logo({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className="logo">
@@ -64,13 +64,25 @@ export function Logo({ size = 32 }: { size?: number }) {
   );
 }
 
-/** A word spelled out in small wooden tiles (for titles). */
-export function TileWord({ word, className = '' }: { word: string; className?: string }) {
+/** A word spelled out in small wooden tiles (for titles). Spaces start a new row; `accent` is the index of the gold tile. */
+export function TileWord({ word, accent, className = '' }: { word: string; accent?: number; className?: string }) {
+  let n = 0;
   return (
-    <span className={`tile-word ${className}`} aria-label={word}>
-      {word.split('').map((ch, i) => (
-        <span key={i} className="tile-word-tile" aria-hidden style={{ transform: `rotate(${((i * 37) % 7) - 3}deg)` }}>
-          {ch}
+    <span className={`tile-word ${className}`} aria-label={word.replace(/ /g, '')}>
+      {word.split(' ').map((row, r) => (
+        <span key={r} className="tile-word-row" aria-hidden>
+          {row.split('').map((ch) => {
+            const i = n++;
+            return (
+              <span
+                key={i}
+                className={`tile-word-tile${i === accent ? ' accent' : ''}`}
+                style={{ transform: `rotate(${((i * 37) % 7) - 3}deg)`, animationDelay: `${0.05 + i * 0.07}s` }}
+              >
+                {ch}
+              </span>
+            );
+          })}
         </span>
       ))}
     </span>

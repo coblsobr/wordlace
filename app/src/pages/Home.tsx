@@ -26,7 +26,7 @@ export function Home() {
         <Logo size={34} />
         <div className="home-hello">
           <span className="muted">Game night, {me.username}</span>
-          <strong>Wordlace</strong>
+          <strong>Wordhoard</strong>
         </div>
         {!!stats.data?.currentStreak && (
           <Link to="/me" className="streak" title="Daily streak">

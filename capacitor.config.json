@@ -1,6 +1,6 @@
 {
   "appId": "com.wordlace.app",
-  "appName": "Wordlace",
+  "appName": "Wordhoard",
   "webDir": "dist/public",
   "android": {
     "backgroundColor": "#173d38"

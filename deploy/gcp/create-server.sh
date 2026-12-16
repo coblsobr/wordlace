@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Creates the Wordlace server on Google Cloud's always-free machine (e2-micro).
+# Creates the Wordhoard server on Google Cloud's always-free machine (e2-micro).
 # Run it in Cloud Shell (the >_ button at the top of console.cloud.google.com):
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/coblsobr/wordlace/main/deploy/gcp/create-server.sh)
@@ -18,7 +18,7 @@ if [ -z "$PROJECT" ]; then
   echo "No project selected. Pick one at the top of the Cloud console, or run: gcloud config set project YOUR_PROJECT_ID"
   exit 1
 fi
-echo "Setting up Wordlace in project '$PROJECT' ($ZONE)..."
+echo "Setting up Wordhoard in project '$PROJECT' ($ZONE)..."
 
 echo "1/4 Turning on Compute Engine (needs billing set up on the project; free-tier use isn't charged)..."
 gcloud services enable compute.googleapis.com
@@ -26,7 +26,7 @@ gcloud services enable compute.googleapis.com
 echo "2/4 Opening the web ports..."
 if ! gcloud compute firewall-rules describe wordlace-web >/dev/null 2>&1; then
   gcloud compute firewall-rules create wordlace-web --allow=tcp:80,tcp:443 \
-    --target-tags=wordlace-web --description="Wordlace web traffic"
+    --target-tags=wordlace-web --description="Wordhoard web traffic"
 fi
 
 STARTUP="$(mktemp)"
@@ -55,7 +55,7 @@ echo "4/4 Waiting for $URL to come up (the first start takes 3-5 minutes)..."
 for _ in $(seq 1 60); do
   if curl -fsS --max-time 5 "$URL/api/health" >/dev/null 2>&1; then
     echo
-    echo "Wordlace is running at: $URL"
+    echo "Wordhoard is running at: $URL"
     echo "Open it on your phone, or put it in deploy/server-url.txt so the Android app is built with it."
     exit 0
   fi

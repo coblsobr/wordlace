@@ -4,9 +4,9 @@
 // "Qu" tile which counts as the two letters "qu". Words are traced through
 // tiles that touch (including diagonally) and each tile is used at most once.
 
-export const APP_NAME = 'Wordlace';
+export const APP_NAME = 'Wordhoard';
 
-/** Day number 1 is this date. Used for the "Wordlace #123" label. */
+/** Day number 1 is this date. Used for the "Wordhoard #123" label. */
 export const EPOCH_DAY = '2026-12-01';
 
 export const DAILY_SIZE = 4;

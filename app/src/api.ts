@@ -1,4 +1,4 @@
-// Talks to the Wordlace server.
+// Talks to the Wordhoard server.
 //
 // On the web the app is served by the server itself, so requests go to the
 // same origin. The Android app has the server's address built in (VITE_API_URL,

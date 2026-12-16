@@ -39,5 +39,5 @@ startSweeper(ctx);
 
 const port = Number(process.env.PORT ?? 8787);
 app.listen(port, () => {
-  console.log(`Wordlace server on http://localhost:${port} (db: ${dbPath})`);
+  console.log(`Wordhoard server on http://localhost:${port} (db: ${dbPath})`);
 });

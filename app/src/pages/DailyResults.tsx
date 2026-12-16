@@ -69,7 +69,7 @@ export function DailyResults() {
   const rarest = mine.length ? [...mine].sort((a, b) => a.pct - b.pct)[0] : null;
   const share = async () => {
     const lines = [
-      `Wordlace #${data.number} 🧵`,
+      `Wordhoard #${data.number} 🐉`,
       `${data.me.score} pts · ${plural(data.me.words.length, 'word')} of ${data.totalWords}`,
       rarest ? `Rarest find: ${upper(rarest.word)} (${formatPct(rarest.pct)} of players)` : '',
     ].filter(Boolean);

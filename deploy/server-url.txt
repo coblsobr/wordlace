@@ -1,4 +1,4 @@
-# The address of your Wordlace server, baked into the Android app at build time.
+# The address of your Wordhoard server, baked into the Android app at build time.
 # Put it on the first line that doesn't start with "#", e.g.
 #   https://34-123-45-67.sslip.io
 # Leave it empty and the app only offers random boards (daily boards, friends
