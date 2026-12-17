@@ -3507,22 +3507,42 @@ section {
 
 .theme-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* The picker looks the same whatever theme is on, so the choices are easy to compare:
+   no theme font, size, spacing, case or shadow reaches it (only each swatch is drawn
+   in its own theme's colours and title font). */
+.theme-picker,
+.theme-picker * {
+  font-family: 'Rubik Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size-adjust: none;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
 }
 
 .theme-option {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 42px minmax(0, 1fr);
   grid-template-rows: auto auto;
-  column-gap: 10px;
+  column-gap: 8px;
   align-items: center;
+  align-content: center;
+  height: 64px;
+  overflow: hidden;
   text-align: left;
   border: none;
   background: none;
   padding: 6px;
   border-radius: 12px;
   color: var(--fg);
+  box-shadow: none;
+  transform: none;
+  clip-path: none;
 }
 
 .theme-option.on {
@@ -3530,17 +3550,18 @@ section {
 }
 
 .theme-swatch {
-  font-size-adjust: none;
   grid-row: 1 / 3;
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: 700;
+  line-height: 1;
+  overflow: hidden;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 
@@ -3554,13 +3575,21 @@ section {
 }
 
 .theme-name {
-  font-family: var(--ui);
   font-weight: 700;
-  font-size: 0.98rem;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .theme-note {
-  font-size: 0.8rem;
-  color: var(--fg-2);
+  font-weight: 400;
+  font-size: 0.78rem;
   line-height: 1.2;
+  color: var(--fg-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
