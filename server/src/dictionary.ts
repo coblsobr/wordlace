@@ -5,7 +5,7 @@ import { Dictionary } from '../../shared/dictionary.ts';
 
 export { Dictionary, maxScoreOf } from '../../shared/dictionary.ts';
 
-function findDataDir(): string {
+export function findDataDir(): string {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     process.env.WORDLACE_DATA_DIR,

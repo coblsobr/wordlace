@@ -9,7 +9,7 @@ A daily word-grid game for Android (and any browser), with friends, leaderboards
 - **Daily board.** Everyone gets the same 4×4 letter grid each day and has 3 minutes to find words by dragging across touching letters (diagonals count, each tile once per word). One try per day.
 - **Word stats.** After playing, every word on the board shows the percent of players who found it ("only 12% of players found QUOTA"), so you can see how rare your finds were. You also see the words you missed and your friends' word lists. Tap any word to open it right there: where it is on the board and a short definition.
 - **History.** Go back to any earlier day and see its board, your words and the stats. Days you missed show the full word list.
-- **Friends and leaderboards.** Add friends by username. Leaderboards for today, the last 7 days and all time, for friends or everyone. Streaks, best scores and a score histogram on your profile.
+- **Friends and leaderboards.** Add friends by username. Names don't have to be unique, so every player also has a tag (amy#42) to pick the right one. Leaderboards for today, the last 7 days and all time, for friends or everyone. Streaks, best scores and a score histogram on your profile.
 - **Group matches.** Make a group of up to 8 players. Each round, everyone plays the same board on their own time. When the last person finishes, the round is scored: **any word two or more players found is crossed off for everyone**, and you only score the words nobody else got. An animated reveal shows every player's sheet, crosses off shared words, lights up what's left and updates the standings. Rounds repeat until someone reaches the target score (25, 50, 75 or 100). A tie at the top plays another round.
 - **Random boards.** Endless practice: a fresh board every time, 4×4 or 5×5, with a 1:30 or 3:00 timer or none at all. Boards are made and checked on the phone, so it works offline, needs no account, and costs the server nothing.
 
@@ -128,7 +128,7 @@ Android Studio: `VITE_API_URL=https://your-server npm run android:sync`, then `n
 - Daily boards follow each player's own calendar date, so the new board appears at local midnight.
 - Words are checked instantly on the phone using hashes of the board's answers, then checked again by the server. Found words are kept on the phone as you play, so closing the app mid-game doesn't lose them; when the timer runs out the server closes the game with whatever was saved.
 - If someone in a group never plays a round, it's scored without them after 24 hours (they get 0). The owner can also end a match early or remove players. If players leave and only one is left, that player wins.
-- **No accounts.** Picking a username ties you to that phone: no passwords, no email, no sign-in. Friends add you by your username, and you can change it on the Me page. If the app is uninstalled or the phone is reset, you just pick a username again.
+- **No accounts.** Picking a username ties you to that phone: no passwords, no email, no sign-in. Anyone can use any name (several players can be called Amy) except slurs and profanity, which are checked against the same lists that keep them off the boards (`server/src/names.ts`). Friends add you by your username, and you can change it on the Me page. If the app is uninstalled or the phone is reset, you just pick a username again.
 
 ## Ideas for later
 

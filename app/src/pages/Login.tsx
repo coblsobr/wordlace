@@ -53,7 +53,7 @@ export function Login() {
               autoFocus
             />
           </label>
-          <p className="muted small">Friends add you by this name.</p>
+          <p className="muted small">Any name you like. Friends find you by it.</p>
           {error && <div className="form-error">{error}</div>}
           <button className="btn big" disabled={busy}>
             {busy ? '…' : "Let's play"}

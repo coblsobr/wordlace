@@ -6,6 +6,11 @@ import { Icon } from '../components/icons';
 import { Avatar, Empty, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi } from '../hooks';
 
+/** A player's #tag (their id): names can repeat, tags can't. */
+function Tag({ id }: { id: number }) {
+  return <span className="name-tag">#{id}</span>;
+}
+
 export function Friends() {
   const res = useApi<FriendsList>(`/friends?day=${localDay()}`, 60_000);
   const toast = useToast();
@@ -40,10 +45,16 @@ export function Friends() {
     }
   };
 
-  const add = (username: string) =>
+  // Names aren't unique, so tapping a search result sends the request to that exact player.
+  // Typing works too ("amy", or "amy#42" when several players share the name).
+  const add = (target: UserSummary | string) =>
     act(async () => {
-      const r = await post<{ status: string }>('/friends/request', { username });
-      toast(r.status === 'accepted' ? `You and ${username} are now friends` : `Request sent to ${username}`);
+      const r = await post<{ status: string; user: UserSummary }>(
+        '/friends/request',
+        typeof target === 'string' ? { username: target } : { userId: target.id },
+      );
+      const name = r.user.username;
+      toast(r.status === 'accepted' ? `You and ${name} are now friends` : `Request sent to ${name}`);
       setQuery('');
       setSuggest([]);
     });
@@ -67,7 +78,7 @@ export function Friends() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="their username"
+              placeholder="their username, or name#tag"
               autoCapitalize="none"
               autoCorrect="off"
             />
@@ -79,9 +90,11 @@ export function Friends() {
         {suggest.length > 0 && (
           <div className="suggest">
             {suggest.map((u) => (
-              <button type="button" key={u.id} className="list-row" onClick={() => add(u.username)} disabled={known.has(u.id)}>
+              <button type="button" key={u.id} className="list-row" onClick={() => add(u)} disabled={known.has(u.id)}>
                 <Avatar user={u} size={28} />
-                <span className="grow row-title">{u.username}</span>
+                <span className="grow row-title">
+                  {u.username} <Tag id={u.id} />
+                </span>
                 <span className="muted small">{known.has(u.id) ? 'Added' : 'Tap to add'}</span>
               </button>
             ))}
@@ -99,7 +112,9 @@ export function Friends() {
             {data.incoming.map((u) => (
               <div key={u.id} className="list-row">
                 <Avatar user={u} size={34} />
-                <span className="grow row-title">{u.username}</span>
+                <span className="grow row-title">
+                  {u.username} <Tag id={u.id} />
+                </span>
                 <button className="btn small" disabled={busy} onClick={() => act(() => post(`/friends/${u.id}/accept`), `Added ${u.username}`)}>
                   Accept
                 </button>
@@ -150,7 +165,9 @@ export function Friends() {
             {data.outgoing.map((u) => (
               <div key={u.id} className="list-row">
                 <Avatar user={u} size={30} />
-                <span className="grow row-title">{u.username}</span>
+                <span className="grow row-title">
+                  {u.username} <Tag id={u.id} />
+                </span>
                 <button className="btn small ghost" disabled={busy} onClick={() => act(() => del(`/friends/${u.id}`))}>
                   Cancel
                 </button>

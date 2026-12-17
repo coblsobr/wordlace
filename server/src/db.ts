@@ -4,10 +4,11 @@ import path from 'node:path';
 
 const SCHEMA = `
 -- No accounts or passwords: a player is a username plus the phone holding its
--- session token. (recovery_hash is unused, left over from an earlier version.)
+-- session token. Names needn't be unique; the id is the player's #tag.
+-- (recovery_hash is unused, left over from an earlier version.)
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY,
-  username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  username TEXT NOT NULL COLLATE NOCASE,
   recovery_hash TEXT,
   color TEXT NOT NULL,
   created_at INTEGER NOT NULL
@@ -188,6 +189,31 @@ export class Db {
       }
     }
 
+    // v3: usernames no longer have to be unique. Same table swap as v2, minus the UNIQUE.
+    const usersSql = (this.raw.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'`).get() as { sql: string }).sql;
+    if (/username[^,]*UNIQUE/i.test(usersSql)) {
+      this.raw.exec('PRAGMA foreign_keys = OFF');
+      try {
+        this.tx(() => {
+          this.raw.exec(`
+            CREATE TABLE users_v3 (
+              id INTEGER PRIMARY KEY,
+              username TEXT NOT NULL COLLATE NOCASE,
+              recovery_hash TEXT,
+              color TEXT NOT NULL,
+              created_at INTEGER NOT NULL
+            );
+            INSERT INTO users_v3 (id, username, recovery_hash, color, created_at)
+              SELECT id, username, recovery_hash, color, created_at FROM users;
+            DROP TABLE users;
+            ALTER TABLE users_v3 RENAME TO users;
+          `);
+        });
+      } finally {
+        this.raw.exec('PRAGMA foreign_keys = ON');
+      }
+    }
+
     this.tx(() => {
       // v1: per-player word rows -> per-day word counts.
       if (hasTable('daily_words')) {
@@ -208,7 +234,8 @@ export class Db {
       this.raw.exec(`
         DROP INDEX IF EXISTS daily_plays_day;
         CREATE UNIQUE INDEX IF NOT EXISTS users_recovery ON users(recovery_hash);
-        PRAGMA user_version = 2;
+        CREATE INDEX IF NOT EXISTS users_name ON users(username);
+        PRAGMA user_version = 3;
       `);
     });
   }

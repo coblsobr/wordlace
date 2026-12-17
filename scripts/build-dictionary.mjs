@@ -2,6 +2,7 @@
 //   server/data/words.txt   every word the game accepts
 //   server/data/common.txt  very everyday words, used to make sure each board
 //                           has plenty of words anyone would spot
+//   server/data/name-blocklist.txt  words a username may not contain (see server/src/names.ts)
 // Run `npm run dict` after changing anything here or in server/data/.
 //
 // Where the words come from:
@@ -78,3 +79,26 @@ const sorted = (s) => [...s].sort();
 fs.writeFileSync(path.join(dataDir, 'words.txt'), sorted(all).join('\n') + '\n');
 fs.writeFileSync(path.join(dataDir, 'common.txt'), sorted(common).join('\n') + '\n');
 console.log(`words.txt: ${all.size} words, common.txt: ${common.size} words`);
+
+// Usernames get the same profanity and slur lists (whole entries, spaces dropped, so
+// "blow job" also catches "blowjob"), minus the harmless words in extra-words.txt
+// (a player called PawnStar is fine).
+const sections = new Map();
+let heading = '';
+for (const line of fs.readFileSync(path.join(dataDir, 'blocklist.txt'), 'utf8').split('\n')) {
+  if (line.startsWith('# ')) heading = line.slice(2);
+  else if (line.trim() && !line.startsWith('#')) sections.set(line.trim().toLowerCase(), heading);
+}
+const nameWords = new Set(
+  JSON.parse(fs.readFileSync(mod('naughty-words', 'en.json'), 'utf8'))
+    .map((w) => String(w).toLowerCase().replace(/[^a-z]/g, ''))
+    .filter((w) => w.length >= 3),
+);
+for (const [w, h] of sections) if (/^(Slurs|Swearing)/.test(h)) nameWords.add(w);
+for (const w of extra) nameWords.delete(w);
+fs.writeFileSync(
+  path.join(dataDir, 'name-blocklist.txt'),
+  '# Built by scripts/build-dictionary.mjs: words a username may not contain. Edit blocklist.txt instead.\n' +
+    sorted(nameWords).join('\n') + '\n',
+);
+console.log(`name-blocklist.txt: ${nameWords.size} words`);

@@ -2,10 +2,12 @@ import { Router, type RequestHandler } from 'express';
 import crypto from 'node:crypto';
 import type { AuthResponse, MeResponse } from '../../shared/api.ts';
 import { type AuthedRequest, type Ctx, currentUser, toUser } from './context.ts';
-import { badRequest, conflict, HttpError, json, rateLimit, strField } from './http.ts';
+import { badRequest, HttpError, json, rateLimit, strField } from './http.ts';
+import { isOffensiveName } from './names.ts';
 
 // There are no accounts or passwords. Picking a username gives this phone a
-// long-lived token, and that token is the player.
+// long-lived token, and that token is the player. Usernames don't have to be
+// unique (players are told apart by their #id tag), only clean.
 
 // Player token colours, handed out in turn so friends who join around the same time differ.
 const AVATAR_COLORS = ['#d8452a', '#2b8a7e', '#d9971f', '#7a49aa', '#3567b0', '#2f8f57', '#c2577f', '#8a5a2b', '#1f8fa6', '#4b5a6b'];
@@ -15,6 +17,7 @@ export function validateUsername(name: string): string {
   if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) {
     throw badRequest('Usernames are 3–20 letters, numbers or underscores');
   }
+  if (isOffensiveName(name)) throw badRequest('Please pick a different username');
   return name;
 }
 
@@ -63,7 +66,6 @@ export function authRoutes(ctx: Ctx): Router {
 
   r.post('/register', limiter, json((req): AuthResponse => {
     const username = validateUsername(strField(req.body, 'username'));
-    if (ctx.db.one('SELECT 1 FROM users WHERE username = ?', username)) throw conflict('That username is taken');
     const next = ctx.db.one<{ n: number }>('SELECT COALESCE(MAX(id), 0) + 1 AS n FROM users')!.n;
     const color = AVATAR_COLORS[next % AVATAR_COLORS.length];
     const { lastId } = ctx.db.run('INSERT INTO users (username, color, created_at) VALUES (?, ?, ?)', username, color, ctx.now());
@@ -75,8 +77,6 @@ export function authRoutes(ctx: Ctx): Router {
   r.post('/username', json((req) => {
     const user = currentUser(req);
     const username = validateUsername(strField(req.body, 'username'));
-    const taken = ctx.db.one<{ id: number }>('SELECT id FROM users WHERE username = ?', username);
-    if (taken && taken.id !== user.id) throw conflict('That username is taken');
     ctx.db.run('UPDATE users SET username = ? WHERE id = ?', username, user.id);
     return { user: { ...user, username } };
   }));

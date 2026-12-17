@@ -2956,17 +2956,17 @@ section {
 }
 
 .tab-play-token {
-  width: 60px;
-  height: 60px;
-  margin-top: -30px;
+  width: 46px;
+  height: 46px;
+  margin-top: -16px;
   margin-bottom: 2px;
-  border-radius: 18px;
+  border-radius: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--ink);
   background: radial-gradient(circle at 40% 30%, #ffffff, var(--card-2));
-  box-shadow: var(--hi), inset 0 -3px 4px rgba(120, 88, 48, 0.22), 0 4px 0 var(--card-edge), 0 8px 16px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--hi), inset 0 -2px 3px rgba(120, 88, 48, 0.22), 0 3px 0 var(--card-edge), 0 6px 12px rgba(0, 0, 0, 0.4);
   transform: rotate(-8deg);
   transition: transform 0.2s;
 }
@@ -3408,6 +3408,21 @@ section {
 
 @keyframes detail-open {
   from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+
+/* a player's #tag next to their name (names can repeat) */
+.name-tag {
+  font-family: var(--ui);
+  font-weight: 500;
+  font-size: 0.8em;
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
+}
+
+/* on the felt, not a card */
+.profile-name .name-tag {
+  font-size: 0.6em;
+  color: var(--fg-2);
 }
 
 /* ---------------------------------------------------------------- credits */

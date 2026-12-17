@@ -40,8 +40,12 @@ export function Profile() {
       <div className="profile-head">
         <Avatar user={me} size={64} />
         <div>
-          <div className="profile-name">{me.username}</div>
-          <div className="muted small">Tell friends to add you by this name</div>
+          <div className="profile-name">
+            {me.username} <span className="name-tag">#{me.id}</span>
+          </div>
+          <div className="muted small">
+            Friends can find you as <b>{me.username}#{me.id}</b>
+          </div>
         </div>
       </div>
 

@@ -46,14 +46,26 @@ export function friendRoutes(ctx: Ctx): Router {
     };
   }));
 
+  // Send { userId } (from search results), or { username } as "name" or "name#tag".
+  // Names aren't unique, so a bare name only works when one player has it.
   r.post('/request', json((req) => {
     const me = currentUser(req);
-    const username = strField(req.body, 'username');
-    const target = ctx.db.one<{ id: number; username: string; color: string }>(
-      'SELECT id, username, color FROM users WHERE username = ?',
-      username,
-    );
-    if (!target) throw notFound(`No player called "${username}"`);
+    type Row = { id: number; username: string; color: string };
+    const body = (req.body ?? {}) as { userId?: unknown };
+    let target: Row | undefined;
+    if (Number.isInteger(body.userId)) {
+      target = ctx.db.one<Row>('SELECT id, username, color FROM users WHERE id = ?', body.userId as number);
+      if (!target) throw notFound('No such player');
+    } else {
+      const raw = strField(req.body, 'username').trim();
+      const tagged = /^(.+?)\s*#(\d+)$/.exec(raw);
+      const matches = tagged
+        ? ctx.db.all<Row>('SELECT id, username, color FROM users WHERE id = ? AND username = ?', Number(tagged[2]), tagged[1])
+        : ctx.db.all<Row>('SELECT id, username, color FROM users WHERE username = ? AND id != ? LIMIT 2', raw, me.id);
+      if (!matches.length) throw notFound(`No player called "${raw}"`);
+      if (matches.length > 1) throw conflict(`More than one player is called "${raw}". Pick the right one from the list.`);
+      target = matches[0];
+    }
     if (target.id === me.id) throw badRequest("You can't add yourself");
     const [a, b] = pair(me.id, target.id);
     const existing = ctx.db.one<{ requester: number; status: string }>('SELECT requester, status FROM friendships WHERE a = ? AND b = ?', a, b);
@@ -98,10 +110,19 @@ export function userRoutes(ctx: Ctx): Router {
   r.get('/search', json((req) => {
     const me = currentUser(req);
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    // "amy#42" or "#42" finds that exact player.
+    const tagged = /^(.*?)\s*#(\d+)$/.exec(q);
+    if (tagged) {
+      const row = ctx.db.one<{ id: number; username: string; color: string }>(
+        'SELECT id, username, color FROM users WHERE id = ? AND id != ?', Number(tagged[2]), me.id,
+      );
+      const nameOk = !tagged[1] || row?.username.toLowerCase().startsWith(tagged[1].toLowerCase());
+      return { users: row && nameOk ? [toUser(row)] : [] };
+    }
     if (q.length < 2) return { users: [] };
     const like = q.replace(/[%_\\]/g, (c) => '\\' + c) + '%';
     const rows = ctx.db.all<{ id: number; username: string; color: string }>(
-      `SELECT id, username, color FROM users WHERE username LIKE ? ESCAPE '\\' AND id != ? ORDER BY length(username), username LIMIT 10`,
+      `SELECT id, username, color FROM users WHERE username LIKE ? ESCAPE '\\' AND id != ? ORDER BY length(username), username, id LIMIT 20`,
       like, me.id,
     );
     return { users: rows.map(toUser) };

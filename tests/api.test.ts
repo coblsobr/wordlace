@@ -6,6 +6,7 @@ import { createApp } from '../server/src/app.ts';
 import type { Ctx } from '../server/src/context.ts';
 import { Db } from '../server/src/db.ts';
 import { loadDictionary } from '../server/src/dictionary.ts';
+import { isOffensiveName } from '../server/src/names.ts';
 import type {
   AuthResponse, MeResponse, DailyResults, DailyStatus, FriendsList, GroupDetail, GroupSummary, Leaderboard, PlaySession, RoundReveal, Stats,
 } from '../shared/api.ts';
@@ -54,8 +55,11 @@ test('accounts: just a username, tied to the phone', async () => {
   const a = await signup('Ada');
   assert.equal(a.user.username, 'Ada');
   assert.ok(a.token.length > 20);
-  assert.equal((await call(null, 'POST', '/auth/register', { username: 'ada' })).status, 409, 'usernames are unique, any case');
+  const twin = await signup('ada');
+  assert.notEqual(twin.user.id, a.user.id, 'names can repeat: two players called Ada');
   assert.equal((await call(null, 'POST', '/auth/register', { username: 'x' })).status, 400);
+  // ...but not slurs or profanity (more cases in the name check test below).
+  assert.equal((await call(null, 'POST', '/auth/register', { username: 'xX_sh1t_Xx' })).status, 400);
   assert.equal((await call(null, 'GET', '/daily/' + TODAY)).status, 401);
   assert.equal((await call('not-a-real-token', 'GET', '/auth/me')).status, 401);
   assert.equal((await ok<MeResponse>(a.token, 'GET', '/auth/me')).user.id, a.user.id);
@@ -65,10 +69,41 @@ test('accounts: just a username, tied to the phone', async () => {
 
   // Renaming.
   await signup('Bob_taken');
-  assert.equal((await call(a.token, 'POST', '/auth/username', { username: 'bob_TAKEN' })).status, 409);
+  assert.equal((await ok<{ user: { username: string } }>(a.token, 'POST', '/auth/username', { username: 'bob_TAKEN' })).user.username, 'bob_TAKEN');
+  assert.equal((await call(a.token, 'POST', '/auth/username', { username: 'shithead' })).status, 400);
   const renamed = await ok<{ user: { username: string } }>(a.token, 'POST', '/auth/username', { username: 'Ada_L' });
   assert.equal(renamed.user.username, 'Ada_L');
   assert.equal((await ok<MeResponse>(a.token, 'GET', '/auth/me')).user.username, 'Ada_L');
+});
+
+test('the name check blocks slurs and profanity, not innocent names', () => {
+  for (const bad of ['fuck_it', 'xX_sh1t_Xx', 'BigDick', 'big_dick', 'dick99', 'd1ck', 'n1gg4', 'tits', 'a55', 'nazi_88']) {
+    assert.ok(isOffensiveName(bad), bad);
+  }
+  for (const fine of ['Assassin', 'Dickens', 'Cockatoo', 'therapist', 'grapefruit', 'PawnStar', 'swanky', 'Fukuda', 'Nazim', 'Hancock', 'cumulus', 'analyst', 'sam1985']) {
+    assert.ok(!isOffensiveName(fine), fine);
+  }
+});
+
+test('names can repeat, so friends are added by #tag', async () => {
+  const me = await signup('Seeker');
+  const t1 = await signup('Twin');
+  const t2 = await signup('twin');
+  const found = await ok<{ users: { id: number }[] }>(me.token, 'GET', '/users/search?q=twin');
+  assert.deepEqual(found.users.map((u) => u.id).sort(), [t1.user.id, t2.user.id].sort(), 'search shows both');
+  const tagged = await ok<{ users: { id: number }[] }>(me.token, 'GET', `/users/search?q=Twin%23${t2.user.id}`);
+  assert.deepEqual(tagged.users.map((u) => u.id), [t2.user.id]);
+  assert.deepEqual((await ok<{ users: { id: number }[] }>(me.token, 'GET', `/users/search?q=%23${t1.user.id}`)).users.map((u) => u.id), [t1.user.id]);
+
+  // A bare name that several players share is ambiguous.
+  const r = await call(me.token, 'POST', '/friends/request', { username: 'Twin' });
+  assert.equal(r.status, 409);
+  // A tag or an id picks one.
+  const byTag = await ok<{ user: { id: number } }>(me.token, 'POST', '/friends/request', { username: `twin#${t2.user.id}` });
+  assert.equal(byTag.user.id, t2.user.id);
+  const byId = await ok<{ user: { id: number } }>(me.token, 'POST', '/friends/request', { userId: t1.user.id });
+  assert.equal(byId.user.id, t1.user.id);
+  assert.equal((await call(me.token, 'POST', '/friends/request', { username: `Twin#${me.user.id}` })).status, 404, 'tag must match the name');
 });
 
 test('daily game, word stats, friends and leaderboards', async () => {

@@ -44,7 +44,10 @@ test('databases from older versions are upgraded in place', () => {
   assert.deepEqual(db.all('SELECT id, username FROM users ORDER BY id').map((r) => ({ ...r })), [{ id: 1, username: 'ann' }, { id: 2, username: 'bo' }]);
   assert.equal(db.one<{ n: number }>('SELECT COUNT(*) AS n FROM sessions')!.n, 1, 'logins survive the table swap');
   db.run('INSERT INTO users (username, color, created_at) VALUES (?, ?, ?)', 'cy', '#000000', 1);
-  assert.equal(db.one<{ user_version: number }>('PRAGMA user_version')!.user_version, 2);
+  // Names no longer have to be unique.
+  db.run('INSERT INTO users (username, color, created_at) VALUES (?, ?, ?)', 'ANN', '#000000', 1);
+  assert.equal(db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM users WHERE username = 'ann'`)!.n, 2);
+  assert.equal(db.one<{ user_version: number }>('PRAGMA user_version')!.user_version, 3);
   db.close();
   // Opening again is a no-op.
   new Db(file).close();

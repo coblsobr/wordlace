@@ -29,10 +29,10 @@ function TabBar() {
     <nav className="tabbar">
       {TABS.map((t) =>
         t.center ? (
-          // The big round die in the middle deals a random board.
+          // The die in the middle deals a random board.
           <NavLink key={t.to} to={t.to} className="tab-play" aria-label="Play a random board">
             <span className="tab-play-token">
-              <Icon name="dice" size={30} />
+              <Icon name="dice" size={24} />
             </span>
             <span>{t.label}</span>
           </NavLink>
