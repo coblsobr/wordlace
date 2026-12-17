@@ -7,6 +7,7 @@ import { Credits } from '../components/Credits';
 import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi } from '../hooks';
+import { applyTheme, currentTheme, THEMES } from '../theme';
 import { formatDay, upper } from '../util';
 
 export function Profile() {
@@ -14,7 +15,12 @@ export function Profile() {
   const { rename } = useAuth();
   const toast = useToast();
   const stats = useApi<Stats>(`/me/stats?day=${localDay()}`);
-  const [open, setOpen] = useState<'name' | null>(null);
+  const [open, setOpen] = useState<'name' | 'theme' | null>(null);
+  const [theme, setTheme] = useState(currentTheme);
+  const pickTheme = (id: string) => {
+    applyTheme(id);
+    setTheme(id);
+  };
   const [newName, setNewName] = useState(me.username);
   const [busy, setBusy] = useState(false);
   const s = stats.data;
@@ -126,6 +132,33 @@ export function Profile() {
           <span className="grow row-title">Past boards</span>
           <Icon name="chevron" size={16} />
         </Link>
+        <button className="list-row" onClick={() => setOpen(open === 'theme' ? null : 'theme')} aria-expanded={open === 'theme'}>
+          <Icon name="palette" />
+          <span className="grow row-title">Theme</span>
+          <span className="row-sub">{THEMES.find((t) => t.id === theme)?.name}</span>
+          <Icon name="chevron" size={16} className={open === 'theme' ? 'turned' : ''} />
+        </button>
+        {open === 'theme' && (
+          <div className="inset-panel theme-picker" role="radiogroup" aria-label="Theme">
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={theme === t.id}
+                className={`theme-option ${theme === t.id ? 'on' : ''}`}
+                onClick={() => pickTheme(t.id)}
+              >
+                {/* A swatch drawn in the theme's own colours and title font. */}
+                <span className="theme-swatch" style={{ background: t.bg, color: t.fg, fontFamily: t.font }} aria-hidden>
+                  Aa<i style={{ background: t.accent }} />
+                </span>
+                <span className="theme-name">{t.name}</span>
+                <span className="theme-note">{t.note}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <button className="list-row" onClick={() => setOpen(open === 'name' ? null : 'name')}>
           <Icon name="me" />
           <span className="grow row-title">Change username</span>

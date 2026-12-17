@@ -121,7 +121,7 @@ Android Studio: `VITE_API_URL=https://your-server npm run android:sync`, then `n
 - **Daily timer / grid size:** `DAILY_SECONDS` and `DAILY_SIZE` in `shared/game.ts`.
 - **Group options:** `GROUP_TARGETS`, `GROUP_SIZES`, `GROUP_SECONDS` in `shared/game.ts`.
 - **Day numbering:** `EPOCH_DAY` in `shared/game.ts` is day #1. Set it to your launch date.
-- **Look:** colours and fonts are CSS variables at the top of `app/src/styles.css` (with a dark mode block). App icons are drawn by `scripts/make-icons.mjs` (`npm run icons`).
+- **Look:** players pick a theme on the Me page: Gazette (the default), Arcade, Chalkboard, Groovy, Garden or Original. Themes change colours, fonts and shapes only, never where things are. The original look is `app/src/styles.css`; the others are blocks of variables in `app/src/themes.css`, listed in `app/src/theme.ts`. To add one, copy a block there, change its values and add it to the list. App icons are drawn by `scripts/make-icons.mjs` (`npm run icons`).
 
 ## Good to know
 

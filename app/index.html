@@ -3,7 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#173d38" />
+    <meta name="theme-color" content="#f3efe6" />
+    <script>
+      // Apply the saved theme before anything is drawn (see src/theme.ts; 'gazette' is the default there too).
+      try {
+        var t = localStorage.getItem('wl.theme') || 'gazette';
+        document.documentElement.dataset.theme = t;
+        if (t !== 'tabletop') document.documentElement.dataset.flat = '';
+      } catch (e) {}
+    </script>
     <meta name="description" content="A new letter grid every day. Find words, compare with friends, and play group matches." />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon-192.png" />

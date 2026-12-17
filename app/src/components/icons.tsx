@@ -21,6 +21,7 @@ const PATHS: Record<string, string> = {
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.2-1.3L14.5 3h-5l-.4 2.4A7.5 7.5 0 0 0 7 6.7l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.2 1.3l.4 2.4h5l.4-2.4a7.5 7.5 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3Z',
   logout: 'M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 16l4-4-4-4M14 12H4',
   phone: 'M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3Zm3 15h2',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2ZM7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01',
   dice: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
 };
 
@@ -44,7 +45,7 @@ export function Icon({ name, size = 22, className = '' }: { name: keyof typeof P
   );
 }
 
-/** The Wordhoard mark: an engraved wooden "W" tile with a red cord threaded through it. */
+/** The Wordhoard mark: a "W" tile with a cord threaded through it (wood and red in the original theme). */
 export function Logo({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className="logo">
@@ -54,12 +55,13 @@ export function Logo({ size = 32 }: { size?: number }) {
           <stop offset="1" stopColor="#ecd2a2" />
         </linearGradient>
       </defs>
-      <rect x="6" y="10" width="52" height="50" rx="11" fill="#9a6633" />
-      <rect x="6" y="4" width="52" height="50" rx="11" fill="url(#logo-face)" />
-      <rect x="7.5" y="5.5" width="49" height="2" rx="1" fill="#fff" opacity=".55" />
-      <text x="32" y="43" textAnchor="middle" fontFamily="'Fraunces Variable', serif" fontWeight={900} fontSize="36" fill="#4a2e14" style={{ fontVariationSettings: "'SOFT' 100, 'WONK' 1" }}>W</text>
-      <path d="M1 50 C 14 46, 18 20, 32 22 S 52 12, 63 6" fill="none" stroke="#7a2412" strokeWidth="5.5" strokeLinecap="round" opacity=".35" />
-      <path d="M1 49 C 14 45, 18 19, 32 21 S 52 11, 63 5" fill="none" stroke="#d8452a" strokeWidth="4" strokeLinecap="round" />
+      {/* Colours come from the theme (see themes.css); these are the original's. */}
+      <rect x="6" y="10" width="52" height="50" rx="11" style={{ fill: 'var(--logo-edge, #9a6633)' }} />
+      <rect x="6" y="4" width="52" height="50" rx="11" style={{ fill: 'var(--logo-face, url(#logo-face))', stroke: 'var(--logo-edge, none)', strokeWidth: 2 }} />
+      <rect x="7.5" y="5.5" width="49" height="2" rx="1" style={{ fill: 'var(--logo-hi, #fff)' }} opacity=".55" />
+      <text x="32" y="43" textAnchor="middle" fontWeight={900} fontSize="36" style={{ fill: 'var(--logo-letter, #4a2e14)', fontFamily: 'var(--display)', fontVariationSettings: 'var(--display-feel)' }}>W</text>
+      <path d="M1 50 C 14 46, 18 20, 32 22 S 52 12, 63 6" fill="none" strokeWidth="5.5" strokeLinecap="round" opacity=".35" style={{ stroke: 'var(--logo-cord-shadow, #7a2412)' }} />
+      <path d="M1 49 C 14 45, 18 19, 32 21 S 52 11, 63 5" fill="none" strokeWidth="4" strokeLinecap="round" style={{ stroke: 'var(--logo-cord, #d8452a)' }} />
     </svg>
   );
 }
