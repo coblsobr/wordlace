@@ -8,7 +8,7 @@
       // Apply the saved theme before anything is drawn. Keep this list and default in step with src/theme.ts.
       try {
         var t = localStorage.getItem('wl.theme');
-        var known = ['tabletop', 'groovy', 'arcade', 'diner', 'retropc', 'western', 'synthwave', 'chalk', 'garden'];
+        var known = ['tabletop', 'groovy', 'arcade', 'diner', 'retropc', 'western', 'synthwave', 'comic', 'pocket', 'terminal', 'circus', 'deco', 'silent', 'atomic', 'pirate', 'manuscript', 'steampunk', 'blocks', 'scrapbook', 'memphis', 'haunted', 'tiki', 'airmail', 'chalk', 'garden'];
         if (known.indexOf(t) < 0) t = 'tabletop';
         document.documentElement.dataset.theme = t;
         if (t !== 'tabletop') document.documentElement.dataset.flat = '';
