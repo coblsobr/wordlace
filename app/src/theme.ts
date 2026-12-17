@@ -13,16 +13,19 @@ export interface ThemeInfo {
 }
 
 export const THEMES: ThemeInfo[] = [
-  { id: 'gazette', name: 'Gazette', note: 'Newspaper puzzle page', bg: '#f3efe6', fg: '#171512', accent: '#c8321d', font: "'Newsreader Variable', Georgia, serif" },
-  { id: 'arcade', name: 'Arcade', note: 'Neon and pixels', bg: '#0c0a1d', fg: '#ff4fb8', accent: '#3ef0f0', font: "'Silkscreen', monospace" },
-  { id: 'chalk', name: 'Chalkboard', note: 'Chalk on a slate', bg: '#24342d', fg: '#f1efe6', accent: '#f3d36b', font: "'Cabin Sketch', cursive" },
+  { id: 'tabletop', name: 'Original', note: 'Felt table and wooden tiles', bg: '#1d4943', fg: '#f7ecd6', accent: '#d8452a', font: "'Fraunces Variable', serif" },
   { id: 'groovy', name: 'Groovy', note: '70s game show', bg: '#f4e4c1', fg: '#4a2c17', accent: '#d9622b', font: "'Shrikhand', serif" },
+  { id: 'arcade', name: 'Arcade', note: 'Neon and pixels', bg: '#0c0a1d', fg: '#ff4fb8', accent: '#3ef0f0', font: "'Silkscreen', monospace" },
+  { id: 'diner', name: 'Diner', note: '50s cherry and chrome', bg: '#a9dfcf', fg: '#a50d26', accent: '#f4c430', font: "'Lobster', cursive" },
+  { id: 'retropc', name: 'Retro PC', note: '90s desktop', bg: '#008080', fg: '#ffffff', accent: '#c0c0c0', font: "'Pixelify Sans Variable', sans-serif" },
+  { id: 'western', name: 'Wild West', note: 'Wanted posters and brass', bg: '#4a2c17', fg: '#f3d27a', accent: '#ecd9b0', font: "'Rye', serif" },
+  { id: 'synthwave', name: 'Synthwave', note: '80s neon sunset', bg: '#1b0b33', fg: '#ff6ec7', accent: '#ffd23f', font: "'Audiowide', sans-serif" },
+  { id: 'chalk', name: 'Chalkboard', note: 'Chalk on a slate', bg: '#24342d', fg: '#f1efe6', accent: '#f3d36b', font: "'Cabin Sketch', cursive" },
   { id: 'garden', name: 'Garden', note: 'Sage, cream and terracotta', bg: '#e3e8da', fg: '#1f3a2b', accent: '#c8643b', font: "'Young Serif', Georgia, serif" },
-  { id: 'tabletop', name: 'Original', note: 'Felt table and wooden tiles', bg: '#1d4943', fg: '#f7ecd6', accent: '#f2b133', font: "'Fraunces Variable', serif" },
 ];
 
-/** Also written into index.html's first script, which applies the theme before anything is drawn. */
-export const DEFAULT_THEME = 'gazette';
+/** index.html's first script repeats this default and the list of ids, to apply the theme before anything is drawn. */
+export const DEFAULT_THEME = 'tabletop';
 const KEY = 'wl.theme';
 
 export function currentTheme(): string {

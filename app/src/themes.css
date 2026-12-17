@@ -1,6 +1,6 @@
 /* Themes.
    The original look (felt table, wooden tiles) lives in styles.css and is the
-   "tabletop" theme. Every other theme is "flat": html gets data-theme="<id>" and
+   "tabletop" theme, the default. Every other theme is "flat": html gets data-theme="<id>" and
    data-flat, and the rules below swap in that theme's colors, fonts and shapes.
    Themes never move anything: sizes and positions all come from styles.css.
 
@@ -72,6 +72,17 @@
 [data-flat] :is(.card, .match-card) .link-btn {
   color: var(--accent);
 }
+
+/* links printed on a card or list use the card's colours, not the page's */
+[data-flat] :is(.card, .list, .word-list, .word-groups, .daily-card, .results-hero, .match-card, .dialog, .stat, .invite, .inset-panel) a:not(.btn) {
+  color: var(--surface-link, var(--accent));
+}
+
+[data-flat] :is(.tile-link, .group-card, .list-row, .history-row, .round-row) {
+  color: var(--ink);
+}
+
+[data-flat] .tile-link .icon { color: var(--accent); }
 
 /* containers */
 [data-flat] :is(.card, .list, .word-list, .word-groups, .group-card, .tile-link, .random-card, .stat, .invite, .size-pick) {
@@ -175,7 +186,11 @@
   box-shadow: 0 0 0 3px var(--hl-bg);
 }
 
-/* buttons */
+/* buttons (the original's die-cut corners are its own) */
+[data-flat] :is(.btn, .timer-pick, .segmented button, .chip, .streak, .badge, .new-best, .tabbar a .icon) {
+  clip-path: none;
+}
+
 [data-flat] .btn {
   background: var(--btn-bg);
   color: var(--btn-fg);
@@ -193,6 +208,10 @@
   transform: translateY(1px);
   box-shadow: none;
   filter: brightness(0.95);
+}
+
+[data-flat] .btn:focus-visible {
+  box-shadow: 0 0 0 3px var(--hl-bg);
 }
 
 [data-flat] .btn.small {
@@ -569,134 +588,6 @@
 
 [data-flat] .me-token { border-radius: var(--avatar-radius); }
 [data-flat] .me-token .avatar { box-shadow: 0 0 0 2px var(--felt), 0 0 0 4px var(--fg-2); }
-
-/* ================================================================ Gazette */
-/* A newspaper puzzle page: newsprint, black ink, one red. Ruled sections, not boxes. */
-
-[data-theme='gazette'] {
-  color-scheme: light;
-  --felt: #f3efe6;
-  --fg: #171512;
-  --fg-2: #5d564a;
-  --title-fg: #171512;
-  --link: #a8291a;
-  --surface: transparent;
-  --surface-solid: #fbf8f1;
-  --surface-2: #e9e3d6;
-  --well-bg: #e7e0d1;
-  --ink: #171512;
-  --ink-2: #5d564a;
-  --rule: rgba(23, 21, 18, 0.2);
-  --box-bw: 2px 0 1px;
-  --box-bs: solid;
-  --box-bc: #171512;
-  --box-radius: 0;
-  --box-shadow: none;
-  --hero-bw: 3px 0 1px;
-  --hero-bc: #171512;
-  --hero-shadow: none;
-  --band-bg: transparent;
-  --band-fg: #a8291a;
-  --band-shadow: inset 0 -1px 0 #171512;
-  --btn-bg: #171512;
-  --btn-fg: #fbf8f1;
-  --btn-border: none;
-  --btn-radius: 0;
-  --btn-shadow: none;
-  --btn-font: var(--ui);
-  --btn-weight: 700;
-  --btn-case: uppercase;
-  --btn-tracking: 0.1em;
-  --btn2-bg: transparent;
-  --btn2-fg: #171512;
-  --btn2-border: 1.5px solid #171512;
-  --accent: #c8321d;
-  --accent-fg: #fbf8f1;
-  --hl-bg: #171512;
-  --hl-fg: #fbf8f1;
-  --me-bg: rgba(200, 50, 29, 0.08);
-  --token-bg: #c8321d;
-  --token-fg: #fbf8f1;
-  --token-border: none;
-  --token-shadow: none;
-  --token-radius: 50%;
-  --token-font: var(--display);
-  --chip-bg: transparent;
-  --chip-border: 1px solid #171512;
-  --chip-radius: 0;
-  --found-bg: #171512;
-  --found-fg: #fbf8f1;
-  --input-bg: #fbf8f1;
-  --input-border: 1px solid #171512;
-  --icon-btn-bg: transparent;
-  --icon-btn-border: 1.5px solid #171512;
-  --tray-bg: #171512;
-  --tray-border: 2px solid #171512;
-  --tray-radius: 0;
-  --tray-shadow: none;
-  --tray-gap: 2px;
-  --tray-pad: 0;
-  --tile-bg: #fbf8f1;
-  --tile-fg: #171512;
-  --tile-border: none;
-  --tile-radius: 0;
-  --tile-shadow: none;
-  --tile-font: var(--display);
-  --sel-bg: #f5d65c;
-  --sel-fg: #171512;
-  --head-bg: #c8321d;
-  --head-fg: #fbf8f1;
-  --good: #2e6b45;
-  --good-fg: #fff;
-  --bad: #b02a17;
-  --bad-fg: #fff;
-  --bad-soft: #f4dcd5;
-  --bad-text: #8a1f10;
-  --dup: #e0a93a;
-  --dup-fg: #171512;
-  --lace-cord: #171512;
-  --lace-edge: rgba(251, 248, 241, 0.85);
-  --score-fg: #a8291a;
-  --bar-bg: #f3efe6;
-  --bar-border: 1px solid #171512;
-  --bar-fg: #5d564a;
-  --bar-on-fg: #a8291a;
-  --bar-on-bg: transparent;
-  --bar-on-icon: #a8291a;
-  --avatar-radius: 50%;
-  --avatar-ring: inset 0 0 0 1.5px rgba(23, 21, 18, 0.35);
-  --overlay: rgba(23, 21, 18, 0.45);
-  --display: 'Newsreader Variable', Georgia, serif;
-  --display-weight: 700;
-  --display-case: none;
-  --display-tracking: -0.01em;
-  --ui: 'Libre Franklin Variable', 'Helvetica Neue', Arial, sans-serif;
-  --body: 'Newsreader Variable', Georgia, serif;
-  --logo-edge: #171512;
-  --logo-face: #fbf8f1;
-  --logo-letter: #171512;
-  --logo-cord: #c8321d;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
-}
-
-/* the daily card's red band becomes a newspaper kicker */
-[data-theme='gazette'] .daily-card-top {
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-[data-theme='gazette'] .daily-card-top .tag { font-family: var(--ui); }
-[data-theme='gazette'] .round-token { font-style: italic; font-size: 1.15rem; }
-[data-theme='gazette'] .streak { background: transparent; color: #171512; }
-[data-theme='gazette'] .tabbar a { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.64rem; font-weight: 700; }
-[data-theme='gazette'] .tabbar a.on span:last-child { box-shadow: inset 0 -2px 0 #a8291a; }
-[data-theme='gazette'] .section-title,
-[data-theme='gazette'] .section-toggle { font-style: italic; }
-[data-theme='gazette'] .badge,
-[data-theme='gazette'] .daily-meta span { box-shadow: inset 0 0 0 1px rgba(23, 21, 18, 0.35); background: transparent; }
 
 /* ================================================================= Arcade */
 /* A night at the arcade: CRT black, neon pink and cyan, pixel lettering. */
@@ -1164,3 +1055,577 @@
   --logo-cord-shadow: transparent;
   --logo-hi: transparent;
 }
+
+/* ================================================================== Diner */
+/* A 50s diner: cherry-red vinyl with white piping, mint walls, chrome trim, a checkerboard floor. */
+
+[data-theme='diner'] {
+  color-scheme: light;
+  --felt: #a9dfcf;
+  --fg: #2a1a1c;
+  --fg-2: #3f5a51;
+  --title-fg: #a50d26;
+  --link: #a50d26;
+  --surface: #fff8ec;
+  --surface-solid: #fff8ec;
+  --surface-2: #f2e6d2;
+  --well-bg: rgba(255, 255, 255, 0.55);
+  --ink: #2a1a1c;
+  --ink-2: #6b5a55;
+  --rule: rgba(42, 26, 28, 0.14);
+  --box-bw: 3px;
+  --box-bs: solid;
+  --box-bc: #d3d9dd;
+  --box-radius: 18px;
+  --box-shadow: 0 0 0 1.5px #8d969c;
+  --hero-bw: 3px;
+  --hero-bc: #d3d9dd;
+  --hero-shadow: 0 0 0 1.5px #8d969c;
+  --band-bg: #c8102e;
+  --band-fg: #fff8ec;
+  --btn-bg: #c8102e;
+  --btn-fg: #fff8ec;
+  --btn-border: none;
+  --btn-radius: 999px;
+  --btn-shadow: inset 0 0 0 3px #c8102e, inset 0 0 0 5px rgba(255, 248, 236, 0.9);
+  --btn-font: 'Bebas Neue', 'Arial Narrow', sans-serif;
+  --btn-weight: 400;
+  --btn-case: uppercase;
+  --btn-tracking: 0.08em;
+  --btn2-bg: #ffffff;
+  --btn2-fg: #a50d26;
+  --btn2-border: 2px solid #c8102e;
+  --accent: #c8102e;
+  --accent-fg: #fff8ec;
+  --hl-bg: #f4c430;
+  --hl-fg: #2a1a1c;
+  --me-bg: rgba(244, 196, 48, 0.28);
+  --token-bg: #c8102e;
+  --token-fg: #fff8ec;
+  --token-border: none;
+  --token-shadow: inset 0 0 0 4px #c8102e, inset 0 0 0 7px #fff8ec, 0 4px 0 #7d0a1c;
+  --token-radius: 50%;
+  --token-font: var(--display);
+  --chip-bg: #fff8ec;
+  --chip-border: 1.5px solid #c6cdd2;
+  --chip-radius: 999px;
+  --found-bg: #c7efe2;
+  --found-fg: #1d3b33;
+  --input-bg: #ffffff;
+  --input-border: 2px solid #c6cdd2;
+  --icon-btn-bg: #fff8ec;
+  --icon-btn-border: 2px solid #c6cdd2;
+  --tray-bg: repeating-conic-gradient(#1d1a1a 0 25%, #f4f4f4 0 50%) 0 0 / 24px 24px;
+  --tray-border: 4px solid #d3d9dd;
+  --tray-radius: 18px;
+  --mini-tray-radius: 10px;
+  --tray-shadow: 0 0 0 1.5px #8d969c;
+  --tile-bg: #fff8ec;
+  --tile-fg: #a50d26;
+  --tile-border: none;
+  --tile-radius: 22%;
+  --tile-shadow: 0 3px 0 #b6bec3;
+  --tile-font: 'Bebas Neue', 'Arial Narrow', sans-serif;
+  --tile-weight: 400;
+  --size-cell: #fff8ec;
+  --sel-bg: #f4c430;
+  --sel-fg: #2a1a1c;
+  --sel-shadow: 0 3px 0 #b48a0c;
+  --head-bg: #c8102e;
+  --head-fg: #fff8ec;
+  --good: #1f8a5b;
+  --good-fg: #fff;
+  --bad: #c8102e;
+  --bad-fg: #fff;
+  --bad-soft: #f8d7dc;
+  --bad-text: #8e0b21;
+  --dup: #f4c430;
+  --dup-fg: #2a1a1c;
+  --lace-cord: #1d1a1a;
+  --lace-edge: #fff8ec;
+  --score-fg: #a50d26;
+  --bar-bg: #c8102e;
+  --bar-border: none;
+  --bar-fg: rgba(255, 248, 236, 0.82);
+  --bar-on-fg: #fff8ec;
+  --bar-on-bg: #f4c430;
+  --bar-on-icon: #2a1a1c;
+  --avatar-radius: 50%;
+  --avatar-ring: 0 0 0 2px #fff8ec;
+  --overlay: rgba(42, 26, 28, 0.45);
+  --dialog-border: 3px solid #d3d9dd;
+  --display: 'Lobster', 'Brush Script MT', cursive;
+  --display-weight: 400;
+  --display-case: none;
+  --display-tracking: 0.01em;
+  --ui: 'Nunito Variable', 'Trebuchet MS', sans-serif;
+  --body: 'Nunito Variable', 'Trebuchet MS', sans-serif;
+  --logo-edge: #8d969c;
+  --logo-face: #fff8ec;
+  --logo-letter: #a50d26;
+  --logo-cord: #c8102e;
+  --logo-cord-shadow: transparent;
+  --logo-hi: transparent;
+}
+
+/* a strip of checkerboard floor along the top of the bottom bar */
+[data-theme='diner'] .tabbar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -10px;
+  height: 10px;
+  background: repeating-conic-gradient(#1d1a1a 0 25%, #f4f4f4 0 50%) 0 0 / 10px 10px;
+}
+
+/* small boards get a plain tray: the checkerboard is too busy at that size */
+[data-theme='diner'] :is(.mini-board, .size-grid) { background: #1d1a1a; }
+
+[data-theme='diner'] .daily-card-top .tag { font-family: var(--display); font-size: 1.15rem; }
+[data-theme='diner'] .round-token { font-size: 1.2rem; }
+[data-theme='diner'] .streak { font-family: var(--btn-font); letter-spacing: 0.06em; }
+
+/* =============================================================== Retro PC */
+/* A 90s desktop: teal wallpaper, grey bevelled windows with blue title bars,
+   minesweeper-style tiles. */
+
+[data-theme='retropc'] {
+  color-scheme: light;
+  --felt: #008080;
+  --fg: #ffffff;
+  --fg-2: rgba(255, 255, 255, 0.85);
+  --title-fg: #ffffff;
+  --link: #ffffff;
+  --surface: #c0c0c0;
+  --surface-solid: #c0c0c0;
+  --surface-2: #ffffff;
+  --well-bg: #c0c0c0;
+  --ink: #000000;
+  --ink-2: #3a3a3a;
+  --rule: #9a9a9a;
+  --box-bw: 2px;
+  --box-bs: solid;
+  --box-bc: #ffffff #404040 #404040 #ffffff;
+  --box-radius: 0;
+  --box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+  --hero-bw: 2px;
+  --hero-bc: #ffffff #404040 #404040 #ffffff;
+  --hero-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+  --band-bg: linear-gradient(90deg, #000080, #1084d0);
+  --band-fg: #ffffff;
+  --btn-bg: #c0c0c0;
+  --btn-fg: #000000;
+  --btn-border: 2px solid;
+  --btn-radius: 0;
+  --btn-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+  --btn-font: var(--ui);
+  --btn-weight: 700;
+  --btn-case: none;
+  --btn-tracking: 0;
+  --btn2-bg: #c0c0c0;
+  --btn2-fg: #000000;
+  --btn2-border: 2px solid;
+  --accent: #000080;
+  --accent-fg: #ffffff;
+  --surface-link: #000080;
+  --hl-bg: #000080;
+  --hl-fg: #ffffff;
+  --me-bg: rgba(0, 0, 128, 0.14);
+  --token-bg: #c0c0c0;
+  --token-fg: #000000;
+  --token-border: 2px solid;
+  --token-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+  --token-radius: 0;
+  --token-font: var(--ui);
+  --chip-bg: #c0c0c0;
+  --chip-border: 1px solid #808080;
+  --chip-radius: 0;
+  --found-bg: #000080;
+  --found-fg: #ffffff;
+  --input-bg: #ffffff;
+  --input-border: 2px solid;
+  --icon-btn-bg: #c0c0c0;
+  --icon-btn-border: 2px solid;
+  --tray-bg: #c0c0c0;
+  --tray-border: 3px solid;
+  --tray-radius: 0;
+  --tray-shadow: none;
+  --tile-bg: #c0c0c0;
+  --tile-fg: #000080;
+  --tile-border: 3px solid;
+  --mini-tile-bw: 2px;
+  --tile-radius: 0;
+  --tile-shadow: none;
+  --tile-font: var(--ui);
+  --tile-weight: 700;
+  --size-cell: #c0c0c0;
+  --sel-bg: #000080;
+  --sel-fg: #ffffff;
+  --sel-line: #000080;
+  --head-bg: #1084d0;
+  --head-fg: #ffffff;
+  --good: #008000;
+  --good-fg: #ffffff;
+  --bad: #c00000;
+  --bad-fg: #ffffff;
+  --bad-soft: #ffe0e0;
+  --bad-text: #a00000;
+  --dup: #ffff00;
+  --dup-fg: #000000;
+  --lace-cord: #ff0000;
+  --lace-edge: #ffffff;
+  --score-fg: #000080;
+  --bar-bg: #c0c0c0;
+  --bar-border: 2px solid #ffffff;
+  --bar-fg: #000000;
+  --bar-on-fg: #000000;
+  --bar-on-bg: #dfdfdf;
+  --bar-on-icon: #000000;
+  --avatar-radius: 2px;
+  --avatar-ring: inset -1px -1px 0 rgba(0, 0, 0, 0.4), inset 1px 1px 0 rgba(255, 255, 255, 0.5);
+  --overlay: rgba(0, 0, 0, 0.3);
+  --dialog-border: 2px solid;
+  --display: 'Pixelify Sans Variable', 'MS Sans Serif', Tahoma, sans-serif;
+  --display-weight: 700;
+  --display-case: none;
+  --display-tracking: 0;
+  --ui: 'Pixelify Sans Variable', 'MS Sans Serif', Tahoma, sans-serif;
+  --body: 'Pixelify Sans Variable', 'MS Sans Serif', Tahoma, sans-serif;
+  --logo-edge: #404040;
+  --logo-face: #c0c0c0;
+  --logo-letter: #000080;
+  --logo-cord: #ff0000;
+  --logo-cord-shadow: transparent;
+  --logo-hi: transparent;
+}
+
+/* raised bevels: light top-left, dark bottom-right; pressed ones flip */
+[data-theme='retropc'] :is(.btn, .btn.ghost, .round-token, .round-token.ghost, .icon-btn, .empty-icon, .random-icon, .rotate-knob, .timer-pick, .tab-play-token, .dialog, .tile, .mini-tile, .tile-word-tile) {
+  border-color: #ffffff #404040 #404040 #ffffff;
+}
+
+[data-theme='retropc'] .btn:not(.ghost) {
+  box-shadow: 0 0 0 1px #000, inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+}
+
+[data-theme='retropc'] :is(.btn, .round-token, .icon-btn, .timer-pick):active:not(:disabled),
+[data-theme='retropc'] .timer-pick.on {
+  border-color: #404040 #ffffff #ffffff #404040;
+  box-shadow: inset 1px 1px 0 #808080;
+  background: #c0c0c0;
+  color: #000;
+  transform: none;
+}
+
+/* sunken: list boxes, text fields and the board */
+[data-theme='retropc'] :is(.list, .word-list, .word-groups, .board, .mini-board, .size-grid, .sheet),
+[data-theme='retropc'] .field input {
+  background: #ffffff;
+  border-style: solid;
+  border-color: #808080 #ffffff #ffffff #808080;
+  box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #dfdfdf;
+}
+
+[data-theme='retropc'] :is(.board, .mini-board) { background: #c0c0c0; border-width: 3px; }
+[data-theme='retropc'] .size-grid { background: #808080; border-width: 2px; }
+[data-theme='retropc'] .sheet { border-width: 2px; }
+
+[data-theme='retropc'] :is(.tile.sel, .mini-tile.sel, .tile.sel.head, .mini-tile.first) {
+  border-color: #000080;
+}
+
+[data-theme='retropc'] .icon-btn,
+[data-theme='retropc'] .empty-icon,
+[data-theme='retropc'] .rotate-knob { border-radius: 0; }
+
+[data-theme='retropc'] .tabbar a.on .icon {
+  box-shadow: inset 1px 1px 0 #404040, inset -1px -1px 0 #ffffff;
+}
+
+[data-theme='retropc'] .dialog h2 {
+  margin: -24px -24px 6px;
+  padding: 4px 8px;
+  background: linear-gradient(90deg, #000080, #1084d0);
+  color: #ffffff;
+  font-size: 1rem;
+}
+
+[data-theme='retropc'] .page-title h1,
+[data-theme='retropc'] .home-hello strong { text-shadow: 1px 1px 0 #004040; }
+
+/* ============================================================== Wild West */
+/* A saloon wall: dark planks, wanted posters, brass, rope and a sheriff's star. */
+
+[data-theme='western'] {
+  color-scheme: dark;
+  --felt: #4a2c17;
+  --page-texture:
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 58px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 9px);
+  --fg: #f3e2c0;
+  --fg-2: rgba(243, 226, 192, 0.78);
+  --title-fg: #f3d27a;
+  --link: #f3d27a;
+  --surface: #ecd9b0;
+  --surface-solid: #ecd9b0;
+  --surface-2: #dcc391;
+  --well-bg: rgba(0, 0, 0, 0.28);
+  --ink: #3b2414;
+  --ink-2: #6a4a2c;
+  --rule: rgba(59, 36, 20, 0.22);
+  --box-bw: 0;
+  --box-bs: solid;
+  --box-bc: transparent;
+  --box-radius: 2px;
+  --box-shadow: inset 0 0 0 4px #ecd9b0, inset 0 0 0 5.5px #3b2414, 0 3px 0 rgba(0, 0, 0, 0.3);
+  --hero-bw: 0;
+  --hero-bc: #3b2414;
+  --hero-shadow: inset 0 0 0 4px #ecd9b0, inset 0 0 0 5.5px #3b2414, inset 0 0 0 8px #ecd9b0, inset 0 0 0 9px #3b2414, 0 3px 0 rgba(0, 0, 0, 0.3);
+  --band-bg: #3b2414;
+  --band-fg: #f3d27a;
+  --btn-bg: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 7px), #7a4c29;
+  --btn-fg: #f3e2c0;
+  --btn-border: 2px solid #2a1a0d;
+  --btn-radius: 4px;
+  --btn-shadow: 0 3px 0 #2a1a0d;
+  --btn-font: var(--display);
+  --btn-weight: 400;
+  --btn-case: none;
+  --btn-tracking: 0.03em;
+  --btn2-bg: #dcc391;
+  --btn2-fg: #3b2414;
+  --btn2-border: 2px solid #3b2414;
+  --accent: #a63d1f;
+  --accent-fg: #f3e2c0;
+  --hl-bg: #d4a017;
+  --hl-fg: #2a1a0d;
+  --me-bg: rgba(212, 160, 23, 0.22);
+  --token-bg: #d4a017;
+  --token-fg: #2a1a0d;
+  --token-border: none;
+  --token-shadow: none;
+  --token-radius: 0;
+  --play-radius: 50%;
+  --token-font: var(--display);
+  --chip-bg: #f3e2c0;
+  --chip-border: 1.5px solid #3b2414;
+  --chip-radius: 3px;
+  --found-bg: #5f7f3a;
+  --found-fg: #f3e2c0;
+  --input-bg: #f7ebcf;
+  --input-border: 2px solid #6a4a2c;
+  --icon-btn-bg: #dcc391;
+  --icon-btn-border: 2px solid #3b2414;
+  --tray-bg: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 38px), #5a3720;
+  --tray-border: 3px solid #2a1a0d;
+  --tray-radius: 6px;
+  --tray-shadow: none;
+  --tile-bg: #ecd9b0;
+  --tile-fg: #3b2414;
+  --tile-border: 1px solid rgba(59, 36, 20, 0.4);
+  --tile-radius: 4px;
+  --tile-shadow: 0 3px 0 #2a1a0d;
+  --tile-font: var(--display);
+  --tile-weight: 400;
+  --size-cell: #ecd9b0;
+  --sel-bg: #d4a017;
+  --sel-fg: #2a1a0d;
+  --head-bg: #a63d1f;
+  --head-fg: #f3e2c0;
+  --good: #5f7f3a;
+  --good-fg: #fff;
+  --bad: #a63d1f;
+  --bad-fg: #fff;
+  --bad-soft: #f2d2c2;
+  --bad-text: #7d2a12;
+  --dup: #d4a017;
+  --dup-fg: #2a1a0d;
+  --lace-cord: #c8a165;
+  --lace-edge: #3b2414;
+  --score-fg: #a63d1f;
+  --bar-bg: #2a1a0d;
+  --bar-border: 3px solid #b08a3e;
+  --bar-fg: #dcc391;
+  --bar-on-fg: #f3d27a;
+  --bar-on-bg: transparent;
+  --bar-on-icon: #f3d27a;
+  --avatar-radius: 50%;
+  --avatar-ring: 0 0 0 2px #3b2414;
+  --overlay: rgba(20, 10, 4, 0.6);
+  --dialog-border: none;
+  --dialog-shadow: inset 0 0 0 4px #ecd9b0, inset 0 0 0 5.5px #3b2414, 0 6px 0 rgba(0, 0, 0, 0.35);
+  --display: 'Rye', 'Rockwell', Georgia, serif;
+  --display-weight: 400;
+  --display-case: none;
+  --display-tracking: 0.02em;
+  --ui: 'Courier Prime', 'Courier New', monospace;
+  --body: 'Courier Prime', 'Courier New', monospace;
+  --logo-edge: #2a1a0d;
+  --logo-face: #ecd9b0;
+  --logo-letter: #3b2414;
+  --logo-cord: #a63d1f;
+  --logo-cord-shadow: transparent;
+  --logo-hi: transparent;
+}
+
+/* the big Play button is a sheriff's star */
+[data-theme='western'] .round-token {
+  clip-path: polygon(50% 0%, 61.8% 34.5%, 97.6% 34.5%, 68.8% 55.9%, 79.4% 90.5%, 50% 69.1%, 20.6% 90.5%, 31.2% 55.9%, 2.4% 34.5%, 38.2% 34.5%);
+  background: radial-gradient(circle at 50% 52%, #f3d27a 0 18%, #d4a017 19%);
+  font-size: 0.8rem;
+  padding-top: 8px;
+}
+
+[data-theme='western'] .round-token.ghost { background: radial-gradient(circle at 50% 52%, #f3e2c0 0 18%, #dcc391 19%); }
+[data-theme='western'] .round-token .icon { width: 18px; height: 18px; }
+[data-theme='western'] .game-score strong { color: #f3d27a; }
+[data-theme='western'] .tab-play-token { background: #d4a017; box-shadow: 0 0 0 3px #2a1a0d; }
+
+/* ============================================================== Synthwave */
+/* An 80s neon sunset: purple sky, a striped sun, chrome lettering and a glowing grid. */
+
+[data-theme='synthwave'] {
+  color-scheme: dark;
+  --felt: #1b0b33;
+  --fg: #ffe9fb;
+  --fg-2: #cbaee9;
+  --title-fg: #ff6ec7;
+  --link: #4ef3ff;
+  --surface: rgba(38, 12, 72, 0.8);
+  --surface-solid: #260c48;
+  --surface-2: rgba(255, 255, 255, 0.08);
+  --well-bg: rgba(0, 0, 0, 0.32);
+  --ink: #ffe9fb;
+  --ink-2: #cbaee9;
+  --rule: rgba(203, 174, 233, 0.2);
+  --box-bw: 1.5px;
+  --box-bs: solid;
+  --box-bc: rgba(255, 60, 172, 0.55);
+  --box-radius: 14px;
+  --box-shadow: 0 0 18px rgba(255, 60, 172, 0.14);
+  --hero-bw: 2px;
+  --hero-bc: #ff3cac;
+  --hero-shadow: 0 0 22px rgba(255, 60, 172, 0.35), inset 0 0 18px rgba(123, 47, 247, 0.25);
+  --band-bg: linear-gradient(90deg, #ff3cac, #ff9a3c);
+  --band-fg: #1b0b33;
+  --btn-bg: linear-gradient(90deg, #ff3cac, #ff9a3c);
+  --btn-fg: #1b0b33;
+  --btn-border: none;
+  --btn-radius: 999px;
+  --btn-shadow: 0 0 16px rgba(255, 60, 172, 0.45);
+  --btn-font: var(--display);
+  --btn-weight: 400;
+  --btn-case: uppercase;
+  --btn-tracking: 0.06em;
+  --btn2-bg: transparent;
+  --btn2-fg: #4ef3ff;
+  --btn2-border: 1.5px solid #4ef3ff;
+  --accent: #ff3cac;
+  --accent-fg: #1b0b33;
+  --hl-bg: #ffd23f;
+  --hl-fg: #1b0b33;
+  --me-bg: rgba(255, 60, 172, 0.16);
+  --token-bg: linear-gradient(180deg, #ffd23f, #ff9a3c 50%, #ff3cac);
+  --token-fg: #1b0b33;
+  --token-border: none;
+  --token-shadow: 0 0 26px rgba(255, 154, 60, 0.5);
+  --token-radius: 50%;
+  --token-font: var(--display);
+  --chip-bg: transparent;
+  --chip-border: 1.5px solid rgba(78, 243, 255, 0.5);
+  --chip-radius: 999px;
+  --found-bg: rgba(78, 243, 255, 0.18);
+  --found-fg: #c4faff;
+  --input-bg: rgba(0, 0, 0, 0.3);
+  --input-border: 1.5px solid #ff3cac;
+  --icon-btn-bg: transparent;
+  --icon-btn-fg: #4ef3ff;
+  --icon-btn-border: 1.5px solid #4ef3ff;
+  --tray-bg: rgba(10, 3, 24, 0.7);
+  --tray-border: 2px solid #7b2ff7;
+  --tray-radius: 16px;
+  --mini-tray-radius: 10px;
+  --tray-shadow: 0 0 20px rgba(123, 47, 247, 0.45);
+  --tile-bg: #12062a;
+  --tile-fg: #ffe9fb;
+  --tile-border: 2px solid #ff3cac;
+  --mini-tile-bw: 1.5px;
+  --tile-radius: 10px;
+  --tile-shadow: 0 0 10px rgba(255, 60, 172, 0.35);
+  --tile-font: var(--display);
+  --tile-weight: 400;
+  --size-cell: #ff3cac;
+  --sel-bg: #ff9a3c;
+  --sel-fg: #1b0b33;
+  --sel-line: #ff9a3c;
+  --sel-shadow: 0 0 14px rgba(255, 154, 60, 0.7);
+  --head-bg: #ffd23f;
+  --head-fg: #1b0b33;
+  --good: #39f5a0;
+  --good-fg: #12062a;
+  --bad: #ff4d6d;
+  --bad-fg: #12062a;
+  --bad-soft: rgba(255, 77, 109, 0.18);
+  --bad-text: #ff9aac;
+  --dup: #ffd23f;
+  --dup-fg: #12062a;
+  --lace-cord: #4ef3ff;
+  --lace-edge: #12062a;
+  --score-fg: #ffd23f;
+  --float-shadow: 0 0 12px rgba(255, 210, 63, 0.7);
+  --bar-bg: rgba(18, 6, 42, 0.94);
+  --bar-border: 2px solid #ff3cac;
+  --bar-shadow: 0 -6px 20px rgba(255, 60, 172, 0.25);
+  --bar-fg: #cbaee9;
+  --bar-on-fg: #4ef3ff;
+  --bar-on-bg: transparent;
+  --bar-on-icon: #4ef3ff;
+  --avatar-radius: 50%;
+  --avatar-ring: 0 0 0 2px #ff3cac;
+  --overlay: rgba(10, 3, 24, 0.72);
+  --dialog-shadow: 0 0 30px rgba(255, 60, 172, 0.4);
+  --display: 'Audiowide', 'Arial Black', sans-serif;
+  --display-weight: 400;
+  --display-case: none;
+  --display-tracking: 0.02em;
+  --ui: 'Exo 2 Variable', 'Segoe UI', sans-serif;
+  --body: 'Exo 2 Variable', 'Segoe UI', sans-serif;
+  --logo-edge: #ff3cac;
+  --logo-face: #12062a;
+  --logo-letter: #4ef3ff;
+  --logo-cord: #ffd23f;
+  --logo-cord-shadow: transparent;
+  --logo-hi: transparent;
+}
+
+/* the sky: a sunset glow at the top and a neon grid along the bottom */
+[data-theme='synthwave'] body {
+  background-color: #1b0b33;
+  background-image:
+    radial-gradient(ellipse 110% 45% at 50% -5%, rgba(255, 120, 80, 0.32), transparent 70%),
+    linear-gradient(rgba(255, 60, 172, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 60, 172, 0.22) 1px, transparent 1px);
+  background-size: 100% 100%, 44px 44px, 44px 44px;
+  background-position: 0 0, 0 100%, 50% 100%;
+  background-repeat: no-repeat, repeat-x, repeat-x;
+  background-attachment: fixed;
+}
+
+/* chrome lettering on the big titles */
+[data-theme='synthwave'] :is(.page-title h1, .home-hello strong, .reveal-title, .profile-name) {
+  background: linear-gradient(180deg, #ffffff 0%, #ffd1f0 46%, #ff3cac 54%, #a35cff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* the big Play button is the striped sun */
+[data-theme='synthwave'] .round-token {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 5px, #1b0b33 5px 8px) 0 100% / 100% 24% no-repeat,
+    linear-gradient(180deg, #ffd23f, #ff9a3c 50%, #ff3cac);
+}
+
+[data-theme='synthwave'] .section-title,
+[data-theme='synthwave'] .section-toggle { color: #4ef3ff; text-shadow: 0 0 10px rgba(78, 243, 255, 0.45); }

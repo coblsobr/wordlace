@@ -40,6 +40,10 @@
   --tile-bottom: #edd3a3;
   --tile-side: #a8713f;
   --tile-ink: #46290f;
+  /* buttons and play chips: chestnut, like the wood but richer */
+  --btn-face: #73411f;
+  --btn-edge: #42230d;
+  --btn-text: #fbefd9;
   /* type */
   /* Fraunces with its soft, wonky cut: the warm, chunky lettering of a vintage game box */
   --display: 'Fraunces Variable', 'Cooper Black', Georgia, serif;
@@ -203,9 +207,12 @@ input {
 }
 
 .tabbar a.on .icon {
-  background: linear-gradient(180deg, var(--mustard-light), var(--mustard));
+  --c: 6px;
+  border-radius: 0;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+  background: var(--mustard);
   color: var(--ink);
-  box-shadow: var(--hi), 0 2px 0 var(--mustard-dark), 0 4px 8px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 -3px 0 var(--mustard-dark);
   transform: translateY(-3px);
 }
 
@@ -239,32 +246,43 @@ input {
 }
 
 /* ---------------------------------------------------------------- buttons */
-/* Buttons are thick cardboard tokens: a lit top, a darker edge of the same colour, a soft shadow. */
+/* Buttons are die-cut cardboard pieces: flat printed colour, clipped corners, and a
+   darker strip along the bottom for the board's thickness. Labels use the game-box
+   lettering. No gloss, no blur. */
 
 .btn {
+  --c: 7px;
+  --edge: var(--btn-edge);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border: none;
-  border-radius: 12px;
-  background: linear-gradient(180deg, var(--red-light), var(--red) 70%);
-  color: #fff7ea;
-  font-family: var(--ui);
-  font-weight: 600;
-  font-size: 1.08rem;
-  letter-spacing: 0.005em;
-  padding: 10px 20px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 var(--red-dark), 0 5px 12px rgba(0, 0, 0, 0.3);
-  transition: transform 0.08s, box-shadow 0.08s, opacity 0.2s, filter 0.15s;
+  border-radius: 0;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+  background-color: var(--btn-face);
+  background-image: var(--grain);
+  color: var(--btn-text);
+  font-family: var(--display);
+  font-variation-settings: var(--display-feel);
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: 0.01em;
+  padding: 9px 20px 11px;
+  box-shadow: inset 0 -4px 0 var(--edge);
+  transition: transform 0.08s, box-shadow 0.08s, opacity 0.2s;
   text-decoration: none;
-  text-shadow: 0 1px 1px rgba(90, 20, 5, 0.35);
+  text-shadow: 0 1px 0 rgba(40, 18, 5, 0.4);
 }
 
 .btn:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 0 var(--red-dark), 0 2px 5px rgba(0, 0, 0, 0.3);
-  filter: brightness(0.96);
+  box-shadow: inset 0 -2px 0 var(--edge);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -4px 0 var(--edge), inset 0 0 0 3px rgba(255, 247, 234, 0.9);
 }
 
 .btn:disabled {
@@ -273,37 +291,31 @@ input {
 }
 
 .btn.big {
+  --c: 9px;
   width: 100%;
-  font-size: 1.3rem;
-  padding: 13px 22px;
+  font-size: 1.32rem;
+  padding: 12px 22px 14px;
 }
 
 .btn.small {
-  font-size: 0.92rem;
-  padding: 6px 13px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 0 var(--red-dark), 0 3px 8px rgba(0, 0, 0, 0.25);
+  --c: 5px;
+  font-size: 0.95rem;
+  padding: 5px 13px 7px;
+  box-shadow: inset 0 -3px 0 var(--edge);
 }
 
 .btn.ghost {
-  background: linear-gradient(180deg, #fdf6e9, var(--card-2));
+  --edge: var(--card-edge);
+  background-color: #f4e6c8;
   color: var(--ink);
   text-shadow: none;
-  box-shadow: var(--hi), 0 3px 0 var(--card-edge), 0 5px 12px rgba(0, 0, 0, 0.25);
-}
-
-.btn.ghost:active:not(:disabled) {
-  box-shadow: var(--hi), 0 1px 0 var(--card-edge), 0 2px 5px rgba(0, 0, 0, 0.25);
-}
-
-.btn.small.ghost {
-  box-shadow: var(--hi), 0 2px 0 var(--card-edge), 0 3px 8px rgba(0, 0, 0, 0.2);
 }
 
 .btn.accent {
-  background: linear-gradient(180deg, var(--mustard-light), var(--mustard) 70%);
+  --edge: var(--mustard-dark);
+  background-color: var(--mustard);
   color: var(--ink);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 3px 0 var(--mustard-dark), 0 5px 12px rgba(0, 0, 0, 0.3);
+  text-shadow: none;
 }
 
 .btn.wide {
@@ -325,9 +337,10 @@ input {
   height: 44px;
   border-radius: 50%;
   border: none;
-  background: radial-gradient(circle at 50% 30%, #fffaf0, var(--card-2));
+  background-color: var(--card);
+  background-image: var(--grain);
   color: var(--ink);
-  box-shadow: var(--hi), 0 2px 0 var(--card-edge), 0 4px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 3px 0 var(--card-edge), 0 4px 6px rgba(0, 0, 0, 0.22);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -335,8 +348,8 @@ input {
 }
 
 .icon-btn:active {
-  transform: translateY(1px);
-  box-shadow: var(--hi), 0 1px 0 var(--card-edge), 0 2px 4px rgba(0, 0, 0, 0.3);
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--card-edge), 0 2px 3px rgba(0, 0, 0, 0.22);
 }
 
 .icon-btn.subtle {
@@ -521,15 +534,17 @@ section {
   font-weight: 600;
   letter-spacing: 0.005em;
   padding: 2px 9px;
-  border-radius: 7px;
+  --c: 4px;
+  border-radius: 0;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
   background: var(--card-2);
   color: var(--ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 -2px 0 var(--card-edge);
   white-space: nowrap;
 }
 
-.badge.good { background: linear-gradient(180deg, var(--green-light), var(--green)); color: #fff; }
-.badge.accent { background: linear-gradient(180deg, var(--mustard-light), var(--mustard)); color: var(--ink); }
+.badge.good { background: var(--green); color: #fff; box-shadow: inset 0 -2px 0 var(--green-dark); }
+.badge.accent { background: var(--mustard); color: var(--ink); box-shadow: inset 0 -2px 0 var(--mustard-dark); }
 .badge.tiny { font-size: 0.66rem; padding: 0 5px; margin-left: 6px; vertical-align: middle; box-shadow: inset 0 0 0 1px var(--rule); }
 
 .tag {
@@ -558,8 +573,9 @@ section {
   align-items: center;
   justify-content: center;
   color: var(--ink);
-  background: radial-gradient(circle at 50% 30%, #fffaf0, var(--card-2));
-  box-shadow: var(--hi), 0 3px 0 var(--card-edge), 0 6px 12px rgba(0, 0, 0, 0.3);
+  background-color: var(--card);
+  background-image: var(--grain);
+  box-shadow: 0 3px 0 var(--card-edge), 0 4px 6px rgba(0, 0, 0, 0.22);
 }
 
 .empty-title { font-family: var(--display);
@@ -725,9 +741,12 @@ section {
 }
 
 .segmented button.on {
-  background: linear-gradient(180deg, var(--mustard-light), var(--mustard));
+  --c: 5px;
+  border-radius: 0;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+  background: var(--mustard);
   color: var(--ink);
-  box-shadow: var(--hi), 0 2px 0 var(--mustard-dark), 0 3px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 -3px 0 var(--mustard-dark);
 }
 
 .dialog-actions {
@@ -1246,11 +1265,13 @@ section {
   align-items: center;
   gap: 5px;
   border: none;
-  background: linear-gradient(180deg, #fdf5e6, var(--card-2));
+  --c: 4px;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+  background: #f6ead0;
   color: var(--ink);
-  border-radius: 8px;
-  box-shadow: var(--hi), 0 2px 0 var(--card-edge), 0 3px 6px rgba(0, 0, 0, 0.28);
-  padding: 3px 9px;
+  border-radius: 0;
+  box-shadow: inset 0 -2px 0 var(--card-edge);
+  padding: 3px 9px 4px;
   font-family: var(--ui);
   font-weight: 600;
   font-size: 0.98rem;
@@ -1272,13 +1293,13 @@ section {
 
 .chip.pop {
   animation: tile-pop 0.4s ease-out;
-  background: linear-gradient(180deg, #ecf8ee, #cfead3);
+  background: #d6ecd5;
 }
 
 .chip.shared,
 .chip.found {
-  background: linear-gradient(180deg, #ecf8ee, var(--green-soft));
-  box-shadow: var(--hi), 0 2px 0 #9cc5a3, 0 3px 6px rgba(0, 0, 0, 0.25);
+  background: var(--green-soft);
+  box-shadow: inset 0 -2px 0 #9cc5a3;
 }
 
 .chip.person {
@@ -1293,8 +1314,8 @@ section {
 }
 
 .chip.traced {
-  background: linear-gradient(180deg, #fff1bf, #ffd25a);
-  box-shadow: var(--hi), 0 2px 0 var(--mustard-dark), 0 3px 6px rgba(0, 0, 0, 0.28);
+  background: #ffd25a;
+  box-shadow: inset 0 -2px 0 var(--mustard-dark);
 }
 
 /* -------------------------------------------------------------------- home */
@@ -1336,15 +1357,17 @@ section {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: linear-gradient(180deg, var(--mustard-light), var(--mustard));
+  --c: 6px;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+  background: var(--mustard);
   color: var(--ink);
   font-family: var(--display);
   font-variation-settings: var(--display-feel);
   font-weight: 800;
   font-size: 1.1rem;
-  padding: 4px 12px;
-  border-radius: 999px;
-  box-shadow: var(--hi), 0 2px 0 var(--mustard-dark), 0 4px 8px rgba(0, 0, 0, 0.3);
+  padding: 4px 12px 6px;
+  border-radius: 0;
+  box-shadow: inset 0 -3px 0 var(--mustard-dark);
 }
 
 .streak .icon {
@@ -1386,8 +1409,9 @@ section {
   align-items: center;
   margin: 0 -18px;
   padding: 11px 18px;
-  background: linear-gradient(180deg, var(--red-light), var(--red));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 4px rgba(90, 20, 5, 0.25);
+  background-color: var(--red);
+  background-image: var(--grain);
+  box-shadow: inset 0 -3px 0 var(--red-dark);
   color: #fff4e2;
   font-family: var(--ui);
   font-weight: 600;
@@ -2563,8 +2587,9 @@ section {
   width: 46px;
   height: 46px;
   border-radius: 11px;
-  background: radial-gradient(circle at 40% 30%, #ffffff, var(--card-2));
-  box-shadow: var(--hi), inset 0 -2px 3px rgba(120, 88, 48, 0.2), 0 3px 0 var(--card-edge), 0 6px 10px rgba(0, 0, 0, 0.28);
+  background-color: #fbf3e2;
+  background-image: var(--grain);
+  box-shadow: 0 3px 0 var(--card-edge), 0 4px 6px rgba(0, 0, 0, 0.22);
   color: var(--ink);
   display: inline-flex;
   align-items: center;
@@ -2844,10 +2869,12 @@ section {
 
 .new-best {
   margin-top: 4px;
-  background: linear-gradient(180deg, var(--mustard-light), var(--mustard));
-  border-radius: 8px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 2px 0 var(--mustard-dark), 0 3px 6px rgba(0, 0, 0, 0.2);
-  padding: 0 8px;
+  --c: 4px;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+  background: var(--mustard);
+  border-radius: 0;
+  box-shadow: inset 0 -2px 0 var(--mustard-dark);
+  padding: 0 8px 2px;
   font-family: var(--ui);
   font-weight: 600;
   letter-spacing: 0.005em;
@@ -2871,7 +2898,8 @@ section {
 }
 
 /* =========================================================== round tokens */
-/* The main "start playing" actions are big round tokens instead of wide bars. */
+/* The main "start playing" actions are big poker chips: a flat disc, a striped rim,
+   a printed ring, and the chip's edge underneath (like the player tokens). */
 
 .round-token {
   width: 92px;
@@ -2884,22 +2912,27 @@ section {
   align-items: center;
   justify-content: center;
   gap: 2px;
+  --chip: var(--btn-face);
+  --stripe: rgba(251, 239, 217, 0.92);
+  --ring: rgba(255, 247, 234, 0.7);
   background:
-    radial-gradient(circle at 50% 32%, rgba(255, 255, 255, 0.22), transparent 58%),
-    radial-gradient(circle, transparent 0 62%, rgba(0, 0, 0, 0.12) 63% 66%, transparent 67%),
-    linear-gradient(180deg, var(--red-light), var(--red));
-  color: #fff7ea;
-  font-family: var(--ui);
-  font-weight: 600;
-  font-size: 0.95rem;
-  text-shadow: 0 1px 1px rgba(90, 20, 5, 0.35);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 var(--red-dark), 0 8px 18px rgba(0, 0, 0, 0.32);
+    radial-gradient(circle closest-side, transparent 0 calc(100% - 14px), var(--ring) calc(100% - 14px) calc(100% - 12.5px), transparent calc(100% - 12.5px)),
+    radial-gradient(circle closest-side, var(--chip) 0 calc(100% - 9px), transparent calc(100% - 8.5px)),
+    repeating-conic-gradient(var(--stripe) 0 11deg, transparent 11deg 45deg),
+    var(--chip);
+  color: var(--btn-text);
+  font-family: var(--display);
+  font-variation-settings: var(--display-feel);
+  font-weight: 800;
+  font-size: 1rem;
+  text-shadow: 0 1px 0 rgba(40, 18, 5, 0.4);
+  box-shadow: 0 4px 0 var(--btn-edge), 0 6px 8px rgba(0, 0, 0, 0.25);
   transition: transform 0.08s, box-shadow 0.08s, opacity 0.2s;
 }
 
 .round-token:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 1px 0 var(--red-dark), 0 3px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 0 var(--btn-edge), 0 2px 3px rgba(0, 0, 0, 0.25);
 }
 
 .round-token:disabled {
@@ -2907,13 +2940,12 @@ section {
 }
 
 .round-token.ghost {
-  background:
-    radial-gradient(circle at 50% 32%, rgba(255, 255, 255, 0.6), transparent 58%),
-    radial-gradient(circle, transparent 0 62%, rgba(120, 88, 48, 0.14) 63% 66%, transparent 67%),
-    linear-gradient(180deg, #fdf6e9, var(--card-2));
+  --chip: #f6ead0;
+  --stripe: rgba(216, 69, 42, 0.85);
+  --ring: rgba(120, 88, 48, 0.45);
   color: var(--ink);
   text-shadow: none;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 4px 0 var(--card-edge), 0 8px 18px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 0 var(--card-edge), 0 6px 8px rgba(0, 0, 0, 0.22);
 }
 
 .round-token.ghost .icon {
@@ -2965,8 +2997,9 @@ section {
   align-items: center;
   justify-content: center;
   color: var(--ink);
-  background: radial-gradient(circle at 40% 30%, #ffffff, var(--card-2));
-  box-shadow: var(--hi), inset 0 -2px 3px rgba(120, 88, 48, 0.22), 0 3px 0 var(--card-edge), 0 6px 12px rgba(0, 0, 0, 0.4);
+  background-color: #fbf3e2;
+  background-image: var(--grain);
+  box-shadow: 0 3px 0 var(--card-edge), 0 5px 8px rgba(0, 0, 0, 0.3);
   transform: rotate(-8deg);
   transition: transform 0.2s;
 }
@@ -3136,8 +3169,10 @@ section {
 .timer-pick {
   flex: 1;
   border: none;
-  border-radius: 12px;
-  padding: 10px 6px;
+  --c: 6px;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+  border-radius: 0;
+  padding: 9px 6px 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3146,13 +3181,14 @@ section {
   font-weight: 600;
   font-size: 0.98rem;
   color: var(--ink);
-  background: linear-gradient(180deg, #fdf6e9, var(--card-2));
-  box-shadow: var(--hi), 0 3px 0 var(--card-edge), 0 5px 10px rgba(0, 0, 0, 0.25);
+  background-color: #f4e6c8;
+  background-image: var(--grain);
+  box-shadow: inset 0 -4px 0 var(--card-edge);
 }
 
 .timer-pick.on {
-  background: linear-gradient(180deg, var(--mustard-light), var(--mustard));
-  box-shadow: var(--hi), 0 3px 0 var(--mustard-dark), 0 5px 10px rgba(0, 0, 0, 0.25);
+  background-color: var(--mustard);
+  box-shadow: inset 0 -4px 0 var(--mustard-dark);
 }
 
 .timer-pick:active {
@@ -3193,8 +3229,8 @@ section {
 
 .word-btn.go {
   color: #fff;
-  background: radial-gradient(circle at 50% 30%, var(--green-light), var(--green));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 var(--green-dark), 0 5px 10px rgba(0, 0, 0, 0.3);
+  background: var(--green);
+  box-shadow: 0 3px 0 var(--green-dark), 0 4px 6px rgba(0, 0, 0, 0.22);
   animation: chip-drop 0.25s cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
