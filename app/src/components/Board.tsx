@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { areAdjacent, tileLabel } from '../../../shared/game';
-import { vibrate } from '../util';
+import { haptic } from '../haptics';
 
 export type FlashKind = 'good' | 'dup' | 'bad';
 
@@ -49,7 +49,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, p
   );
   useEffect(() => {
     if (!rolling) return;
-    vibrate([35, 45, 35, 45, 35, 45, 60]);
+    haptic('roll');
     const tick = setInterval(() => setRollTick((t) => t + 1), 70);
     const done = setTimeout(() => setRolling(false), ROLL_MS);
     return () => {
@@ -104,7 +104,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, p
     const at = p.indexOf(t);
     if (at >= 0) return onPendingChange(p.slice(0, at + 1)); // back up to an earlier letter
     if (areAdjacent(size, last, t)) {
-      vibrate(8);
+      haptic('tick');
       return onPendingChange([...p, t]);
     }
     onPendingChange([t]); // doesn't touch the word: start a new one here
@@ -140,7 +140,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, p
     e.currentTarget.setPointerCapture(e.pointerId);
     press.current = { tile: t, moved: false };
     setPressed(t);
-    vibrate(8);
+    haptic('tick');
   };
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -156,7 +156,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, p
     if (p.length >= 2 && t === p[p.length - 2]) {
       p = p.slice(0, -1);
     } else if (!p.includes(t) && areAdjacent(size, last, t)) {
-      vibrate(8);
+      haptic('tick');
       p = [...p, t];
     } else {
       return;

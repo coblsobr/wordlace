@@ -128,6 +128,7 @@ Android Studio: `VITE_API_URL=https://your-server npm run android:sync`, then `n
 - Daily boards follow each player's own calendar date, so the new board appears at local midnight.
 - Words are checked instantly on the phone using hashes of the board's answers, then checked again by the server. Found words are kept on the phone as you play, so closing the app mid-game doesn't lose them; when the timer runs out the server closes the game with whatever was saved.
 - If someone in a group never plays a round, it's scored without them after 24 hours (they get 0). The owner can also end a match early or remove players. If players leave and only one is left, that player wins.
+- **Haptic feedback.** A tick for each letter, a tap for a good word, a buzz for a miss, a rattle when the dice roll and a buzz when time runs out. On by default; switch it off on the Me page. The Android app uses the phone's haptic engine (`@capacitor/haptics`); browsers that can vibrate get a matching pattern.
 - **No accounts.** Picking a username ties you to that phone: no passwords, no email, no sign-in. Anyone can use any name (several players can be called Amy) except slurs and profanity, which are checked against the same lists that keep them off the boards (`server/src/names.ts`). Friends add you by your username, and you can change it on the Me page. If the app is uninstalled or the phone is reset, you just pick a username again.
 
 ## Ideas for later

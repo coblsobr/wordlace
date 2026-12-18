@@ -9,6 +9,7 @@ import { ChipFlow, WordDetail } from '../components/WordDetail';
 import { Avatar, Confetti, ErrorBox, PageHeader, Spinner } from '../components/ui';
 import { useApi, useCountUp } from '../hooks';
 import { plural, upper } from '../util';
+import { haptic } from '../haptics';
 
 type Frame =
   | { t: 'intro'; dur: number }
@@ -106,6 +107,11 @@ export function RoundRevealPage() {
   }, [plan, idx]);
 
   useEffect(() => setIdx(0), [id]);
+
+  // A tick as each shared word is crossed off.
+  useEffect(() => {
+    if (plan?.frames[idx]?.t === 'cross') haptic('cross');
+  }, [plan, idx]);
 
   if (res.error) return <><PageHeader title="Round" back="/groups" /><ErrorBox message={res.error} onRetry={res.reload} /></>;
   if (!data) return <Spinner />;

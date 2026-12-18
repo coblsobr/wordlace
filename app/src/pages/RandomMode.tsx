@@ -14,6 +14,7 @@ import { GameScreen, type GameSetup } from '../game/GameScreen';
 import { loadLocalDictionary } from '../game/localDictionary';
 import { useCountUp, useShake } from '../hooks';
 import { formatClock, plural, upper } from '../util';
+import { haptic } from '../haptics';
 
 // Random mode runs entirely on the phone: boards are made and checked locally,
 // so it works offline, needs no account, and costs the server nothing.
@@ -76,6 +77,9 @@ function makeGame(dict: Dictionary, settings: Settings) {
 }
 
 function Results({ played, onNext, onSettings }: { played: Played; onNext: () => void; onSettings: () => void }) {
+  useEffect(() => {
+    if (played.newBest) haptic('great');
+  }, [played]);
   // The tapped word and the list it was tapped in (its panel opens there). Tap again to close.
   const [picked, setPicked] = useState<{ word: string; where: 'mine' | 'missed' } | null>(null);
   const traced = picked?.word ?? null;

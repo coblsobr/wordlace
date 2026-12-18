@@ -3,7 +3,8 @@ import type { BoardData, PlaySession } from '../../../shared/api';
 import { findPath, hashWord, pathWord, wordScore } from '../../../shared/game';
 import { Board, type FlashKind } from '../components/Board';
 import { Icon } from '../components/icons';
-import { formatClock, upper, vibrate } from '../util';
+import { haptic } from '../haptics';
+import { formatClock, upper } from '../util';
 
 /** Everything the game screen needs, whether the board came from the server or was made on the phone. */
 export interface GameSetup {
@@ -127,7 +128,10 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
   );
 
   useEffect(() => {
-    if (phase === 'playing' && remaining <= 0) finish('time');
+    if (phase === 'playing' && remaining <= 0) {
+      haptic('end');
+      finish('time');
+    }
   }, [remaining, phase, finish]);
 
   useEffect(() => {
@@ -150,9 +154,11 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
       if (kind !== 'short' && !path.length) kind = 'bad'; // typed letters that aren't on the board
       if (kind === 'good') {
         setFound((f) => [word, ...f]);
-        vibrate(20);
+        haptic(word.length >= 6 ? 'great' : 'good');
       } else if (kind === 'bad') {
-        vibrate([10, 40, 10]);
+        haptic('bad');
+      } else if (kind === 'dup') {
+        haptic('dup');
       }
       setFeedback({ kind, word, points: wordScore(word), key });
       setFlash({ kind: kind === 'short' ? 'bad' : kind, path, key, points: kind === 'good' ? wordScore(word) : undefined });

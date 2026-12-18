@@ -56,13 +56,6 @@ export async function shareText(text: string): Promise<'shared' | 'copied' | 'fa
   }
 }
 
-export function vibrate(ms: number | number[]) {
-  try {
-    navigator.vibrate?.(ms);
-  } catch {
-    // Not supported.
-  }
-}
 
 export function plural(n: number, one: string, many = one + 's'): string {
   return `${n} ${n === 1 ? one : many}`;

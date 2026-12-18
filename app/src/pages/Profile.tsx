@@ -8,6 +8,7 @@ import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi } from '../hooks';
 import { ThemeSheet } from '../components/ThemeSheet';
+import { hapticsOn, setHapticsOn } from '../haptics';
 import { applyTheme, currentTheme, THEMES } from '../theme';
 import { formatDay, upper } from '../util';
 
@@ -23,6 +24,11 @@ export function Profile() {
     setTheme(id);
   };
   const closeTheme = useCallback(() => setOpen(null), []);
+  const [haptics, setHaptics] = useState(hapticsOn);
+  const toggleHaptics = () => {
+    setHapticsOn(!haptics);
+    setHaptics(!haptics);
+  };
   const [newName, setNewName] = useState(me.username);
   const [busy, setBusy] = useState(false);
   const s = stats.data;
@@ -141,6 +147,13 @@ export function Profile() {
           <Icon name="chevron" size={16} className={open === 'theme' ? 'turned' : ''} />
         </button>
         {open === 'theme' && <ThemeSheet current={theme} onPick={pickTheme} onClose={closeTheme} />}
+        <button className="list-row" role="switch" aria-checked={haptics} onClick={toggleHaptics}>
+          <Icon name="phone" />
+          <span className="grow row-title">Haptic feedback</span>
+          <span className={`switch ${haptics ? 'on' : ''}`} aria-hidden>
+            <i />
+          </span>
+        </button>
         <button className="list-row" onClick={() => setOpen(open === 'name' ? null : 'name')}>
           <Icon name="me" />
           <span className="grow row-title">Change username</span>
