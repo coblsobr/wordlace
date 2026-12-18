@@ -3505,10 +3505,70 @@ section {
 
 /* ----------------------------------------------------------- theme picker */
 
+/* Pinned to the bottom of the screen, with a size no theme can change. */
+.theme-sheet {
+  --fg: var(--ink);
+  --fg-2: var(--ink-2);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  max-width: 560px;
+  height: min(62vh, 560px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  border: none;
+  border-radius: 18px 18px 0 0;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+  animation: sheet-up 0.22s ease-out;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(40px); opacity: 0; }
+}
+
+.theme-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: 0 4px;
+  font-family: 'Rubik Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+  font-size-adjust: none;
+}
+
+.theme-sheet-done {
+  min-width: 76px;
+  height: 36px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--card);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
 .theme-picker {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 64px;
+  align-content: start;
   gap: 8px;
+  padding: 3px;
 }
 
 /* The picker looks the same whatever theme is on, so the choices are easy to compare:

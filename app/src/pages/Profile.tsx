@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { Stats } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
@@ -7,6 +7,7 @@ import { Credits } from '../components/Credits';
 import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi } from '../hooks';
+import { ThemeSheet } from '../components/ThemeSheet';
 import { applyTheme, currentTheme, THEMES } from '../theme';
 import { formatDay, upper } from '../util';
 
@@ -21,6 +22,7 @@ export function Profile() {
     applyTheme(id);
     setTheme(id);
   };
+  const closeTheme = useCallback(() => setOpen(null), []);
   const [newName, setNewName] = useState(me.username);
   const [busy, setBusy] = useState(false);
   const s = stats.data;
@@ -138,27 +140,7 @@ export function Profile() {
           <span className="row-sub">{THEMES.find((t) => t.id === theme)?.name}</span>
           <Icon name="chevron" size={16} className={open === 'theme' ? 'turned' : ''} />
         </button>
-        {open === 'theme' && (
-          <div className="inset-panel theme-picker" role="radiogroup" aria-label="Theme">
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="radio"
-                aria-checked={theme === t.id}
-                className={`theme-option ${theme === t.id ? 'on' : ''}`}
-                onClick={() => pickTheme(t.id)}
-              >
-                {/* A swatch drawn in the theme's own colours and title font. */}
-                <span className="theme-swatch" style={{ background: t.bg, color: t.fg, fontFamily: t.font }} aria-hidden>
-                  Aa<i style={{ background: t.accent }} />
-                </span>
-                <span className="theme-name">{t.name}</span>
-                <span className="theme-note">{t.note}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        {open === 'theme' && <ThemeSheet current={theme} onPick={pickTheme} onClose={closeTheme} />}
         <button className="list-row" onClick={() => setOpen(open === 'name' ? null : 'name')}>
           <Icon name="me" />
           <span className="grow row-title">Change username</span>
