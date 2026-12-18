@@ -74,7 +74,7 @@
 }
 
 /* links printed on a card or list use the card's colours, not the page's */
-[data-flat] :is(.card, .list, .word-list, .word-groups, .daily-card, .results-hero, .match-card, .dialog, .stat, .invite, .inset-panel) a:not(.btn) {
+[data-flat] :is(.card, .list, .word-groups, .daily-card, .results-hero, .match-card, .dialog, .stat, .invite, .inset-panel) a:not(.btn) {
   color: var(--surface-link, var(--accent));
 }
 
@@ -85,7 +85,7 @@
 [data-flat] .tile-link .icon { color: var(--accent); }
 
 /* containers */
-[data-flat] :is(.card, .list, .word-list, .word-groups, .group-card, .tile-link, .random-card, .stat, .invite, .size-pick) {
+[data-flat] :is(.card, .list, .word-groups, .group-card, .tile-link, .random-card, .stat, .invite, .size-pick) {
   background-color: var(--surface);
   background-image: none;
   border-width: var(--box-bw);
@@ -130,10 +130,6 @@
 
 [data-flat] .word-detail {
   border-radius: var(--box-radius);
-}
-
-[data-flat] .word-list > .word-detail {
-  border-radius: 0;
 }
 
 [data-flat] .daily-card::after,
@@ -407,8 +403,7 @@
 [data-flat] .form-error { color: var(--bad-text); }
 
 /* lists */
-[data-flat] .list-row.me,
-[data-flat] .word-row.selected {
+[data-flat] .list-row.me {
   background: var(--me-bg);
 }
 
@@ -416,9 +411,6 @@
   box-shadow: none;
   text-shadow: none;
 }
-
-[data-flat] .word-bar { background: var(--surface-2); box-shadow: none; }
-[data-flat] .word-bar span { box-shadow: none; }
 
 [data-flat] .wg-word.on {
   background: var(--hl-bg);
@@ -1209,7 +1201,7 @@
 }
 
 /* sunken: list boxes, text fields and the board */
-[data-theme='retropc'] :is(.list, .word-list, .word-groups, .board, .mini-board, .size-grid, .sheet),
+[data-theme='retropc'] :is(.list, .word-groups, .board, .mini-board, .size-grid, .sheet),
 [data-theme='retropc'] .field input {
   background: #ffffff;
   border-style: solid;
@@ -1386,17 +1378,17 @@
 
 /* words straight on the sky get a shadow so they read against the sunset */
 [data-theme='western'] .page { text-shadow: 0 1px 3px rgba(20, 8, 4, 0.9); }
-[data-theme='western'] :is(.card, .list, .word-list, .word-groups, .daily-card, .results-hero, .match-card, .dialog, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick, .sheet, .toast, .tabbar, .btn, .chip, .badge, .round-token, .tile, .segmented, .timer-pick) {
+[data-theme='western'] :is(.card, .list, .word-groups, .daily-card, .results-hero, .match-card, .dialog, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick, .sheet, .toast, .tabbar, .btn, .chip, .badge, .round-token, .tile, .segmented, .timer-pick) {
   text-shadow: none;
 }
 
 /* posters: coffee stains, and a nail in each top corner */
-[data-theme='western'] :is(.card, .list, .word-list, .word-groups, .results-hero, .match-card, .tile-link, .group-card, .stat, .size-pick, .random-card) {
+[data-theme='western'] :is(.card, .list, .word-groups, .results-hero, .match-card, .tile-link, .group-card, .stat, .size-pick, .random-card) {
   position: relative;
   background-image: radial-gradient(ellipse at 18% 12%, rgba(130, 80, 30, 0.14), transparent 42%), radial-gradient(ellipse at 88% 85%, rgba(130, 80, 30, 0.16), transparent 46%);
 }
 
-[data-theme='western'] :is(.card, .list, .word-list, .word-groups, .results-hero, .match-card, .tile-link, .group-card)::after {
+[data-theme='western'] :is(.card, .list, .word-groups, .results-hero, .match-card, .tile-link, .group-card)::after {
   content: '';
   position: absolute;
   top: 7px;
@@ -1919,7 +1911,7 @@
   background-size: 4px 4px;
 }
 
-[data-theme='pocket'] :is(.card, .list, .word-list, .word-groups, .daily-card, .results-hero, .match-card, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick) {
+[data-theme='pocket'] :is(.card, .list, .word-groups, .daily-card, .results-hero, .match-card, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick) {
   background-image:
     linear-gradient(rgba(15, 56, 15, 0.06) 1px, transparent 1px),
     linear-gradient(90deg, rgba(15, 56, 15, 0.06) 1px, transparent 1px);
@@ -2209,7 +2201,7 @@
 }
 
 [data-theme='circus'] .page { text-shadow: 0 1px 2px rgba(40, 4, 8, 0.7); }
-[data-theme='circus'] :is(.card, .list, .word-list, .word-groups, .daily-card, .results-hero, .match-card, .dialog, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick, .sheet, .toast, .btn, .chip, .badge, .tile) { text-shadow: none; }
+[data-theme='circus'] :is(.card, .list, .word-groups, .daily-card, .results-hero, .match-card, .dialog, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick, .sheet, .toast, .btn, .chip, .badge, .tile) { text-shadow: none; }
 
 /* ticket stubs: a notch out of each end, and a printed line inside */
 [data-theme='circus'] :is(.btn, .timer-pick) {
@@ -2366,11 +2358,11 @@
 }
 
 /* gold corner brackets on the panels */
-[data-theme='deco'] :is(.card, .list, .word-list, .word-groups, .results-hero, .match-card, .daily-card) {
+[data-theme='deco'] :is(.card, .list, .word-groups, .results-hero, .match-card, .daily-card) {
   position: relative;
 }
 
-[data-theme='deco'] :is(.card, .list, .word-list, .word-groups, .results-hero, .match-card)::after {
+[data-theme='deco'] :is(.card, .list, .word-groups, .results-hero, .match-card)::after {
   content: '';
   position: absolute;
   inset: 8px;
@@ -2864,11 +2856,11 @@
 @keyframes gear-turn { to { transform: rotate(360deg); } }
 
 /* brass rivets in the corners of every plate */
-[data-theme='steampunk'] :is(.card, .list, .word-list, .word-groups, .results-hero, .match-card, .daily-card, .tile-link, .group-card, .stat) {
+[data-theme='steampunk'] :is(.card, .list, .word-groups, .results-hero, .match-card, .daily-card, .tile-link, .group-card, .stat) {
   position: relative;
 }
 
-[data-theme='steampunk'] :is(.card, .list, .word-list, .word-groups, .results-hero, .match-card, .tile-link, .group-card, .stat)::after {
+[data-theme='steampunk'] :is(.card, .list, .word-groups, .results-hero, .match-card, .tile-link, .group-card, .stat)::after {
   content: '';
   position: absolute;
   inset: 5px;
@@ -3014,12 +3006,12 @@
 }
 
 /* washi tape holding every card down */
-[data-theme='scrapbook'] :is(.card, .list, .word-list, .word-groups, .results-hero, .match-card, .daily-card, .stat) {
+[data-theme='scrapbook'] :is(.card, .list, .word-groups, .results-hero, .match-card, .daily-card, .stat) {
   position: relative;
   overflow: visible;
 }
 
-[data-theme='scrapbook'] :is(.card, .list, .word-list, .word-groups, .results-hero, .match-card, .stat)::after {
+[data-theme='scrapbook'] :is(.card, .list, .word-groups, .results-hero, .match-card, .stat)::after {
   content: '';
   position: absolute;
   top: -9px;
@@ -3200,8 +3192,8 @@
 }
 
 /* cobwebs in the corner of every card */
-[data-theme='haunted'] :is(.card, .list, .word-list, .word-groups, .results-hero, .match-card, .daily-card, .stat) { position: relative; }
-[data-theme='haunted'] :is(.card, .list, .word-list, .word-groups, .results-hero, .match-card, .stat)::after {
+[data-theme='haunted'] :is(.card, .list, .word-groups, .results-hero, .match-card, .daily-card, .stat) { position: relative; }
+[data-theme='haunted'] :is(.card, .list, .word-groups, .results-hero, .match-card, .stat)::after {
   content: '';
   position: absolute;
   top: 0;
@@ -3347,13 +3339,13 @@
 }
 
 /* bamboo frames: tan canes with darker joints */
-[data-theme='tiki'] :is(.card, .list, .word-list, .word-groups, .daily-card, .results-hero, .match-card, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick, .dialog, .board, .mini-board) {
+[data-theme='tiki'] :is(.card, .list, .word-groups, .daily-card, .results-hero, .match-card, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick, .dialog, .board, .mini-board) {
   border-image: repeating-linear-gradient(90deg, #e2c27c 0 26px, #8a6a2c 26px 29px, #c9a35a 29px 31px) 8;
 }
 
 [data-theme='tiki'] .mini-board { border-width: 4px; border-image-slice: 4; }
 [data-theme='tiki'] .page { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
-[data-theme='tiki'] :is(.card, .list, .word-list, .word-groups, .daily-card, .results-hero, .match-card, .dialog, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick, .sheet, .toast, .tabbar, .btn, .chip, .badge, .tile) { text-shadow: none; }
+[data-theme='tiki'] :is(.card, .list, .word-groups, .daily-card, .results-hero, .match-card, .dialog, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick, .sheet, .toast, .tabbar, .btn, .chip, .badge, .tile) { text-shadow: none; }
 [data-theme='tiki'] .game-score strong { color: #f4b41a; }
 
 /* the big Play button is a hibiscus */
@@ -3489,7 +3481,7 @@
 }
 
 /* airmail stripes round every letter */
-[data-theme='airmail'] :is(.card, .list, .word-list, .word-groups, .daily-card, .results-hero, .match-card, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick, .dialog, .board, .mini-board) {
+[data-theme='airmail'] :is(.card, .list, .word-groups, .daily-card, .results-hero, .match-card, .stat, .invite, .tile-link, .random-card, .group-card, .size-pick, .dialog, .board, .mini-board) {
   border-image: repeating-linear-gradient(-45deg, #c8102e 0 9px, #fffcf3 9px 15px, #1d4e9e 15px 24px, #fffcf3 24px 30px) 7;
 }
 

@@ -129,7 +129,7 @@ input {
 .grow { flex: 1; min-width: 0; }
 
 /* Anything printed on card stock flips the text colors. */
-.card, .list, .daily-card, .word-list, .results-hero, .group-card, .random-card, .tile-link, .stat,
+.card, .list, .daily-card, .results-hero, .group-card, .random-card, .tile-link, .stat,
 .invite, .sheet, .reveal-stage, .dialog, .match-card, .suggest, .inset-panel {
   --fg: var(--ink);
   --fg-2: var(--ink-2);
@@ -1660,87 +1660,6 @@ section {
   background: linear-gradient(180deg, #fff1bf, #ffd25a);
 }
 
-.word-list {
-  background-color: var(--card);
-  background-image: var(--grain);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-md);
-  overflow: hidden;
-}
-
-.word-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 34px 70px 68px;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  border: none;
-  background: none;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--rule);
-  text-align: left;
-  color: var(--ink);
-}
-
-.word-row:last-child {
-  border-bottom: none;
-}
-
-/* before anyone else has finished the board: just the word and its points */
-.word-row.no-stats {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.word-row.selected {
-  background: linear-gradient(90deg, rgba(242, 177, 51, 0.35), rgba(242, 177, 51, 0.12));
-}
-
-.word-text {
-  font-family: var(--ui);
-  font-weight: 600;
-  font-size: 1.12rem;
-  letter-spacing: 0.08em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.word-pts {
-  font-family: var(--ui);
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--ink-2);
-}
-
-/* a short groove that fills with colour */
-.word-bar {
-  height: 8px;
-  background: rgba(120, 88, 48, 0.14);
-  border-radius: 6px;
-  box-shadow: inset 0 1px 2px rgba(42, 32, 23, 0.2);
-  overflow: hidden;
-}
-
-.word-bar span {
-  display: block;
-  height: 100%;
-  border-radius: 6px;
-  background: var(--ink-2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
-.word-pct {
-  font-family: var(--ui);
-  font-size: 1rem;
-  font-weight: 600;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.word-row.rare .word-bar span { background: var(--plum); }
-.word-row.rare .word-pct { color: var(--plum); }
-.word-row.uncommon .word-bar span { background: var(--teal); }
-.word-row.uncommon .word-pct { color: var(--teal); }
-
 .friend-result .chips {
   padding: 4px 14px 14px;
 }
@@ -2770,7 +2689,6 @@ section {
 }
 
 /* Bars and tracks fill up from the left. */
-.word-bar span,
 .dist-bar span,
 .match-card .progress > div:not(.before) {
   transform-origin: left center;
@@ -3344,11 +3262,6 @@ section {
 .word-grid > .word-detail {
   grid-column: 1 / -1;
   margin: 4px 0 8px;
-}
-
-.word-list > .word-detail {
-  border-radius: 0;
-  border-bottom: 1px solid var(--rule);
 }
 
 .word-detail .mini-board {

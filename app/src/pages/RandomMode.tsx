@@ -6,7 +6,6 @@ import { maxScoreOf } from '../../../shared/dictionary';
 import { minWordLength, wordScore } from '../../../shared/game';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
-import { ChipFlow, WordDetail } from '../components/WordDetail';
 import { WordGroups } from '../components/WordGroups';
 import { Confetti, ErrorBox, PageHeader } from '../components/ui';
 import { ROLL_MS } from '../components/Board';
@@ -131,21 +130,15 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
 
       {mine.length > 0 && (
         <section>
-          <h3 className="section-title">Your words</h3>
-          <ChipFlow
-            selectedIndex={picked?.where === 'mine' ? mine.indexOf(picked.word) : -1}
-            detail={picked?.where === 'mine' && <WordDetail word={picked.word} tiles={played.tiles} size={played.size} />}
-          >
-            {mine.map((w) => {
-              const open = picked?.where === 'mine' && picked.word === w;
-              return (
-                <button key={w} className={`chip found ${open ? 'traced' : ''}`} aria-expanded={open} onClick={() => pick(w, 'mine')}>
-                  {upper(w)}
-                  <small>+{wordScore(w)}</small>
-                </button>
-              );
-            })}
-          </ChipFlow>
+          <h3 className="section-title">
+            Your words <span className="muted">({mine.length})</span>
+          </h3>
+          <WordGroups
+            words={mine.map((word) => ({ word }))}
+            selected={picked?.where === 'mine' ? picked.word : null}
+            onSelect={(w) => pick(w, 'mine')}
+            board={{ tiles: played.tiles, size: played.size }}
+          />
         </section>
       )}
 

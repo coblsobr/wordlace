@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { DailyResults as Results, FriendScore, WordStat } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
@@ -6,48 +6,24 @@ import { useMe } from '../auth';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
 import { ChipFlow, WordDetail } from '../components/WordDetail';
-import { WordGroups } from '../components/WordGroups';
-import { Avatar, ErrorBox, PageHeader, Segmented, Spinner, useToast } from '../components/ui';
+import { WordGroups, type GroupWord } from '../components/WordGroups';
+import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi, useCountUp } from '../hooks';
-import { formatDay, formatPct, plural, rarityClass, shareText, upper } from '../util';
+import { formatDay, formatPct, plural, shareText, upper } from '../util';
 
-type Sort = 'rare' | 'long';
 /** The tapped word, and which list it was tapped in (its panel opens there). */
 type Picked = { word: string; where: string } | null;
-
-function sortWords(words: WordStat[], sort: Sort): WordStat[] {
-  return [...words].sort((a, b) =>
-    sort === 'rare' ? a.pct - b.pct || b.word.length - a.word.length : b.word.length - a.word.length || a.pct - b.pct,
-  );
-}
 
 /** Players' percentages only mean something once someone besides you has finished the board. */
 function hasStats(data: Results): boolean {
   return data.players - (data.me.finished ? 1 : 0) > 0;
 }
 
-type RowProps = { w: WordStat; selected: boolean; onSelect: () => void; players: number; stats: boolean };
-
-function WordRow({ w, selected, onSelect, players, stats }: RowProps) {
+/** A word for the grouped lists: its percent once others have played, and "Only you!" if nobody else found it. */
+function groupWord(w: WordStat, players: number, stats: boolean): GroupWord {
+  if (!stats) return { word: w.word };
   const onlyYou = w.mine && w.count === 1 && players > 1;
-  if (!stats) {
-    return (
-      <button className={`word-row no-stats ${selected ? 'selected' : ''}`} aria-expanded={selected} onClick={onSelect}>
-        <span className="word-text">{upper(w.word)}</span>
-        <span className="word-pts">+{w.points}</span>
-      </button>
-    );
-  }
-  return (
-    <button className={`word-row ${selected ? 'selected' : ''} ${rarityClass(w.pct)}`} aria-expanded={selected} onClick={onSelect}>
-      <span className="word-text">{upper(w.word)}</span>
-      <span className="word-pts">+{w.points}</span>
-      <span className="word-bar" aria-hidden>
-        <span style={{ width: `${Math.max(2, w.pct)}%` }} />
-      </span>
-      <span className="word-pct">{onlyYou ? 'Only you!' : formatPct(w.pct)}</span>
-    </button>
-  );
+  return { word: w.word, pct: w.pct, note: onlyYou ? 'Only you!' : undefined };
 }
 
 export function DailyResults() {
@@ -61,27 +37,15 @@ export function DailyResults() {
   const pick = (word: string, where: string) =>
     setPicked((p) => (p?.word === word && p.where === where ? null : { word, where }));
   const pickedIn = (where: string) => (picked?.where === where ? picked.word : null);
-  const [sort, setSort] = useState<Sort>('rare');
   const [showMissed, setShowMissed] = useState(false);
   const [openFriend, setOpenFriend] = useState<number | null>(null);
 
   const data = res.data;
   const stats = !!data && hasStats(data);
   const shownScore = useCountUp(0, data?.me.score ?? 0, !!data?.me.finished, 1000);
-  // with no one else to compare against, "rarest" means nothing: longest first, and missed words A-Z
-  const mine = useMemo(
-    () => (data ? sortWords(data.words.filter((w) => w.mine), stats ? sort : 'long') : []),
-    [data, sort, stats],
-  );
-  const missed = useMemo(
-    () =>
-      data
-        ? [...data.words.filter((w) => !w.mine)].sort((a, b) =>
-            stats ? b.pct - a.pct || b.word.length - a.word.length : a.word.localeCompare(b.word),
-          )
-        : [],
-    [data, stats],
-  );
+  // Both lists are grouped by length and sorted the same way by WordGroups.
+  const mine = useMemo(() => (data ? data.words.filter((w) => w.mine) : []), [data]);
+  const missed = useMemo(() => (data ? data.words.filter((w) => !w.mine) : []), [data]);
 
   if (res.error) {
     return (
@@ -211,28 +175,16 @@ export function DailyResults() {
 
       {mine.length > 0 && (
         <section>
-          <div className="section-head">
-            <h3 className="section-title">Your words</h3>
-            {stats && (
-              <Segmented
-                value={sort}
-                onChange={setSort}
-                options={[
-                  { value: 'rare', label: 'Rarest' },
-                  { value: 'long', label: 'Longest' },
-                ]}
-              />
-            )}
-          </div>
-          <div className="word-list">
-            {mine.map((w) => (
-              <Fragment key={w.word}>
-                <WordRow w={w} players={data.players} stats={stats} selected={pickedIn('mine') === w.word} onSelect={() => pick(w.word, 'mine')} />
-                {pickedIn('mine') === w.word && <WordDetail word={w.word} tiles={data.board.tiles} size={data.board.size} />}
-              </Fragment>
-            ))}
-          </div>
-          {stats && <p className="muted small">% = share of players who found that word.</p>}
+          <h3 className="section-title">
+            Your words <span className="muted">({mine.length})</span>
+          </h3>
+          <WordGroups
+            words={mine.map((w) => groupWord(w, data.players, stats))}
+            selected={pickedIn('mine')}
+            onSelect={(w) => pick(w, 'mine')}
+            board={data.board}
+          />
+          {stats && <p className="muted small">Most-found first. % = share of players who found it.</p>}
         </section>
       )}
 
@@ -246,7 +198,7 @@ export function DailyResults() {
         {showMissed && (
           <>
             <WordGroups
-              words={missed.map((w) => (stats ? { word: w.word, pct: w.pct } : { word: w.word }))}
+              words={missed.map((w) => groupWord(w, data.players, stats))}
               selected={pickedIn('missed')}
               onSelect={(w) => pick(w, 'missed')}
               board={data.board}

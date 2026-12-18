@@ -7,11 +7,16 @@ export interface GroupWord {
   word: string;
   /** Percent of players who found it (daily boards only). */
   pct?: number;
+  /** Shown in place of the percent, like "Only you!". */
+  note?: string;
 }
 
+const label = (w: GroupWord) => w.note ?? (w.pct !== undefined ? formatPct(w.pct) : undefined);
+
 /**
- * A long list of words (like the ones you missed), grouped by length with the
- * longest first and laid out in columns so it's easy to scan. Tapping a word opens
+ * A list of words (the ones you found, the ones you missed), grouped by length with the
+ * longest first and laid out in columns so it's easy to scan. Within a length, the
+ * most-found words come first when there are percentages, otherwise A to Z. Tapping a word opens
  * its board and definition right below its row.
  */
 export function WordGroups({
@@ -42,7 +47,8 @@ export function WordGroups({
         const pts = wordScore('x'.repeat(len));
         // Columns just wide enough for this group's longest word (and its %), so nothing gets cut off.
         const longest = Math.max(...items.map((w) => w.word.length));
-        const colWidth = longest * 12 + (hasPct ? 42 : 0) + 14;
+        const longestLabel = Math.max(0, ...items.map((w) => label(w)?.length ?? 0));
+        const colWidth = longest * 12 + (longestLabel ? Math.max(42, longestLabel * 7 + 14) : 0) + 14;
         return (
           <section key={len} className="word-group">
             <h4>
@@ -60,7 +66,7 @@ export function WordGroups({
                     onClick={() => onSelect?.(w.word)}
                   >
                     <span className="wg-text">{upper(w.word)}</span>
-                    {w.pct !== undefined && <small className={rarityClass(w.pct)}>{formatPct(w.pct)}</small>}
+                    {label(w) && <small className={w.pct !== undefined ? rarityClass(w.pct) : ''}>{label(w)}</small>}
                   </button>
                   {/* The grid packs densely, so the rest of this row stays above the panel. */}
                   {board && selected === w.word && (
@@ -68,7 +74,13 @@ export function WordGroups({
                       word={w.word}
                       tiles={board.tiles}
                       size={board.size}
-                      meta={w.pct !== undefined ? `${formatPct(w.pct)} of players found it` : `${pts} ${pts === 1 ? 'pt' : 'pts'}`}
+                      meta={
+                        w.note === 'Only you!'
+                          ? 'Only you found it'
+                          : w.pct !== undefined
+                            ? `${formatPct(w.pct)} of players found it`
+                            : `${pts} ${pts === 1 ? 'pt' : 'pts'}`
+                      }
                     />
                   )}
                 </Fragment>
