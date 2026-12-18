@@ -9886,7 +9886,6 @@ dormant
 dormitories
 dormitory
 dorsal
-dos
 dose
 dosed
 doses

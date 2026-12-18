@@ -14,6 +14,7 @@ import { loadLocalDictionary } from '../game/localDictionary';
 import { useCountUp, useShake } from '../hooks';
 import { formatClock, plural, upper } from '../util';
 import { haptic } from '../haptics';
+import { saveRandomGame } from '../randomHistory';
 
 // Random mode runs entirely on the phone: boards are made and checked locally,
 // so it works offline, needs no account, and costs the server nothing.
@@ -30,7 +31,7 @@ interface LocalStats {
   longest: string | null;
 }
 
-interface Played {
+export interface Played {
   seed: string;
   tiles: string[];
   size: number;
@@ -83,10 +84,21 @@ function makeGame(dict: Dictionary, settings: Settings) {
   return { seed, words: b.words, game };
 }
 
-function Results({ played, onNext, onSettings }: { played: Played; onNext: () => void; onSettings: () => void }) {
+export function Results({
+  played,
+  onNext,
+  onSettings,
+  replay = false,
+}: {
+  played: Played;
+  onNext: () => void;
+  onSettings: () => void;
+  /** Looking back at an old game: no dice to roll, no celebrations. */
+  replay?: boolean;
+}) {
   useEffect(() => {
-    if (played.newBest) haptic('great');
-  }, [played]);
+    if (played.newBest && !replay) haptic('great');
+  }, [played, replay]);
   // The tapped word and the list it was tapped in (its panel opens there). Tap again to close.
   const [picked, setPicked] = useState<{ word: string; where: 'mine' | 'missed' } | null>(null);
   const traced = picked?.word ?? null;
@@ -97,7 +109,7 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
   const mine = [...played.found].sort((a, b) => b.length - a.length || a.localeCompare(b));
   const missed = played.all.filter((w) => !found.has(w));
   const longestPossible = played.all[0];
-  const shownScore = useCountUp(0, played.score, true, 900);
+  const shownScore = useCountUp(replay ? played.score : 0, played.score, !replay, 900);
   const canShake = typeof window !== 'undefined' && 'ontouchstart' in window;
 
   return (
@@ -127,14 +139,16 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
         </div>
       </section>
 
-      <div className="roll-area">
-        <button className="round-token big pulse" onClick={onNext}>
-          <Icon name="dice" size={34} />
-          <span>Next</span>
-        </button>
-        {canShake && <p className="muted small center">Tap, or give your phone a shake</p>}
-      </div>
-      {played.newBest && <Confetti />}
+      {!replay && (
+        <div className="roll-area">
+          <button className="round-token big pulse" onClick={onNext}>
+            <Icon name="dice" size={34} />
+            <span>Next</span>
+          </button>
+          {canShake && <p className="muted small center">Tap, or give your phone a shake</p>}
+        </div>
+      )}
+      {played.newBest && !replay && <Confetti />}
 
       {mine.length > 0 && (
         <section>
@@ -167,9 +181,15 @@ function Results({ played, onNext, onSettings }: { played: Played; onNext: () =>
         )}
       </section>
 
-      <button className="btn ghost wide" onClick={onSettings}>
-        <Icon name="settings" size={18} /> Change board size or timer
-      </button>
+      {replay ? (
+        <button className="btn wide" onClick={onNext}>
+          <Icon name="dice" size={18} /> Play a random board
+        </button>
+      ) : (
+        <button className="btn ghost wide" onClick={onSettings}>
+          <Icon name="settings" size={18} /> Change board size or timer
+        </button>
+      )}
     </div>
   );
 }
@@ -204,7 +224,7 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
       if (!current) return;
       const score = words.reduce((s, w) => s + wordScore(w), 0);
       const prevBest = stats.best[String(current.game.board.size)] ?? 0;
-      setPlayed({
+      const played: Played = {
         newBest: prevBest > 0 && score > prevBest,
         seed: current.seed,
         tiles: current.game.board.tiles,
@@ -213,6 +233,19 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
         found: words,
         score,
         maxScore: maxScoreOf(current.words),
+      };
+      setPlayed(played);
+      // Kept on the phone so it can be looked at again from Settings.
+      saveRandomGame({
+        id: current.seed,
+        at: Date.now(),
+        size: played.size,
+        seconds: current.game.seconds,
+        tiles: played.tiles,
+        all: played.all,
+        found: played.found,
+        score: played.score,
+        maxScore: played.maxScore,
       });
       setStats((s) => {
         const size = String(current.game.board.size);

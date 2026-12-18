@@ -125,7 +125,7 @@ export function Home() {
       </section>
 
       <section className="home-links">
-        <Link to="/history" className="tile-link">
+        <Link to="/me?show=history" className="tile-link">
           <Icon name="history" />
           <span>Past boards</span>
         </Link>

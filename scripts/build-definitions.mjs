@@ -188,7 +188,10 @@ for (const w of words) {
   // An adverb with its own definition ("gladly": with pleasure) doesn't need "from glad".
   const forms = baseForms(w).filter((f) => !(own && f.adverb));
   const form = forms[0];
-  if (own && form) {
+  if (own && own.hand && own.pos !== 'v') {
+    // A hand-written meaning ("his": belonging to him) is the whole story: no "also a form of hi".
+    entries.set(w, [seg(own)]);
+  } else if (own && form) {
     // "felt" is a fabric, but mostly the past of "feel"; "bats" is slang, but mostly more than one bat.
     // Lead with whichever is more common and keep the other as "also".
     want(form);

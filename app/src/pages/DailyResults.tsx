@@ -239,7 +239,7 @@ export function DailyResults() {
         )}
       </section>
 
-      <Link to="/history" className="btn ghost wide">
+      <Link to="/me?show=history" className="btn ghost wide">
         <Icon name="history" size={18} /> Past boards
       </Link>
     </div>

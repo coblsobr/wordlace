@@ -4315,7 +4315,7 @@ beeps	=beep:n
 beer	n:a general name for alcoholic beverages made by fermenting a cereal flavored with hops
 beers	=beer:n
 beery	a:smelling of beer
-bees	=be:v
+bees	n:more than one bee, the insects that make honey
 beeswax	n:a yellow to brown wax secreted by honeybees to build honeycombs
 beet	n:biennial Eurasian plant usually having a swollen edible root
 beetle	n:insect having biting mouthparts and front wings modified|~v:be suspended over or hang over
@@ -17395,7 +17395,7 @@ eluding	=elude:v|n:the act of avoiding capture
 elusive	a:difficult to describe
 elusively	=elusive:a
 elusiveness	n:the quality of being difficult to grasp or pin down
-elves	n:an acronym for emissions of light and very low frequency perturbations due|=elf:n
+elves	n:more than one elf
 emaciate	v:grow weak and thin or waste away physically
 emaciated	a:very thin especially from disease or hunger or cold|=emaciate:v
 emaciation	n:extreme leanness
@@ -25459,7 +25459,7 @@ hirelings	=hireling:n
 hires	=hire:v
 hiring	=hire:v
 hirsute	a:having or covered with hair
-his	=hi:n
+his	pron:belonging to him
 hiss	v:make a sharp hissing sound, as if to show disapproval
 hissed	=hiss:v
 hisses	=hiss:v
@@ -32613,9 +32613,9 @@ mawkish	a:effusively or insincerely emotional
 mawkishly	r:in a mawkish and emotional manner
 mawkishness	n:insincere pathos
 maws	=maw:n
-max	n:street names for gamma hydroxybutyrate|~v:max out: reach a maximum
+max	n:the most possible, as in “to the max”|~v:max out: reach a maximum
 maxed	=max:v
-maxes	=max:n
+maxes	=max:v
 maxi	n:a long skirt ending below the calf
 maxim	n:a saying that is widely accepted on its own merits
 maxima	=maximum:n
@@ -35496,7 +35496,6 @@ nix	n:a quantity of no importance|~v:command against
 nixed	=nix:v
 nixes	=nix:n
 nixing	=nix:v
-no	a:used with either mass nouns or plural count nouns for indicating a complete|~n:a negative
 nob	n:informal term for an upper-class or wealthy person
 nobble	v:disable by drugging
 nobbled	=nobble:v
@@ -35529,7 +35528,7 @@ nods	=nod:v
 nodular	a:relating to or characterized by or having nodules
 nodule	n:a small node
 nodules	=nodule:n
-noes	=no:n
+noes	n:votes against
 noggin	n:informal terms for a human head
 noggins	=noggin:n
 noir	n:a dark, gritty style of crime film or story
@@ -39218,7 +39217,7 @@ pianolas	=pianola:n
 pianos	=piano:n
 piazza	n:a public square with room for pedestrians
 piazzas	=piazza:n
-pic	n:a form of entertainment that enacts a story by sound
+pic	n:a picture or photo
 picante	a:spicy
 picaresque	a:involving clever rogues or adventurers especially as in a type of fiction
 picayune	a:small and of little importance
@@ -39577,7 +39576,7 @@ pivotal	a:being of crucial importance
 pivoted	=pivot:v
 pivoting	=pivot:v
 pivots	=pivot:v
-pix	n:any receptacle in which wafers for the Eucharist are kept
+pix	n:pictures or photos
 pixel	n:the smallest discrete component of an image or picture on a CRT screen
 pixels	=pixel:n
 pixie	n:fairies that are somewhat mischievous
@@ -47432,7 +47431,7 @@ seaworthiness	n:fitness to traverse the seas
 seaworthy	a:fit for a sea voyage
 sebaceous	a:containing an unusual amount of grease or oil
 sebum	n:the oily secretion of the sebaceous glands
-sec	a:moderately dry|~n:1/60 of a minute
+sec	n:a second, or a very short time
 secateurs	n:small pruning shears with a spring that holds the handles open
 secede	v:withdraw from an organization or communion
 seceded	=secede:v
@@ -58452,7 +58451,7 @@ varnished	a:having a coating of stain or varnish|=varnish:v
 varnishes	=varnish:n
 varnishing	=varnish:v
 varsities	=varsity:n
-varsity	n:a British abbreviation of “university”
+varsity	n:a school's or college's main sports team
 vary	v:become different in some particular way, without permanently losing one's
 varying	=vary:v|a:marked by diversity or difference
 vascular	a:of or relating to or having vessels that conduct and circulate fluids

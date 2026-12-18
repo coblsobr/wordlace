@@ -10,6 +10,7 @@
 // server/data/definitions.txt: a word nobody can look up isn't one players will know.
 // To add a word WordNet doesn't define, give it a hand-written definition in
 // server/data/definitions-extra.txt, run `npm run defs -- <WordNet folder>`, then `npm run dict`.
+// Words that have a definition but are too obscure or odd to count go in server/data/obscure.txt.
 import fs from 'node:fs';
 import path from 'node:path';
 import { candidateWords, dataDir, mod, readList } from './word-sources.mjs';
@@ -18,12 +19,25 @@ import { candidateWords, dataDir, mod, readList } from './word-sources.mjs';
 const COMMON_LEVEL = 35;
 
 const extra = readList(path.join(dataDir, 'extra-words.txt'));
-const defined = new Set(
-  fs.readFileSync(path.join(dataDir, 'definitions.txt'), 'utf8').split('\n').map((l) => l.slice(0, l.indexOf('\t'))),
+// Each word's definition: its first segment, "pos:gloss" or "=base:pos" (a form of base).
+const definition = new Map(
+  fs.readFileSync(path.join(dataDir, 'definitions.txt'), 'utf8').split('\n').filter(Boolean)
+    .map((l) => [l.slice(0, l.indexOf('\t')), l.slice(l.indexOf('\t') + 1).split('|')[0]]),
 );
+// Real words that shouldn't count anyway (server/data/obscure.txt), every form of them,
+// and anything whose meaning is a sol-fa note or the name of a letter ("lah", "eff").
+const obscure = new Set(readList(path.join(dataDir, 'obscure.txt')));
+const ODD_MEANING = /solmization|the name of the letter/i;
+function leftOut(w, depth = 0) {
+  if (obscure.has(w)) return true;
+  const d = definition.get(w) ?? '';
+  if (d.startsWith('=') && depth < 3) return leftOut(d.slice(1, d.indexOf(':')), depth + 1);
+  return ODD_MEANING.test(d);
+}
 const candidates = candidateWords();
-const all = new Set(candidates.filter((w) => defined.has(w)));
-const undefinedWords = candidates.filter((w) => !defined.has(w));
+const all = new Set(candidates.filter((w) => definition.has(w) && !leftOut(w)));
+const undefinedWords = candidates.filter((w) => !definition.has(w));
+const obscureWords = candidates.filter((w) => definition.has(w) && leftOut(w));
 
 // Everyday words, for board quality.
 const common = new Set();
@@ -38,7 +52,7 @@ for (const level of [10, 20, 35, 40, 50, 55, 60, 70].filter((l) => l <= COMMON_L
 const sorted = (s) => [...s].sort();
 fs.writeFileSync(path.join(dataDir, 'words.txt'), sorted(all).join('\n') + '\n');
 fs.writeFileSync(path.join(dataDir, 'common.txt'), sorted(common).join('\n') + '\n');
-console.log(`words.txt: ${all.size} words (${undefinedWords.length} left out for having no definition), common.txt: ${common.size} words`);
+console.log(`words.txt: ${all.size} words (${undefinedWords.length} left out for having no definition, ${obscureWords.length} as too obscure), common.txt: ${common.size} words`);
 
 // Usernames get the same profanity and slur lists (whole entries, spaces dropped, so
 // "blow job" also catches "blowjob"), minus the harmless words in extra-words.txt

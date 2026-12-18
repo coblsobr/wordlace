@@ -396,3 +396,14 @@ wiseguy	n:someone who makes clever, cheeky remarks
 wryness	n:dry, mocking humor
 yellowy	a:somewhat yellow
 zine	n:a small, homemade magazine
+
+# Common words WordNet gives the wrong main meaning
+his	pron:belonging to him
+bees	n:more than one bee, the insects that make honey
+max	n:the most possible, as in “to the max”
+pix	n:pictures or photos
+pic	n:a picture or photo
+noes	n:votes against
+sec	n:a second, or a very short time
+elves	n:more than one elf
+varsity	n:a school's or college's main sports team

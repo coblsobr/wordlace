@@ -7,10 +7,10 @@ import { DailyResults } from './pages/DailyResults';
 import { Friends } from './pages/Friends';
 import { GroupDetailPage } from './pages/GroupDetail';
 import { Groups } from './pages/Groups';
-import { History } from './pages/History';
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { Profile } from './pages/Profile';
+import { RandomGamePage } from './pages/RandomGame';
 import { RandomMode } from './pages/RandomMode';
 import { RoundPlay } from './pages/RoundPlay';
 import { RoundRevealPage } from './pages/RoundReveal';
@@ -73,7 +73,8 @@ function Shell() {
           <Route path="/" element={<Home />} />
           <Route path="/play/daily/:day" element={<DailyPlay />} />
           <Route path="/results/:day" element={<DailyResults />} />
-          <Route path="/history" element={<History />} />
+          <Route path="/history" element={<Navigate to="/me?show=history" replace />} />
+          <Route path="/random/game/:id" element={<RandomGamePage />} />
           <Route path="/friends" element={<Friends />} />
           <Route path="/groups" element={<Groups />} />
           <Route path="/groups/:id" element={<GroupDetailPage />} />
