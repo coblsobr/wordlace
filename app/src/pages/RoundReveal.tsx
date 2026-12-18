@@ -7,6 +7,7 @@ import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
 import { ChipFlow, WordDetail } from '../components/WordDetail';
 import { Avatar, Confetti, ErrorBox, PageHeader, Spinner } from '../components/ui';
+import { useBadgeCheck } from '../badges';
 import { useApi, useCountUp } from '../hooks';
 import { plural, upper } from '../util';
 import { haptic } from '../haptics';
@@ -113,6 +114,13 @@ export function RoundRevealPage() {
     if (plan?.frames[idx]?.t === 'cross') haptic('cross');
   }, [plan, idx]);
 
+  // Once the standings are in, announce any badge this round earned (a first win, say).
+  const checkBadges = useBadgeCheck();
+  const standingsIn = plan?.frames[idx]?.t === 'totals';
+  useEffect(() => {
+    if (standingsIn) checkBadges(900);
+  }, [standingsIn, checkBadges]);
+
   if (res.error) return <><PageHeader title="Round" back="/groups" /><ErrorBox message={res.error} onRetry={res.reload} /></>;
   if (!data) return <Spinner />;
 
@@ -210,7 +218,7 @@ export function RoundRevealPage() {
                 <Icon name="trophy" size={30} />
               </span>
               <div>
-                <strong>{iWon ? 'You win the match!' : `${winner.user.username} wins the match!`}</strong>
+                <strong>{iWon ? 'You win the game!' : `${winner.user.username} wins the game!`}</strong>
                 <div className="muted small">First to {data.match.targetScore}</div>
               </div>
             </div>

@@ -91,6 +91,19 @@ export interface HistoryDay {
   players: number;
 }
 
+export interface Badge {
+  id: string;
+  name: string;
+  /** How to earn it. */
+  description: string;
+  /** A few characters shown on the medal, like "25%" or "7". */
+  mark: string;
+  /** When it was earned (ms), or null while it's still locked. */
+  earnedAt: number | null;
+  /** For counted badges (streaks, wins): how far along you are. */
+  progress?: { have: number; need: number };
+}
+
 export interface Stats {
   games: number;
   totalScore: number;

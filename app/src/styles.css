@@ -1353,27 +1353,6 @@ section {
   filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.35));
 }
 
-.streak {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  --c: 6px;
-  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
-  background: var(--mustard);
-  color: var(--ink);
-  font-family: var(--display);
-  font-variation-settings: var(--display-feel);
-  font-weight: 800;
-  font-size: 1.1rem;
-  padding: 4px 12px 6px;
-  border-radius: 0;
-  box-shadow: inset 0 -3px 0 var(--mustard-dark);
-}
-
-.streak .icon {
-  color: var(--red);
-}
-
 /* the daily board is the big card on the table, with a coloured header band */
 .daily-card {
   position: relative;
@@ -2366,6 +2345,153 @@ section {
   text-align: center;
 }
 
+/* ------------------------------------------------------------------ badges */
+
+.medal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 8px;
+}
+
+.medal-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+
+/* a gold coin once earned; an empty dashed ring until then */
+.medal {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+  font-family: var(--display);
+  font-variation-settings: var(--display-feel);
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+  color: #5a3a08;
+  background: radial-gradient(circle at 35% 30%, #fff1bc, var(--gold) 55%, #a8770f);
+  box-shadow: inset 0 0 0 3px rgba(255, 248, 220, 0.45), 0 2px 0 #8a6110, 0 4px 6px rgba(0, 0, 0, 0.25);
+}
+
+.medal.locked {
+  color: var(--ink-2);
+  background: rgba(120, 88, 48, 0.1);
+  border: 2px dashed rgba(120, 88, 48, 0.4);
+  box-shadow: none;
+}
+
+.medal-name {
+  font-family: var(--ui);
+  font-weight: 700;
+  font-size: 0.84rem;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.medal-desc {
+  font-family: var(--ui);
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+
+.medal-item.locked .medal-name {
+  color: var(--ink-2);
+}
+
+.medal-progress {
+  width: 64%;
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: rgba(120, 88, 48, 0.18);
+  overflow: hidden;
+}
+
+.medal-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink-2);
+}
+
+.medal-new {
+  position: absolute;
+  top: -6px;
+  left: calc(50% + 14px);
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--ui);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* a badge you just earned, on the results page */
+.new-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.new-badge {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.new-badge .medal {
+  margin-bottom: 0;
+  animation: medal-in 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.new-badge-kicker {
+  font-family: var(--ui);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.new-badge-name {
+  font-family: var(--display);
+  font-variation-settings: var(--display-feel);
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.new-badge-desc {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.new-badge-more {
+  font-family: var(--ui);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  padding-left: 68px;
+}
+
+@keyframes medal-in {
+  0% { transform: scale(0.3) rotate(-30deg); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
 .flame {
   color: var(--red);
 }
@@ -2711,19 +2837,6 @@ section {
   100% { translate: 0 0; scale: 1; opacity: 1; }
 }
 
-/* Little bits of life. */
-.streak .icon {
-  animation: flicker 1.8s ease-in-out infinite;
-  transform-origin: 50% 90%;
-}
-
-@keyframes flicker {
-  0%, 100% { transform: scale(1) rotate(0); }
-  25% { transform: scale(1.12, 0.94) rotate(-4deg); }
-  50% { transform: scale(0.95, 1.08) rotate(3deg); }
-  75% { transform: scale(1.06, 0.97) rotate(-2deg); }
-}
-
 .logo {
   animation: wobble 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) 0.2s both;
 }
@@ -2927,15 +3040,6 @@ section {
   transform: rotate(10deg) translateY(2px);
 }
 
-/* your own token, top right of Today */
-.me-token {
-  border-radius: 50%;
-  line-height: 0;
-}
-
-.me-token .avatar {
-  box-shadow: 0 0 0 3px rgba(247, 236, 214, 0.85), 0 2px 0 3px rgba(0, 0, 0, 0.2), 0 6px 12px rgba(0, 0, 0, 0.35);
-}
 
 /* ------------------------------------------------ daily card, new layout */
 

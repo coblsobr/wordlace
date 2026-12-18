@@ -4,6 +4,7 @@ import { localDay } from '../../../shared/game';
 import { del, get, post } from '../api';
 import { Icon } from '../components/icons';
 import { Avatar, Empty, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
+import { useBadgeCheck } from '../badges';
 import { useApi } from '../hooks';
 
 /** A player's #tag (their id): names can repeat, tags can't. */
@@ -18,6 +19,7 @@ export function Friends() {
   const [suggest, setSuggest] = useState<UserSummary[]>([]);
   const [hint, setHint] = useState('');
   const [busy, setBusy] = useState(false);
+  const checkBadges = useBadgeCheck();
 
   useEffect(() => {
     setHint('');
@@ -57,6 +59,7 @@ export function Friends() {
       );
       const name = r.user.username;
       toast(r.status === 'accepted' ? `You and ${name} are now friends` : `Request sent to ${name}`);
+      if (r.status === 'accepted') checkBadges();
       setQuery('');
       setSuggest([]);
     });
@@ -139,7 +142,7 @@ export function Friends() {
                 <span className="grow row-title">
                   {u.username} <Tag id={u.id} />
                 </span>
-                <button className="btn small" disabled={busy} onClick={() => act(() => post(`/friends/${u.id}/accept`), `Added ${u.username}`)}>
+                <button className="btn small" disabled={busy} onClick={() => act(() => post(`/friends/${u.id}/accept`), `Added ${u.username}`).then(() => checkBadges())}>
                   Accept
                 </button>
                 <button className="icon-btn" aria-label="Decline" disabled={busy} onClick={() => act(() => del(`/friends/${u.id}`))}>
@@ -156,7 +159,7 @@ export function Friends() {
           <h3 className="section-title">Your friends</h3>
           {data.friends.length === 0 ? (
             <Empty icon="friends" title="No friends yet">
-              Add friends by username to compare daily scores and start group matches.
+              Add friends by username to compare daily scores and start private matches.
             </Empty>
           ) : (
             <div className="list">

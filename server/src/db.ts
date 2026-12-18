@@ -123,6 +123,14 @@ CREATE TABLE IF NOT EXISTS rounds (
 CREATE INDEX IF NOT EXISTS rounds_match ON rounds(match_id, number);
 CREATE INDEX IF NOT EXISTS rounds_open ON rounds(status, deadline_at);
 
+-- Badges a player has earned; once earned, a badge is never taken away.
+CREATE TABLE IF NOT EXISTS user_badges (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  badge TEXT NOT NULL,
+  earned_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, badge)
+);
+
 CREATE TABLE IF NOT EXISTS round_plays (
   round_id INTEGER NOT NULL REFERENCES rounds(id) ON DELETE CASCADE,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -65,7 +65,7 @@ export function Login() {
         <button type="button" className={online ? 'btn ghost wide' : 'btn big'} onClick={() => nav('/random')}>
           <Icon name="dice" size={20} /> Play random boards
         </button>
-        <p className="muted small center">{online ? 'Works offline, no username needed' : 'Daily boards, friends and groups are coming soon.'}</p>
+        <p className="muted small center">{online ? 'Works offline, no username needed' : 'Daily boards, friends and private matches are coming soon.'}</p>
       </div>
       <Credits />
     </div>

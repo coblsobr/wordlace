@@ -1,8 +1,9 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import type { Stats } from '../../../shared/api';
+import type { Badge, Stats } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
 import { useAuth, useMe } from '../auth';
+import { BadgeGrid, markSeen } from '../badges';
 import { Credits } from '../components/Credits';
 import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
@@ -17,6 +18,12 @@ export function Profile() {
   const { rename } = useAuth();
   const toast = useToast();
   const stats = useApi<Stats>(`/me/stats?day=${localDay()}`);
+  const badges = useApi<{ badges: Badge[] }>('/me/badges');
+  // Badges you haven't seen yet get a "New" tag this once.
+  const [freshBadges, setFreshBadges] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (badges.data) setFreshBadges(markSeen(badges.data.badges));
+  }, [badges.data]);
   const [open, setOpen] = useState<'name' | 'theme' | null>(null);
   const [theme, setTheme] = useState(currentTheme);
   const pickTheme = (id: string) => {
@@ -95,6 +102,8 @@ export function Profile() {
               <span>Match wins</span>
             </div>
           </div>
+
+          {badges.data && <BadgeGrid badges={badges.data.badges} fresh={freshBadges} />}
 
           {s.games > 0 && (
             <section className="card">

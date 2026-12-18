@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router';
-import type { DailyStatus, GroupSummary, Leaderboard, Stats } from '../../../shared/api';
+import type { DailyStatus, GroupSummary, Leaderboard } from '../../../shared/api';
 import { DAILY_SECONDS, localDay } from '../../../shared/game';
 import { useMe } from '../auth';
 import { Icon, Logo } from '../components/icons';
@@ -14,7 +14,6 @@ export function Home() {
   const status = useApi<DailyStatus>(`/daily/${today}`, 60_000);
   const groups = useApi<{ groups: GroupSummary[] }>('/groups', 45_000);
   const board = useApi<Leaderboard>(`/leaderboard?scope=friends&period=today&day=${today}`, 60_000);
-  const stats = useApi<Stats>(`/me/stats?day=${today}`);
   const now = useNow(30_000);
   const nav = useNavigate();
 
@@ -28,14 +27,8 @@ export function Home() {
           <span className="muted">Game night, {me.username}</span>
           <strong>Wordhoard</strong>
         </div>
-        {!!stats.data?.currentStreak && (
-          <Link to="/me" className="streak" title="Daily streak">
-            <Icon name="flame" size={18} />
-            {stats.data.currentStreak}
-          </Link>
-        )}
-        <Link to="/me" className="me-token" aria-label="Your profile and settings">
-          <Avatar user={me} size={42} />
+        <Link to="/me" className="icon-btn settings-btn" aria-label="Profile and settings">
+          <Icon name="settings" size={22} />
         </Link>
       </header>
 

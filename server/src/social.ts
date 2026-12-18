@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import type {
-  FriendsList, HistoryDay, Leaderboard, LeaderboardPeriod, LeaderboardRow, LeaderboardScope, Stats, UserSummary,
+  Badge, FriendsList, HistoryDay, Leaderboard, LeaderboardPeriod, LeaderboardRow, LeaderboardScope, Stats, UserSummary,
 } from '../../shared/api.ts';
 import { addDays, dayNumber, EPOCH_DAY, isDayString } from '../../shared/game.ts';
 import { cached, type Ctx, currentUser, friendIds, toUser, usersById } from './context.ts';
+import { badgesFor } from './badges.ts';
 import { utcDay } from './daily.ts';
 import { badRequest, conflict, intParam, json, notFound, strField } from './http.ts';
 
@@ -257,6 +258,8 @@ export function statsRoutes(ctx: Ctx): Router {
       groupWins,
     };
   }));
+
+  r.get('/badges', json((req): { badges: Badge[] } => ({ badges: badgesFor(ctx, currentUser(req).id) })));
 
   r.get('/history', json((req) => {
     const me = currentUser(req);

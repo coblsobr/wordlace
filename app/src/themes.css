@@ -183,7 +183,7 @@
 }
 
 /* buttons (the original's die-cut corners are its own) */
-[data-flat] :is(.btn, .timer-pick, .segmented button, .chip, .streak, .badge, .new-best, .tabbar a .icon) {
+[data-flat] :is(.btn, .timer-pick, .segmented button, .chip, .badge, .new-best, .tabbar a .icon) {
   clip-path: none;
 }
 
@@ -362,7 +362,6 @@
   border-radius: var(--chip-radius);
 }
 
-[data-flat] .streak,
 [data-flat] .new-best,
 [data-flat] .winner-banner {
   background: var(--hl-bg);
@@ -370,13 +369,11 @@
   box-shadow: none;
 }
 
-[data-flat] .streak { border-radius: var(--chip-radius); }
 [data-flat] .new-best { border-radius: var(--chip-radius); }
 [data-flat] .winner-banner { border-radius: var(--box-radius); }
 [data-flat] .winner-banner .muted { color: inherit; opacity: 0.8; }
 [data-flat] .winner-banner .trophy { filter: none; color: inherit; }
 
-[data-flat] .streak .icon,
 [data-flat] .tile-link .icon,
 [data-flat] .flame {
   color: var(--accent);
@@ -521,6 +518,30 @@
   font-variation-settings: normal;
 }
 
+/* badges: the theme's highlight colour once earned, an empty dashed ring until then */
+[data-flat] .medal {
+  font-family: var(--tile-font);
+  font-weight: var(--tile-weight, var(--display-weight));
+  font-variation-settings: normal;
+  font-size: 0.95rem;
+  color: var(--hl-fg);
+  background: var(--hl-bg);
+  box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--hl-bg);
+}
+
+[data-flat] .medal.locked {
+  color: var(--ink-2);
+  background: var(--surface-2);
+  border: 2px dashed var(--rule);
+  box-shadow: none;
+}
+
+[data-flat] .medal-progress { background: var(--surface-2); }
+[data-flat] .medal-new,
+[data-flat] .new-badge-kicker { background: none; color: var(--accent); }
+[data-flat] .medal-new { background: var(--accent); color: var(--accent-fg, var(--surface-solid)); }
+[data-flat] .new-badge-name { font-family: var(--display); font-variation-settings: normal; }
+
 [data-flat] .word-group h4 {
   font-family: var(--ui);
   font-variation-settings: normal;
@@ -595,8 +616,6 @@
   color: var(--ink);
 }
 
-[data-flat] .me-token { border-radius: var(--avatar-radius); }
-[data-flat] .me-token .avatar { box-shadow: 0 0 0 2px var(--felt), 0 0 0 4px var(--fg-2); }
 
 /* ================================================================= Arcade */
 /* A night at the arcade: CRT black, neon pink and cyan, pixel lettering. */
@@ -963,7 +982,6 @@
 
 [data-theme='groovy'] .daily-card-top { margin-bottom: 8px; }
 [data-theme='groovy'] .tile-link .icon,
-[data-theme='groovy'] .streak .icon { color: #b8481b; }
 
 /* ================================================================== Diner */
 /* A 50s diner: cherry-red vinyl with white piping, mint walls, chrome trim, a checkerboard floor. */
@@ -1093,7 +1111,6 @@
 
 [data-theme='diner'] .daily-card-top .tag { font-family: var(--display); font-size: 1.15rem; }
 [data-theme='diner'] .round-token { font-size: 1.2rem; }
-[data-theme='diner'] .streak { font-family: var(--btn-font); letter-spacing: 0.06em; }
 
 /* =============================================================== Retro PC */
 /* A 90s desktop: teal wallpaper, grey bevelled windows with blue title bars,

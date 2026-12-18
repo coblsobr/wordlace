@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import type { DailyResults as Results, FriendScore, WordStat } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
 import { useMe } from '../auth';
+import { NewBadges } from '../badges';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
 import { ChipFlow, WordDetail } from '../components/WordDetail';
@@ -125,6 +126,8 @@ export function DailyResults() {
           )}
         </div>
       </section>
+
+      {data.me.finished && <NewBadges />}
 
       {data.friends.length > 0 && (
         <section>

@@ -100,7 +100,7 @@ function getGroupFor(ctx: Ctx, groupId: number, userId: number): GroupRow {
     `SELECT g.* FROM game_groups g JOIN group_members m ON m.group_id = g.id WHERE g.id = ? AND m.user_id = ?`,
     groupId, userId,
   );
-  if (!g) throw notFound('Group not found');
+  if (!g) throw notFound('Private match not found');
   return g;
 }
 
@@ -470,9 +470,9 @@ export function groupRoutes(ctx: Ctx): Router {
     const me = currentUser(req);
     const code = strField(req.body, 'code').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const g = ctx.db.one<GroupRow>('SELECT * FROM game_groups WHERE invite_code = ?', code);
-    if (!g) throw notFound('No group with that code');
+    if (!g) throw notFound('No private match with that code');
     if (ctx.db.one('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?', g.id, me.id)) return { id: g.id };
-    if (memberIds(ctx, g.id).length >= MAX_GROUP_MEMBERS) throw conflict(`That group is full (max ${MAX_GROUP_MEMBERS})`);
+    if (memberIds(ctx, g.id).length >= MAX_GROUP_MEMBERS) throw conflict(`That private match is full (max ${MAX_GROUP_MEMBERS} players)`);
     ctx.db.run('INSERT INTO group_members (group_id, user_id, joined_at) VALUES (?, ?, ?)', g.id, me.id, ctx.now());
     return { id: g.id };
   }));
@@ -487,7 +487,7 @@ export function groupRoutes(ctx: Ctx): Router {
   r.patch('/:id', json((req) => {
     const me = currentUser(req);
     const g = getGroupFor(ctx, intParam(req, 'id'), me.id);
-    if (g.owner_id !== me.id) throw forbidden('Only the group owner can change settings');
+    if (g.owner_id !== me.id) throw forbidden('Only the host can change settings');
     const body = req.body ?? {};
     const name = body.name !== undefined ? strField(body, 'name', { min: 1, max: 40 }) : g.name;
     const s = readSettings(body, groupSettings(g));
@@ -505,7 +505,7 @@ export function groupRoutes(ctx: Ctx): Router {
     if (!Number.isInteger(userId)) throw badRequest('Bad userId');
     if (!areFriends(ctx.db, me.id, userId)) throw forbidden('You can only add your friends');
     if (ctx.db.one('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?', g.id, userId)) return groupDetail(ctx, g, me.id);
-    if (memberIds(ctx, g.id).length >= MAX_GROUP_MEMBERS) throw conflict(`Groups can have up to ${MAX_GROUP_MEMBERS} players`);
+    if (memberIds(ctx, g.id).length >= MAX_GROUP_MEMBERS) throw conflict(`Private matches can have up to ${MAX_GROUP_MEMBERS} players`);
     ctx.db.run('INSERT INTO group_members (group_id, user_id, joined_at) VALUES (?, ?, ?)', g.id, userId, ctx.now());
     return groupDetail(ctx, g, me.id);
   }));
@@ -514,7 +514,7 @@ export function groupRoutes(ctx: Ctx): Router {
     const me = currentUser(req);
     const g = getGroupFor(ctx, intParam(req, 'id'), me.id);
     const target = intParam(req, 'userId');
-    if (target !== me.id && g.owner_id !== me.id) throw forbidden('Only the group owner can remove players');
+    if (target !== me.id && g.owner_id !== me.id) throw forbidden('Only the host can remove players');
     removeMember(ctx, g, target);
     return { ok: true };
   }));
@@ -523,9 +523,9 @@ export function groupRoutes(ctx: Ctx): Router {
     const me = currentUser(req);
     const g = getGroupFor(ctx, intParam(req, 'id'), me.id);
     const ids = memberIds(ctx, g.id);
-    if (ids.length < 2) throw conflict('You need at least 2 players to start a match');
+    if (ids.length < 2) throw conflict('You need at least 2 players to start a game');
     ctx.db.tx(() => {
-      if (activeMatch(ctx, g.id)) throw conflict('A match is already going');
+      if (activeMatch(ctx, g.id)) throw conflict('A game is already going');
       const now = ctx.now();
       const matchId = ctx.db.run(
         `INSERT INTO matches (group_id, status, target_score, board_size, round_seconds, created_at) VALUES (?, 'active', ?, ?, ?, ?)`,
@@ -540,9 +540,9 @@ export function groupRoutes(ctx: Ctx): Router {
   r.post('/:id/matches/end', json((req) => {
     const me = currentUser(req);
     const g = getGroupFor(ctx, intParam(req, 'id'), me.id);
-    if (g.owner_id !== me.id) throw forbidden('Only the group owner can end a match');
+    if (g.owner_id !== me.id) throw forbidden('Only the host can end a game');
     const match = activeMatch(ctx, g.id);
-    if (!match) throw conflict('No match is going');
+    if (!match) throw conflict('No game is going');
     ctx.db.run(`UPDATE matches SET status = 'abandoned', finished_at = ? WHERE id = ?`, ctx.now(), match.id);
     return groupDetail(ctx, g, me.id);
   }));
@@ -556,7 +556,7 @@ export function roundRoutes(ctx: Ctx): Router {
   r.post('/:id/start', json((req): PlaySession => {
     const me = currentUser(req);
     const { round, match, player } = roundForPlayer(ctx, intParam(req, 'id'), me.id);
-    if (!player?.active) throw forbidden("You're not playing in this match");
+    if (!player?.active) throw forbidden("You're not playing in this game");
     let play = getPlay(ctx, round.id, me.id);
     if (!play) {
       if (round.status !== 'open' || match.status !== 'active') throw conflict('This round is over');

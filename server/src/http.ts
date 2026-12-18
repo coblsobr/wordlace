@@ -44,19 +44,19 @@ export function wordsField(body: unknown): string[] {
   return v.filter((w): w is string => typeof w === 'string').map((w) => w.toLowerCase().replace(/[^a-z]/g, ''));
 }
 
-/** Simple fixed-window rate limiter keyed by IP. */
-export function rateLimit(max: number, windowMs: number): RequestHandler {
+/** Simple fixed-window rate limiter keyed by IP. `now` is the server's clock (tests move it). */
+export function rateLimit(max: number, windowMs: number, now: () => number = Date.now): RequestHandler {
   const hits = new Map<string, { n: number; reset: number }>();
   return (req, _res, next) => {
     const key = req.ip ?? 'unknown';
-    const now = Date.now();
+    const t = now();
     let h = hits.get(key);
-    if (!h || h.reset < now) {
-      h = { n: 0, reset: now + windowMs };
+    if (!h || h.reset < t) {
+      h = { n: 0, reset: t + windowMs };
       hits.set(key, h);
     }
     if (++h.n > max) return next(new HttpError(429, 'Too many attempts. Try again in a few minutes.'));
-    if (hits.size > 10000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
+    if (hits.size > 10000) for (const [k, v] of hits) if (v.reset < t) hits.delete(k);
     next();
   };
 }

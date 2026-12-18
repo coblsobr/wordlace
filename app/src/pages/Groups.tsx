@@ -5,15 +5,16 @@ import { GROUP_SECONDS, GROUP_TARGETS, MAX_GROUP_MEMBERS } from '../../../shared
 import { post } from '../api';
 import { Icon } from '../components/icons';
 import { AvatarStack, Empty, ErrorBox, PageHeader, Segmented, Spinner, useToast } from '../components/ui';
+import { useBadgeCheck } from '../badges';
 import { useApi } from '../hooks';
 import { formatClock, plural } from '../util';
 
 export function groupStatusText(g: GroupSummary): string {
   const m = g.match;
-  if (!m) return plural(g.members.length, 'player') + ' · no match yet';
+  if (!m) return plural(g.members.length, 'player') + ' · no game yet';
   if (m.status !== 'active') {
     if (m.myState === 'reveal') return 'Final results are in!';
-    return m.leader ? `${m.leader.user.username} won the last match` : 'Match ended';
+    return m.leader ? `${m.leader.user.username} won the last game` : 'Game ended';
   }
   switch (m.myState) {
     case 'reveal':
@@ -72,6 +73,7 @@ export function Groups() {
   const [settings, setSettings] = useState<GroupSettings>({ targetScore: 50, boardSize: 4, roundSeconds: 180 });
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const checkBadges = useBadgeCheck();
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
@@ -79,6 +81,7 @@ export function Groups() {
     try {
       const g = await post<GroupDetail>('/groups', { name: name.trim(), ...settings });
       nav(`/groups/${g.id}`);
+      checkBadges(600);
     } catch (err) {
       toast((err as Error).message);
     } finally {
@@ -102,7 +105,7 @@ export function Groups() {
   return (
     <div>
       <PageHeader
-        title="Groups"
+        title="Private matches"
         right={
           !creating && (
             <button className="btn small" onClick={() => setCreating(true)}>
@@ -114,7 +117,7 @@ export function Groups() {
 
       {creating && (
         <form className="card" onSubmit={create}>
-          <h2 className="card-title">New group</h2>
+          <h2 className="card-title">New private match</h2>
           <label className="field">
             <span>Name</span>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Family Word Night" maxLength={40} required autoFocus />
@@ -128,7 +131,7 @@ export function Groups() {
               Cancel
             </button>
             <button className="btn" disabled={busy || !name.trim()}>
-              Create group
+              Create
             </button>
           </div>
         </form>
@@ -137,8 +140,8 @@ export function Groups() {
       {res.error && <ErrorBox message={res.error} onRetry={res.reload} />}
       {!res.data && !res.error && <Spinner />}
       {res.data && res.data.groups.length === 0 && !creating && (
-        <Empty icon="dice" title="No groups yet">
-          Make a group for up to {MAX_GROUP_MEMBERS} friends. Each round, everyone plays the same board. Shared words get crossed off and only your unique finds score.
+        <Empty icon="dice" title="No private matches yet">
+          Start a private match with up to {MAX_GROUP_MEMBERS} friends. Each round, everyone plays the same board. Shared words get crossed off and only your unique finds score.
         </Empty>
       )}
       {res.data && res.data.groups.length > 0 && (

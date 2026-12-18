@@ -18,7 +18,7 @@ import { RoundRevealPage } from './pages/RoundReveal';
 
 const TABS = [
   { to: '/', icon: 'today', label: 'Today', end: true },
-  { to: '/groups', icon: 'groups', label: 'Groups' },
+  { to: '/groups', icon: 'groups', label: 'Matches' },
   { to: '/random', icon: 'dice', label: 'Play', center: true },
   { to: '/leaderboard', icon: 'trophy', label: 'Ranks' },
   { to: '/friends', icon: 'friends', label: 'Friends' },

@@ -62,7 +62,7 @@ export function requireUser(): RequestHandler {
 
 export function authRoutes(ctx: Ctx): Router {
   const r = Router();
-  const limiter = rateLimit(30, 10 * 60_000);
+  const limiter = rateLimit(30, 10 * 60_000, ctx.now);
 
   r.post('/register', limiter, json((req): AuthResponse => {
     const username = validateUsername(strField(req.body, 'username'));

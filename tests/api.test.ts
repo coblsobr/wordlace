@@ -8,7 +8,7 @@ import { Db } from '../server/src/db.ts';
 import { loadDictionary } from '../server/src/dictionary.ts';
 import { isOffensiveName } from '../server/src/names.ts';
 import type {
-  AuthResponse, MeResponse, DailyResults, DailyStatus, FriendsList, GroupDetail, GroupSummary, Leaderboard, PlaySession, RoundReveal, Stats,
+  AuthResponse, Badge, MeResponse, DailyResults, DailyStatus, FriendsList, GroupDetail, GroupSummary, Leaderboard, PlaySession, RoundReveal, Stats,
 } from '../shared/api.ts';
 import { findPath, hashWord, wordScore } from '../shared/game.ts';
 
@@ -393,4 +393,59 @@ test('groups hold at most 8 players and ties keep the match going', async () => 
   d = await ok<GroupDetail>(p.token, 'GET', `/groups/${tg.id}`);
   assert.equal(d.match?.status, 'active', 'a tie at the top plays another round');
   assert.equal(d.match?.current?.number, 2);
+});
+
+test('badges: earned from saved games, kept once earned', async () => {
+  type B = { badges: Badge[] };
+  const get = async (token: string) => new Map((await ok<B>(token, 'GET', '/me/badges')).badges.map((b) => [b.id, b]));
+  clock += 11 * 60_000; // past the sign-up limit the earlier tests used up
+  const a = await signup('badge_a');
+  const b = await signup('badge_b');
+
+  let mine = await get(a.token);
+  assert.equal(mine.size, 14);
+  assert.ok([...mine.values()].every((x) => x.earnedAt === null), 'a new player has none yet');
+  assert.deepEqual(mine.get('week')!.progress, { have: 0, need: 7 });
+
+  // Play today's board, finding about a third of its words (and one word b won't find).
+  const day = new Date(clock).toISOString().slice(0, 10);
+  const s = await ok<PlaySession>(a.token, 'POST', `/daily/${day}/start`);
+  const all = dict.solve(s.board.tiles, 4);
+  const found = all.slice(0, Math.ceil(all.length / 3));
+  await ok(a.token, 'POST', `/daily/${day}/finish`, { words: found });
+  await ok(b.token, 'POST', `/daily/${day}/start`);
+  await ok(b.token, 'POST', `/daily/${day}/finish`, { words: [] });
+
+  mine = await get(a.token);
+  assert.ok(mine.get('first-board')!.earnedAt, 'first board');
+  assert.ok(mine.get('quarter')!.earnedAt, 'a third of the words is more than a quarter');
+  assert.equal(mine.get('half')!.earnedAt, null, 'but not half');
+  assert.equal(!!mine.get('long')!.earnedAt, found.some((w) => w.length >= 7));
+  assert.equal(mine.get('regular')!.progress?.have, 1);
+  assert.equal(mine.get('friend')!.earnedAt, null);
+
+  // A friend, a private match and a win.
+  await ok(a.token, 'POST', '/friends/request', { userId: b.user.id });
+  await ok(b.token, 'POST', `/friends/${a.user.id}/accept`);
+  const g = await ok<GroupDetail>(a.token, 'POST', '/groups', { name: 'Badge test', targetScore: 25 });
+  mine = await get(a.token);
+  assert.ok(mine.get('friend')!.earnedAt && mine.get('host')!.earnedAt);
+  assert.equal(mine.get('first-win')!.earnedAt, null);
+  await ok(a.token, 'POST', `/groups/${g.id}/members`, { userId: b.user.id });
+  const d = await ok<GroupDetail>(a.token, 'POST', `/groups/${g.id}/matches`);
+  const rid = d.match!.current!.id;
+  const rs = await ok<PlaySession>(a.token, 'POST', `/rounds/${rid}/start`);
+  await ok(a.token, 'POST', `/rounds/${rid}/finish`, { words: dict.solve(rs.board.tiles, 4) });
+  await ok(b.token, 'POST', `/rounds/${rid}/start`);
+  await ok(b.token, 'POST', `/rounds/${rid}/finish`, { words: [] });
+  mine = await get(a.token);
+  assert.ok(mine.get('first-win')!.earnedAt, 'won the game');
+  assert.ok(mine.get('half')!.earnedAt && mine.get('threes')!.earnedAt, 'every word on the round board');
+  assert.deepEqual(mine.get('champion')!.progress, { have: 1, need: 5 });
+  assert.equal((await get(b.token)).get('first-win')!.earnedAt, null);
+
+  // Badges stay earned even if what earned them goes away.
+  const earnedAt = mine.get('friend')!.earnedAt;
+  await ok(a.token, 'DELETE', `/friends/${b.user.id}`);
+  assert.equal((await get(a.token)).get('friend')!.earnedAt, earnedAt);
 });

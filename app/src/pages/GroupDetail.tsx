@@ -43,7 +43,7 @@ function MatchPanel({ group, match, onChanged }: { group: GroupDetail; match: Ma
     <section className="card match-card">
       <div className="match-head">
         <div>
-          <div className="tag">{match.status === 'active' ? `Round ${match.current?.number ?? match.rounds.length}` : match.status === 'finished' ? 'Match over' : 'Match ended'}</div>
+          <div className="tag">{match.status === 'active' ? `Round ${match.current?.number ?? match.rounds.length}` : match.status === 'finished' ? 'Game over' : 'Game ended'}</div>
           <div className="muted small">
             First to {target} · {match.settings.boardSize}×{match.settings.boardSize} · {formatClock(match.settings.roundSeconds * 1000)}
           </div>
@@ -107,13 +107,13 @@ function MatchPanel({ group, match, onChanged }: { group: GroupDetail; match: Ma
               <span className="spinner small" /> Waiting for {waitingNames.join(', ')}
             </div>
           )}
-          {match.current.myState === 'spectating' && <div className="waiting-note">You joined mid-match. You'll be in the next one!</div>}
+          {match.current.myState === 'spectating' && <div className="waiting-note">You joined mid-game. You'll be in the next one!</div>}
         </>
       )}
 
       {match.status !== 'active' && !match.unseenRoundId && (
         <button className="btn big" onClick={newMatch} disabled={group.members.length < 2}>
-          Start a new match
+          Start a new game
         </button>
       )}
 
@@ -145,12 +145,12 @@ function MatchPanel({ group, match, onChanged }: { group: GroupDetail; match: Ma
         <button
           className="link-btn danger"
           onClick={async () => {
-            if (!confirm('End this match now? Nobody will win it.')) return;
+            if (!confirm('End this game now? Nobody will win it.')) return;
             await post(`/groups/${group.id}/matches/end`).catch((e) => toast(e.message));
             onChanged();
           }}
         >
-          End match
+          End game
         </button>
       )}
     </section>
@@ -181,7 +181,7 @@ export function GroupDetailPage() {
     if (search.get('reveal') && unseen) nav(`/round/${unseen}`, { replace: true });
   }, [search, unseen, nav]);
 
-  if (res.error) return <><PageHeader title="Group" back="/groups" /><ErrorBox message={res.error} onRetry={res.reload} /></>;
+  if (res.error) return <><PageHeader title="Private match" back="/groups" /><ErrorBox message={res.error} onRetry={res.reload} /></>;
   if (!g) return <Spinner />;
 
   const isOwner = g.ownerId === me.id;
@@ -200,7 +200,7 @@ export function GroupDetailPage() {
   };
 
   const invite = async () => {
-    const r = await shareText(`Join my Wordhoard group "${g.name}"! Open the app, go to Groups and enter code ${g.inviteCode}`);
+    const r = await shareText(`Join my Wordhoard private match "${g.name}"! Open the app, go to Matches and enter code ${g.inviteCode}`);
     if (r === 'copied') toast('Invite copied');
   };
 
@@ -216,7 +216,7 @@ export function GroupDetailPage() {
           isOwner && (
             <button
               className="icon-btn"
-              aria-label="Group settings"
+              aria-label="Match settings"
               onClick={() => {
                 setDraft({ name: g.name, ...g.settings });
                 setEditing(true);
@@ -233,10 +233,10 @@ export function GroupDetailPage() {
           className="card"
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => patch(`/groups/${g.id}`, draft), 'Saved. Applies to the next match.').then(() => setEditing(false));
+            run(() => patch(`/groups/${g.id}`, draft), 'Saved. Applies to the next game.').then(() => setEditing(false));
           }}
         >
-          <h2 className="card-title">Group settings</h2>
+          <h2 className="card-title">Match settings</h2>
           <label className="field">
             <span>Name</span>
             <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={40} required />
@@ -261,7 +261,7 @@ export function GroupDetailPage() {
             Everyone plays each round whenever they like (within 24h). Words two or more of you found are crossed off.
           </p>
           <button className="btn big" disabled={g.members.length < 2} onClick={() => run(() => post(`/groups/${g.id}/matches`))}>
-            Start the match
+            Start the game
           </button>
           {g.members.length < 2 && <p className="muted small center">Invite at least one more player first.</p>}
         </section>
@@ -300,7 +300,7 @@ export function GroupDetailPage() {
               <div className="grow">
                 <div className="row-title">
                   {m.id === me.id ? 'You' : m.username}
-                  {m.id === g.ownerId && <span className="badge tiny">owner</span>}
+                  {m.id === g.ownerId && <span className="badge tiny">host</span>}
                 </div>
                 <div className="row-sub">
                   {m.wins ? (
@@ -316,7 +316,7 @@ export function GroupDetailPage() {
                 <button
                   className="icon-btn subtle"
                   aria-label={`Remove ${m.username}`}
-                  onClick={() => confirm(`Remove ${m.username} from the group?`) && run(() => del(`/groups/${g.id}/members/${m.id}`))}
+                  onClick={() => confirm(`Remove ${m.username} from this match?`) && run(() => del(`/groups/${g.id}/members/${m.id}`))}
                 >
                   <Icon name="close" size={16} />
                 </button>
@@ -331,14 +331,14 @@ export function GroupDetailPage() {
             <div className="code">{g.inviteCode}</div>
           </div>
           <button className="btn small ghost" onClick={invite} disabled={full}>
-            <Icon name="share" size={16} /> {full ? 'Group full' : 'Share'}
+            <Icon name="share" size={16} /> {full ? 'Full' : 'Share'}
           </button>
         </div>
       </section>
 
       {g.pastMatches.length > 0 && (
         <section>
-          <h3 className="section-title">Past matches</h3>
+          <h3 className="section-title">Past games</h3>
           <div className="list">
             {g.pastMatches.map((m) => (
               <div key={m.id} className="list-row">
@@ -359,7 +359,7 @@ export function GroupDetailPage() {
         className="link-btn danger center-block"
         onClick={() => confirm(`Leave ${g.name}?`) && run(() => del(`/groups/${g.id}/members/${me.id}`)).then(() => nav('/groups'))}
       >
-        Leave group
+        Leave this match
       </button>
     </div>
   );
