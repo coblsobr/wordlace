@@ -12,27 +12,28 @@ export interface ThemeInfo {
   font: string;
 }
 
+// Lightest page first, darkest last (measured from each theme's rendered background).
 export const THEMES: ThemeInfo[] = [
-  { id: 'tabletop', name: 'Original', note: 'Felt table and wooden tiles', bg: '#1d4943', fg: '#f7ecd6', accent: '#d8452a', font: "'Fraunces Variable', serif" },
   { id: 'groovy', name: 'Groovy', note: '70s game show', bg: '#f4e4c1', fg: '#4a2c17', accent: '#d9622b', font: "'Shrikhand', serif" },
-  { id: 'arcade', name: 'Arcade', note: 'Neon and pixels', bg: '#0c0a1d', fg: '#ff4fb8', accent: '#3ef0f0', font: "'Silkscreen', monospace" },
+  { id: 'airmail', name: 'Airmail', note: 'Letters and postage stamps', bg: '#f1e8d3', fg: '#1d3f7a', accent: '#c8102e', font: "'Special Elite', monospace" },
+  { id: 'manuscript', name: 'Manuscript', note: 'Illuminated pages', bg: '#f3e9d2', fg: '#8e1b1b', accent: '#1f3b7a', font: "'UnifrakturMaguntia', serif" },
+  { id: 'comic', name: 'Comic Book', note: 'POW! Halftones and ink', bg: '#ffd92e', fg: '#111111', accent: '#e8222b', font: "'Bangers', sans-serif" },
   { id: 'diner', name: 'Diner', note: '50s cherry and chrome', bg: '#a9dfcf', fg: '#a50d26', accent: '#f4c430', font: "'Lobster', cursive" },
+  { id: 'pocket', name: 'Pocket', note: '1989 handheld LCD', bg: '#9bbc0f', fg: '#0f380f', accent: '#9c1f55', font: "'Press Start 2P', monospace" },
+  { id: 'scrapbook', name: 'Scrapbook', note: 'Tape, polaroids and cutouts', bg: '#c9a27a', fg: '#2d211a', accent: '#ef6f6c', font: "'Permanent Marker', cursive" },
   { id: 'retropc', name: 'Retro PC', note: '90s desktop', bg: '#008080', fg: '#ffffff', accent: '#c0c0c0', font: "'Pixelify Sans Variable', sans-serif" },
   { id: 'western', name: 'Wild West', note: 'Sundown on the frontier', bg: '#9c3b3a', fg: '#ffd77a', accent: '#1f9e8f', font: "'Rye', serif" },
-  { id: 'synthwave', name: 'Synthwave', note: '80s neon sunset', bg: '#1b0b33', fg: '#ff6ec7', accent: '#ffd23f', font: "'Audiowide', sans-serif" },
-  { id: 'comic', name: 'Comic Book', note: 'POW! Halftones and ink', bg: '#ffd92e', fg: '#111111', accent: '#e8222b', font: "'Bangers', sans-serif" },
-  { id: 'pocket', name: 'Pocket', note: '1989 handheld LCD', bg: '#9bbc0f', fg: '#0f380f', accent: '#9c1f55', font: "'Press Start 2P', monospace" },
-  { id: 'terminal', name: 'Terminal', note: 'Green-screen computer', bg: '#030a04', fg: '#3dff7a', accent: '#ffb000', font: "'VT323', monospace" },
   { id: 'circus', name: 'Big Top', note: 'Circus tent and marquee', bg: '#8f1520', fg: '#ffd166', accent: '#1f5aa6', font: "'Sancreek', serif" },
-  { id: 'deco', name: 'Deco', note: '1920s black and gold', bg: '#0c0c0e', fg: '#e2c15a', accent: '#1f7a5c', font: "'Limelight', serif" },
-  { id: 'silent', name: 'Silent Film', note: 'Black-and-white picture show', bg: '#141414', fg: '#f6f4ee', accent: '#c9a46a', font: "'Playfair Display Variable', serif" },
-  { id: 'manuscript', name: 'Manuscript', note: 'Illuminated pages', bg: '#f3e9d2', fg: '#8e1b1b', accent: '#1f3b7a', font: "'UnifrakturMaguntia', serif" },
-  { id: 'steampunk', name: 'Steampunk', note: 'Brass, gears and leather', bg: '#241811', fg: '#e3b65f', accent: '#d9824a', font: "'Cinzel Variable', serif" },
-  { id: 'scrapbook', name: 'Scrapbook', note: 'Tape, polaroids and cutouts', bg: '#c9a27a', fg: '#2d211a', accent: '#ef6f6c', font: "'Permanent Marker', cursive" },
-  { id: 'haunted', name: 'Haunted', note: 'Midnight creature feature', bg: '#160b1f', fg: '#9be564', accent: '#f2711c', font: "'Creepster', fantasy" },
-  { id: 'tiki', name: 'Tiki', note: 'Bamboo and hibiscus', bg: '#0e3b36', fg: '#f4b41a', accent: '#e8456b', font: "'Kavoon', serif" },
-  { id: 'airmail', name: 'Airmail', note: 'Letters and postage stamps', bg: '#f1e8d3', fg: '#1d3f7a', accent: '#c8102e', font: "'Special Elite', monospace" },
+  { id: 'tabletop', name: 'Original', note: 'Felt table and wooden tiles', bg: '#1d4943', fg: '#f7ecd6', accent: '#d8452a', font: "'Fraunces Variable', serif" },
   { id: 'chalk', name: 'Chalkboard', note: 'Chalk on a slate', bg: '#24342d', fg: '#f1efe6', accent: '#f3d36b', font: "'Cabin Sketch', cursive" },
+  { id: 'tiki', name: 'Tiki', note: 'Bamboo and hibiscus', bg: '#0e3b36', fg: '#f4b41a', accent: '#e8456b', font: "'Kavoon', serif" },
+  { id: 'steampunk', name: 'Steampunk', note: 'Brass, gears and leather', bg: '#241811', fg: '#e3b65f', accent: '#d9824a', font: "'Cinzel Variable', serif" },
+  { id: 'haunted', name: 'Haunted', note: 'Midnight creature feature', bg: '#160b1f', fg: '#9be564', accent: '#f2711c', font: "'Creepster', fantasy" },
+  { id: 'synthwave', name: 'Synthwave', note: '80s neon sunset', bg: '#1b0b33', fg: '#ff6ec7', accent: '#ffd23f', font: "'Audiowide', sans-serif" },
+  { id: 'silent', name: 'Silent Film', note: 'Black-and-white picture show', bg: '#141414', fg: '#f6f4ee', accent: '#c9a46a', font: "'Playfair Display Variable', serif" },
+  { id: 'deco', name: 'Deco', note: '1920s black and gold', bg: '#0c0c0e', fg: '#e2c15a', accent: '#1f7a5c', font: "'Limelight', serif" },
+  { id: 'arcade', name: 'Arcade', note: 'Neon and pixels', bg: '#0c0a1d', fg: '#ff4fb8', accent: '#3ef0f0', font: "'Silkscreen', monospace" },
+  { id: 'terminal', name: 'Terminal', note: 'Green-screen computer', bg: '#030a04', fg: '#3dff7a', accent: '#ffb000', font: "'VT323', monospace" },
 ];
 
 /** index.html's first script repeats this default and the list of ids, to apply the theme before anything is drawn. */

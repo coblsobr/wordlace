@@ -1,13 +1,23 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { THEMES } from '../theme';
 
 /**
  * The theme chooser: a panel pinned to the bottom of the screen. Its size and layout
  * never depend on the theme, so a choice you tap stays exactly where it is while the
- * page above it restyles.
+ * page above it restyles. Themes are listed lightest to darkest, so the panel opens
+ * scrolled to the one you're using (only when it opens, never while you tap).
  */
 export function ThemeSheet({ current, onPick, onClose }: { current: string; onPick: (id: string) => void; onClose: () => void }) {
+  const list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = list.current;
+    const on = box?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!box || !on) return;
+    const top = on.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    box.scrollTop = Math.max(0, top - (box.clientHeight - on.offsetHeight) / 2);
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -22,7 +32,7 @@ export function ThemeSheet({ current, onPick, onClose }: { current: string; onPi
           Done
         </button>
       </div>
-      <div className="theme-picker" role="radiogroup" aria-label="Theme">
+      <div className="theme-picker" role="radiogroup" aria-label="Theme" ref={list}>
         {THEMES.map((t) => (
           <button
             key={t.id}
