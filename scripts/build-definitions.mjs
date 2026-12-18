@@ -1,5 +1,5 @@
-// Builds server/data/definitions.txt: a short definition for every word in the
-// game's word list, from Open English WordNet (CC BY 4.0, based on Princeton WordNet).
+// Builds server/data/definitions.txt: a short definition for every candidate word
+// (scripts/word-sources.mjs), from Open English WordNet (CC BY 4.0, based on Princeton WordNet).
 //
 //   node scripts/build-definitions.mjs <folder with Open English WordNet in WNDB format>
 //
@@ -14,6 +14,7 @@
 // server/data/definitions-extra.txt holds hand-written definitions (see below).
 import fs from 'node:fs';
 import path from 'node:path';
+import { candidateWords } from './word-sources.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const src = process.argv[2];
@@ -23,7 +24,8 @@ if (!src || !fs.existsSync(path.join(src, 'index.sense'))) {
 }
 const lines = (file) => fs.readFileSync(path.join(src, file), 'utf8').split('\n').filter((l) => l && !l.startsWith('  '));
 const dataFile = (name) => path.join(root, 'server', 'data', name);
-const words = fs.readFileSync(dataFile('words.txt'), 'utf8').split('\n').filter(Boolean);
+// Every candidate word gets a try; build-dictionary.mjs then keeps only those that got a definition.
+const words = candidateWords();
 const wordSet = new Set(words);
 
 // ---- synsets: the words in each one (with their original capitals) and its gloss
@@ -165,7 +167,9 @@ function baseForms(word) {
     const b = word.slice(0, -suffix.length) + repl;
     if (best(b, 'a')) out.push({ base: b, pos: 'a', irregular: false, adverb: true });
   }
-  out.sort((x, y) => y.irregular - x.irregular || best(y.base, y.pos).score - best(x.base, x.pos).score);
+  // A hand-written word ranks last here, so "states" stays a form of state, not of stat.
+  const freq = (f) => (best(f.base, f.pos).hand ? -1 : best(f.base, f.pos).score);
+  out.sort((x, y) => y.irregular - x.irregular || freq(y) - freq(x));
   return out;
 }
 
@@ -223,4 +227,5 @@ const out = [...entries].sort(([a], [b]) => (a < b ? -1 : 1)).map(([w, segs]) =>
 fs.writeFileSync(dataFile('definitions.txt'), out.join('\n') + '\n');
 const missing = words.filter((w) => !entries.has(w));
 fs.writeFileSync(path.join(process.env.TMPDIR ?? '/tmp', 'definitions-missing.txt'), missing.join('\n') + '\n');
-console.log(`server/data/definitions.txt: ${entries.size} entries (${handWritten} hand-written); ${missing.length} of ${words.length} words have none`);
+console.log(`server/data/definitions.txt: ${entries.size} entries (${handWritten} hand-written); ${missing.length} of ${words.length} candidate words have none`);
+console.log('Now run `npm run dict`: words without a definition are left out of the game.');

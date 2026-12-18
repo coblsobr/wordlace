@@ -5000,7 +5000,6 @@ chariot
 chariots
 charisma
 charismatic
-charismatics
 charitable
 charitably
 charities
@@ -6768,7 +6767,6 @@ contextual
 contiguous
 continent
 continental
-continentals
 continents
 contingencies
 contingency
@@ -9103,7 +9101,6 @@ diploma
 diplomacy
 diplomas
 diplomat
-diplomata
 diplomatic
 diplomatically
 diplomats
@@ -11410,7 +11407,6 @@ evaluating
 evaluation
 evaluations
 evangelical
-evangelicals
 evangelism
 evangelist
 evangelistic
@@ -14282,8 +14278,6 @@ goatee
 goatees
 goats
 gob
-gobbed
-gobbing
 gobble
 gobbled
 gobbles
@@ -16301,7 +16295,6 @@ ilk
 ill
 illegal
 illegally
-illegals
 illegible
 illegibly
 illegitimate
@@ -22396,7 +22389,6 @@ orators
 oratory
 orbit
 orbital
-orbitals
 orbited
 orbiting
 orbits
@@ -24052,9 +24044,7 @@ pigs
 pigtail
 pigtails
 pike
-piked
 pikes
-piking
 pile
 piled
 piles
@@ -25606,7 +25596,6 @@ psych
 psyche
 psyched
 psychedelic
-psychedelics
 psyches
 psychiatric
 psychiatrist
@@ -31968,7 +31957,6 @@ strongly
 strove
 struck
 structural
-structuralist
 structure
 structured
 structures
@@ -35599,7 +35587,6 @@ verandas
 verb
 verbal
 verbally
-verbals
 verbatim
 verbiage
 verbose

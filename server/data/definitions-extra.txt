@@ -217,3 +217,182 @@ woollies	n:woolly clothes
 bonk	v:hit, especially on the head
 eff	n:the name of the letter F
 stank	v:gave off a bad smell
+
+# Everyday words WordNet is missing. Without a definition a word is left out of the
+# game, so these keep words players know (feta, inbox, selfie) in.
+admin	n:the work of running an office or a system
+ageist	a:treating people unfairly because of their age
+airbag	n:a bag in a car that fills with air in a crash to protect the people inside
+airbase	n:a base for military aircraft
+airshow	n:a show where planes put on flying displays
+airtime	n:time given to something on radio or television
+amidst	prep:in the middle of
+amongst	prep:surrounded by, or in the company of
+anytime	r:at any time
+app	n:a program for a phone or computer
+babysat	v:looked after children while their parents were out
+backlit	a:lit from behind
+bailout	n:money given to rescue a failing business
+barcode	n:a pattern of stripes on a product that a scanner can read
+barista	n:someone who makes and serves coffee
+basmati	n:a long-grain rice with a delicate scent
+beatbox	n:drum sounds made with the mouth
+biofuel	n:fuel made from plants or other living things
+biogas	n:gas made from rotting plant or animal waste, used as fuel
+biopic	n:a film about a real person's life
+bluesy	a:sounding like blues music
+boombox	n:a big portable radio and music player
+breathy	a:with a lot of breath you can hear
+burnout	n:exhaustion from working too hard for too long
+byline	n:the line naming the writer of a newspaper or magazine article
+cabbie	n:a taxi driver
+calzone	n:a pizza folded over with the filling inside
+carb	n:a carbohydrate, as in bread or pasta
+cardio	n:exercise that gets your heart pumping, like running
+carpool	n:an arrangement where people share car rides, often to work
++carpool	v:to share car rides with others
+celeb	n:a celebrity, a famous person
+chakra	n:in yoga, one of the centers of energy in the body
+chemo	n:chemotherapy, drug treatment for cancer
+clicker	n:a device you click, such as a TV remote
+comedic	a:of or relating to comedy
+conman	n:a man who tricks people out of their money
+cooktop	n:the flat top of a stove where you cook
+copter	n:a helicopter
+cornrow	n:a braid of hair lying flat along the scalp
+costar	n:an actor who shares the leading roles with another
+coulis	n:a thin sauce of pureed fruit or vegetables
+crewcut	n:a very short haircut
+curated	a:chosen and arranged by an expert
+cutie	n:a sweet or attractive person
+deejay	n:a disc jockey, who plays recorded music
+dotcom	n:a company that does its business on the internet
+dreidel	n:a spinning top used in a Hanukkah game
+druid	n:a priest of the ancient Celtic religion
+duopoly	n:a market controlled by two companies
+earbud	n:a small headphone that fits in the ear
+endnote	n:a note at the end of a book or chapter
+exec	n:an executive, a senior manager
+eyewear	n:glasses, sunglasses and goggles
+fajita	n:a Mexican dish of grilled strips of meat wrapped in a tortilla
+fanzine	n:a magazine made by fans for other fans
+feta	n:a white, crumbly Greek cheese
+filmic	a:of or like films
+flirty	a:playfully showing romantic interest
+forkful	n:as much as a fork will hold
+geeky	a:very keen on technical or niche interests
+giggly	a:giggling a lot
+glitzy	a:showy and glamorous
+goodie	n:something nice, especially a treat
+goth	n:a fan of gloomy rock music, black clothes and dark makeup
+gratin	n:a dish topped with browned cheese or breadcrumbs
+gumball	n:a small, round ball of chewing gum with a hard coating
+gunship	n:a heavily armed helicopter or aircraft
+halfwit	n:a foolish person
+hardhat	n:a hard helmet worn to protect the head on building sites
+hayride	n:a ride for fun in a wagon full of hay
+helipad	n:a place where helicopters take off and land
+hoedown	n:a lively party with folk dancing
+hoodie	n:a sweatshirt with a hood
+hotfix	n:a quick fix for a software problem
+hotkey	n:a key or keys that do something quickly on a computer
+hyper	a:very excited and full of energy
+improv	n:comedy or theater made up on the spot
+inbox	n:where new emails and messages arrive
+inseam	n:the seam along the inside of a trouser leg
+jetlag	n:tiredness after flying across time zones
+kabuki	n:a traditional Japanese theater with song and dance
+kanji	n:the Chinese characters used in written Japanese
+keyring	n:a ring for keeping keys together
+klutzy	a:clumsy
+knowhow	n:practical knowledge and skill
+korma	n:a mild, creamy Indian curry
+layaway	n:buying something by paying for it in parts while the shop keeps it
+legroom	n:space for your legs when sitting
+legwork	n:the practical, tiring work needed to get something done
+login	n:the details you use to sign in to a website or app
+mashup	n:a mix of two or more different things, like songs
+menfolk	n:the men of a family or community
+midsize	a:of medium size
+midtown	n:the part of a city between downtown and uptown
+mister	n:a title for a man, written Mr.
+mockup	n:a model or rough version showing how something will look
+mudroom	n:a room by a house's entrance for muddy boots and coats
+mullah	n:a Muslim teacher of religious law
+nerdy	a:very keen on technical or bookish interests
+nodal	a:of or at a node
+noir	n:a dark, gritty style of crime film or story
+nuanced	a:showing subtle differences
+offline	a:not connected to the internet
+onboard	a:carried on or built into a vehicle or device
+outbox	n:where messages waiting to be sent are kept
+panini	n:a toasted Italian sandwich
+payout	n:a sum of money paid out to someone
+pharaoh	n:a king of ancient Egypt
+pianola	n:a piano that plays by itself
+picante	a:spicy
+plugin	n:an add-on that gives a program extra features
+pointy	a:having a sharp point
+pregame	a:happening before a game
+prenup	n:an agreement made before a marriage about money and property
+preppy	a:neat and classic in style, like students at a private school
+prequel	n:a story set before the events of an earlier one
+psalter	n:a book of psalms
+punchy	a:short, lively and to the point
+putdown	n:a remark meant to make someone feel foolish
+quinoa	n:a small, grain-like seed cooked like rice
+rehab	n:treatment to help someone recover from an illness, injury or addiction
+remix	n:a new version of a song made by changing the original recording
++remix	v:to make a new version of a recording
+ribcage	n:the frame of curved bones around the chest
+ripoff	n:something that costs far more than it is worth, or a cheap copy
+roadie	n:someone who sets up equipment for a band on tour
+rollout	n:the launch of a new product or service
+satay	n:grilled meat on skewers with a peanut sauce
+selfie	n:a photo you take of yourself
+sendoff	n:a farewell celebration
+showbiz	n:show business, the entertainment industry
+showoff	n:someone who tries hard to impress others
+slinky	a:smooth and graceful, or fitting closely to the body
+sludgy	a:thick, wet and muddy
+smashup	n:a violent crash
+spinoff	n:something new made from something else, like a TV show from a film
+squirmy	a:wriggling, or feeling awkward
+standup	n:comedy performed by one person telling jokes to an audience
+stat	n:a statistic, a number about something
+stepdad	n:a stepfather
+stepmom	n:a stepmother
+strappy	a:having straps, like strappy sandals
+subpar	a:below the usual standard
+subplot	n:a less important story running alongside the main one
+subtext	n:a meaning that is hinted at rather than said
+subzero	a:below zero degrees
+sundeck	n:an upper deck or terrace for sitting in the sun
+synth	n:a synthesizer, an electronic keyboard instrument
+tagline	n:a short, catchy phrase used in advertising
+thyself	pron:an old word for yourself
+tikka	n:pieces of meat or vegetables marinated in spices and grilled
+tilapia	n:a freshwater fish often eaten as food
+timeout	n:a short break, especially in a game
+tingly	a:having a slight prickling feeling
+toasty	a:comfortably warm
+toolbar	n:a row of buttons on a computer screen
+tooltip	n:a little box of text that appears when you point at something on screen
+turbo	n:a turbocharger, which gives an engine more power
+twitchy	a:nervous and jumpy
+uneaten	a:not eaten
+unrated	a:not given a rating
+upswing	n:an increase or improvement
+vocab	n:vocabulary, the words someone knows
+warmup	n:gentle exercise or practice before something harder
+webcast	n:a broadcast over the internet
+webinar	n:a seminar or talk held online
+weblog	n:a blog, a website of regular posts
+wetsuit	n:a close-fitting rubber suit worn for swimming or surfing
+wheelie	n:a trick where you ride on the back wheel only
+whither	r:an old word for “to where”
+wiki	n:a website that its readers can edit
+wiseguy	n:someone who makes clever, cheeky remarks
+wryness	n:dry, mocking humor
+yellowy	a:somewhat yellow
+zine	n:a small, homemade magazine

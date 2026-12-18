@@ -46,8 +46,9 @@ export function friendRoutes(ctx: Ctx): Router {
     };
   }));
 
-  // Send { userId } (from search results), or { username } as "name" or "name#tag".
-  // Names aren't unique, so a bare name only works when one player has it.
+  // Send { userId } (from search results), or { username } as "name" or "name#tag" (names ignore case).
+  // Names aren't unique, so a bare name only works when one player has it; the app shows
+  // everyone with that name to pick from instead of sending a bare name.
   r.post('/request', json((req) => {
     const me = currentUser(req);
     type Row = { id: number; username: string; color: string };
@@ -120,10 +121,13 @@ export function userRoutes(ctx: Ctx): Router {
       return { users: row && nameOk ? [toUser(row)] : [] };
     }
     if (q.length < 2) return { users: [] };
-    const like = q.replace(/[%_\\]/g, (c) => '\\' + c) + '%';
+    // Everyone with it in their name (names ignore case): exact matches first, then names
+    // that start with it, then the rest.
+    const esc = q.replace(/[%_\\]/g, (c) => '\\' + c);
     const rows = ctx.db.all<{ id: number; username: string; color: string }>(
-      `SELECT id, username, color FROM users WHERE username LIKE ? ESCAPE '\\' AND id != ? ORDER BY length(username), username, id LIMIT 20`,
-      like, me.id,
+      `SELECT id, username, color FROM users WHERE username LIKE ? ESCAPE '\\' AND id != ?
+       ORDER BY username = ? DESC, username LIKE ? ESCAPE '\\' DESC, length(username), username, id LIMIT 30`,
+      `%${esc}%`, me.id, q, `${esc}%`,
     );
     return { users: rows.map(toUser) };
   }));

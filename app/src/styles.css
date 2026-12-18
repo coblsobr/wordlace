@@ -1808,6 +1808,10 @@ section {
   border-bottom: none;
 }
 
+.suggest-hint {
+  margin: 10px 0 8px;
+}
+
 /* ------------------------------------------------------------------ groups */
 
 .group-cards {

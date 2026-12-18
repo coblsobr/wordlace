@@ -94,6 +94,14 @@ test('names can repeat, so friends are added by #tag', async () => {
   const tagged = await ok<{ users: { id: number }[] }>(me.token, 'GET', `/users/search?q=Twin%23${t2.user.id}`);
   assert.deepEqual(tagged.users.map((u) => u.id), [t2.user.id]);
   assert.deepEqual((await ok<{ users: { id: number }[] }>(me.token, 'GET', `/users/search?q=%23${t1.user.id}`)).users.map((u) => u.id), [t1.user.id]);
+  // Without a tag, search lists everyone with that name, exact matches first, then names that
+  // start with it, then names that contain it.
+  const t3 = await signup('Twinkle');
+  const t4 = await signup('big_twin');
+  const all = await ok<{ users: { id: number }[] }>(me.token, 'GET', '/users/search?q=TWIN');
+  assert.deepEqual(all.users.map((u) => u.id).slice(0, 2).sort(), [t1.user.id, t2.user.id].sort(), 'exact names first');
+  assert.deepEqual(all.users.map((u) => u.id).slice(2), [t3.user.id, t4.user.id]);
+  assert.deepEqual((await ok<{ users: { id: number }[] }>(me.token, 'GET', '/users/search?q=winkl')).users.map((u) => u.id), [t3.user.id]);
 
   // A bare name that several players share is ambiguous.
   const r = await call(me.token, 'POST', '/friends/request', { username: 'Twin' });

@@ -16,9 +16,11 @@ export function Friends() {
   const toast = useToast();
   const [query, setQuery] = useState('');
   const [suggest, setSuggest] = useState<UserSummary[]>([]);
+  const [hint, setHint] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    setHint('');
     const q = query.trim();
     if (q.length < 2) {
       setSuggest([]);
@@ -59,9 +61,30 @@ export function Friends() {
       setSuggest([]);
     });
 
-  const submit = (e: FormEvent) => {
+  // "name#tag" goes straight to that player. A bare name goes straight there only when one
+  // player has it; otherwise everyone it could be is listed with their tags to pick from.
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (query.trim()) add(query.trim());
+    const raw = query.trim();
+    if (!raw) return;
+    if (/#\d+$/.test(raw)) return add(raw);
+    let users: UserSummary[];
+    try {
+      users = (await get<{ users: UserSummary[] }>(`/users/search?q=${encodeURIComponent(raw)}`)).users;
+    } catch (err) {
+      toast((err as Error).message);
+      return;
+    }
+    const exact = users.filter((u) => u.username.toLowerCase() === raw.toLowerCase());
+    if (exact.length === 1) return add(exact[0]);
+    setSuggest(users);
+    setHint(
+      exact.length > 1
+        ? `${exact.length} players are called ${exact[0].username}. Tap the one you mean.`
+        : users.length
+          ? `No one is called exactly "${raw}". Is it one of these?`
+          : `No players found called "${raw}".`,
+    );
   };
 
   const data = res.data;
@@ -87,6 +110,7 @@ export function Friends() {
             </button>
           </div>
         </label>
+        {hint && <p className="muted small suggest-hint">{hint}</p>}
         {suggest.length > 0 && (
           <div className="suggest">
             {suggest.map((u) => (
