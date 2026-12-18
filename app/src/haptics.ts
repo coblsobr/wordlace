@@ -1,5 +1,5 @@
 // Little buzzes while you play, kept very light. On by default; switched off on
-// the Me page. The Android app plays short, soft pulses through a tiny built-in
+// the Settings page. The Android app plays short, soft pulses through a tiny built-in
 // plugin (android/.../BuzzPlugin.java) so the strength can be turned right down;
 // browsers that can vibrate get short pulses, and the rest get nothing.
 import { Capacitor, registerPlugin } from '@capacitor/core';

@@ -1,6 +1,6 @@
 # Wordhoard
 
-A daily word-grid game for Android (and any browser), with friends, leaderboards, private matches and endless random boards.
+A daily word-grid game for Android (and any browser), with friends, private matches and endless random boards.
 
 ![Wordhoard screens](docs/screenshots.png)
 
@@ -8,9 +8,10 @@ A daily word-grid game for Android (and any browser), with friends, leaderboards
 
 - **Daily board.** Everyone gets the same 4×4 letter grid each day and has 3 minutes to find words by dragging across touching letters (diagonals count, each tile once per word). One try per day.
 - **Word stats.** After playing, every word on the board shows the percent of players who found it ("only 12% of players found QUOTA"), so you can see how rare your finds were. You also see the words you missed and your friends' word lists. Tap any word to open it right there: where it is on the board and a short definition.
-- **Badges.** 14 badges on the Me page (the cog at the top of Today): finish your first board, find a quarter or half of a board's words, find every 3-letter word, find a 7+ letter word, find a word nobody else did, score 50+, 7- and 30-day streaks, 25 boards, your first friend, hosting a private match, your first win and 5 wins. They're worked out on the server from saved games (random boards don't count) and kept once earned; a new one is announced on the results page.
+- **Badges.** 13 badges in Settings, each counted every time you earn it (Quarter hoard ×4): find a quarter or half of a board's words, find every 3-letter word, find a 7+ letter word, find a word nobody else did, score 50+, 7- and 30-day streaks, every 25 boards, each friend, each private match you host, each win and every 5 wins. They're worked out on the server from saved games (random boards don't count) and never counted down; new ones are announced on the results page.
+- **Personal bests.** Settings lists your highest solo (daily) score, best percentage of a board's words, most words on one board, best word (your rarest find), longest word, best private match round and best random board, each linking to its game. A results page that sets one says so.
 - **History.** Go back to any earlier day and see its board, your words and the stats. Days you missed show the full word list.
-- **Friends and leaderboards.** Add friends by username. Names don't have to be unique, so every player also has a tag (amy#42) to pick the right one. Leaderboards for today, the last 7 days and all time, for friends or everyone. Streaks, best scores and a score histogram on your profile.
+- **Friends.** Add friends by username. Names don't have to be unique, so every player also has a tag (amy#42) to pick the right one. Today's screen shows how your friends did on today's board. (The server still has today / 7-day / all-time leaderboards for friends or everyone, but the app has no Ranks tab for now.) Streaks, averages and a score histogram are in Settings.
 - **Private matches** (the Matches tab). Start a private match with up to 8 friends: add them from your friends list or share its invite code. Each game is played in rounds: everyone plays the same board on their own time. When the last person finishes, the round is scored: **any word two or more players found is crossed off for everyone**, and you only score the words nobody else got. An animated reveal shows every player's sheet, crosses off shared words, lights up what's left and updates the standings. Rounds repeat until someone reaches the target score (25, 50, 75 or 100) and wins the game; a tie at the top plays another round. The same players can then start another game.
 - **Random boards.** Endless practice: a fresh board every time, 4×4 or 5×5, with a 1:30 or 3:00 timer or none at all. Boards are made and checked on the phone, so it works offline, needs no account, and costs the server nothing.
 
@@ -118,20 +119,20 @@ Android Studio: `VITE_API_URL=https://your-server npm run android:sync`, then `n
   npm run defs -- wordnet2022
   npm run dict
   ```
-  Credits are shown in the app under **Credits** (Me page and welcome screen).
+  Credits are shown in the app under **Credits** (Settings and welcome screen).
 - **Private match size:** `MAX_GROUP_MEMBERS` in `shared/game.ts` (8 now). (In the code a private match is still called a group, and its first-to-N contests are matches.)
 - **Daily timer / grid size:** `DAILY_SECONDS` and `DAILY_SIZE` in `shared/game.ts`.
 - **Private match options:** `GROUP_TARGETS`, `GROUP_SIZES`, `GROUP_SECONDS` in `shared/game.ts`.
 - **First board:** `EPOCH_DAY` in `shared/game.ts` is the first daily board; past boards don't go back further. Set it to your launch date.
-- **Look:** players pick one of 20 themes on the Me page, listed from the lightest page to the darkest: Manuscript, Groovy, Airmail, Comic Book, Diner, Pocket, Scrapbook, Retro PC, Big Top, Wild West, Original (the default felt table and wooden tiles), Chalkboard, Tiki, Steampunk, Synthwave, Silent Film, Haunted, Arcade, Deco and Terminal. Themes change colours, fonts, shapes and decoration only, never where things are. Fancy fonts are only for titles: tile letters, the word you're spelling, word lists and numbers always use a plainly readable face in every theme (no pixel or blackletter letters that could pass for digits). The original look is `app/src/styles.css`; each other theme is a block of variables plus a few signature rules in `app/src/themes.css`, listed in `app/src/theme.ts` and in the first script in `app/index.html`. To add one, copy a block, change its values and add it to both lists. Theme fonts are bundled and only the chosen theme's are loaded. App icons are drawn by `scripts/make-icons.mjs` (`npm run icons`).
+- **Look:** players pick one of 20 themes in Settings, listed from the lightest page to the darkest: Manuscript, Groovy, Airmail, Comic Book, Diner, Pocket, Scrapbook, Retro PC, Big Top, Wild West, Original (the default felt table and wooden tiles), Chalkboard, Tiki, Steampunk, Synthwave, Silent Film, Haunted, Arcade, Deco and Terminal. Themes change colours, fonts, shapes and decoration only, never where things are. Fancy fonts are only for titles: tile letters, the word you're spelling, word lists and numbers always use a plainly readable face in every theme (no pixel or blackletter letters that could pass for digits). The original look is `app/src/styles.css`; each other theme is a block of variables plus a few signature rules in `app/src/themes.css`, listed in `app/src/theme.ts` and in the first script in `app/index.html`. To add one, copy a block, change its values and add it to both lists. Theme fonts are bundled and only the chosen theme's are loaded. App icons are drawn by `scripts/make-icons.mjs` (`npm run icons`).
 
 ## Good to know
 
 - Daily boards follow each player's own calendar date, so the new board appears at local midnight.
 - Words are checked instantly on the phone using hashes of the board's answers, then checked again by the server. Found words are kept on the phone as you play, so closing the app mid-game doesn't lose them; when the timer runs out the server closes the game with whatever was saved.
 - If someone in a private match never plays a round, it's scored without them after 24 hours (they get 0). The host can also end a game early or remove players. If players leave and only one is left, that player wins.
-- **Haptic feedback.** A tick for each letter, a tap for a good word, a buzz for a miss, a rattle when the dice roll and a buzz when time runs out. On by default; switch it off on the Me page. All of them are kept very light: the Android app plays short, soft pulses through a small built-in plugin (`android/app/src/main/java/com/wordlace/app/BuzzPlugin.java`); browsers that can vibrate get short pulses.
-- **No accounts.** Picking a username ties you to that phone: no passwords, no email, no sign-in. Anyone can use any name (several players can be called Amy) except slurs and profanity, which are checked against the same lists that keep them off the boards (`server/src/names.ts`). Friends add you by your username, and you can change it on the Me page. If the app is uninstalled or the phone is reset, you just pick a username again.
+- **Haptic feedback.** A tick for each letter, a tap for a good word, a buzz for a miss, a rattle when the dice roll and a buzz when time runs out. On by default; switch it off in Settings. All of them are kept very light: the Android app plays short, soft pulses through a small built-in plugin (`android/app/src/main/java/com/wordlace/app/BuzzPlugin.java`); browsers that can vibrate get short pulses.
+- **No accounts.** Picking a username ties you to that phone: no passwords, no email, no sign-in. Anyone can use any name (several players can be called Amy) except slurs and profanity, which are checked against the same lists that keep them off the boards (`server/src/names.ts`). Friends add you by your username, and you can change it in Settings. If the app is uninstalled or the phone is reset, you just pick a username again.
 
 ## Ideas for later
 

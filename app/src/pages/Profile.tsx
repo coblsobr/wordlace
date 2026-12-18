@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { Badge, Stats } from '../../../shared/api';
+import type { Badge, PersonalBests, Stats } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
 import { useAuth, useMe } from '../auth';
 import { BadgeGrid, markSeen } from '../badges';
@@ -11,7 +11,54 @@ import { useApi } from '../hooks';
 import { ThemeSheet } from '../components/ThemeSheet';
 import { hapticsOn, setHapticsOn } from '../haptics';
 import { applyTheme, currentTheme, THEMES } from '../theme';
-import { formatDay, upper } from '../util';
+import { formatDay, formatPct, upper } from '../util';
+import { randomBest } from './RandomMode';
+
+/** Your records, each linking to the game it came from. */
+function PersonalBestsCard({ bests }: { bests: PersonalBests }) {
+  const random = randomBest();
+  const when = (day: string) => formatDay(day, { month: 'short', day: 'numeric' });
+  const rows: { label: string; value: ReactNode; to?: string }[] = [];
+  if (bests.score) rows.push({ label: 'Highest solo score', value: <><b>{bests.score.value} pts</b> · {when(bests.score.day)}</>, to: `/results/${bests.score.day}` });
+  if (bests.share) rows.push({ label: 'Best percentage', value: <><b>{formatPct(bests.share.value)}</b> of the words · {when(bests.share.day)}</>, to: `/results/${bests.share.day}` });
+  if (bests.words) rows.push({ label: 'Most words', value: <><b>{bests.words.value}</b> words · {when(bests.words.day)}</>, to: `/results/${bests.words.day}` });
+  if (bests.rarest)
+    rows.push({
+      label: 'Best word',
+      value: <><b>{upper(bests.rarest.word)}</b> · {Math.round((bests.rarest.pct * bests.rarest.players) / 100) === 1 ? `only you, of ${bests.rarest.players} players` : `${formatPct(bests.rarest.pct)} of players`}</>,
+      to: `/results/${bests.rarest.day}`,
+    });
+  if (bests.longest)
+    rows.push({ label: 'Longest word', value: <><b>{upper(bests.longest.word)}</b> · {bests.longest.word.length} letters</>, to: bests.longest.day ? `/results/${bests.longest.day}` : undefined });
+  if (bests.round) rows.push({ label: 'Best match round', value: <><b>{bests.round.value} pts</b> · {bests.round.groupName}</>, to: `/round/${bests.round.roundId}` });
+  if (random) rows.push({ label: 'Best random board', value: <><b>{random.score} pts</b> · {random.size}×{random.size}</> });
+  if (!rows.length) return null;
+  return (
+    <section className="card">
+      <h3 className="card-title">Personal bests</h3>
+      <div className="pb-list">
+        {rows.map((r) => {
+          const inner = (
+            <>
+              <span className="pb-label">{r.label}</span>
+              <span className="pb-value">{r.value}</span>
+              {r.to && <Icon name="chevron" size={14} />}
+            </>
+          );
+          return r.to ? (
+            <Link key={r.label} to={r.to} className="pb-row">
+              {inner}
+            </Link>
+          ) : (
+            <div key={r.label} className="pb-row">
+              {inner}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 export function Profile() {
   const me = useMe();
@@ -57,7 +104,7 @@ export function Profile() {
 
   return (
     <div>
-      <PageHeader title="Me" />
+      <PageHeader title="Settings" />
       <div className="profile-head">
         <Avatar user={me} size={64} />
         <div>
@@ -70,85 +117,7 @@ export function Profile() {
         </div>
       </div>
 
-      {stats.error && <ErrorBox message={stats.error} onRetry={stats.reload} />}
-      {!s && !stats.error && <Spinner />}
-      {s && (
-        <>
-          <div className="stat-grid">
-            <div className="stat">
-              <strong>{s.games}</strong>
-              <span>Played</span>
-            </div>
-            <div className="stat">
-              <strong>
-                <Icon name="flame" size={18} className="flame" /> {s.currentStreak}
-              </strong>
-              <span>Streak</span>
-            </div>
-            <div className="stat">
-              <strong>{s.maxStreak}</strong>
-              <span>Best streak</span>
-            </div>
-            <div className="stat">
-              <strong>{s.avgScore}</strong>
-              <span>Avg score</span>
-            </div>
-            <div className="stat">
-              <strong>{s.bestScore}</strong>
-              <span>Best score</span>
-            </div>
-            <div className="stat">
-              <strong>{s.groupWins}</strong>
-              <span>Match wins</span>
-            </div>
-          </div>
-
-          {badges.data && <BadgeGrid badges={badges.data.badges} fresh={freshBadges} />}
-
-          {s.games > 0 && (
-            <section className="card">
-              <h3 className="card-title">Score spread</h3>
-              <div className="dist">
-                {s.distribution.map((d) => (
-                  <div key={d.label} className="dist-row">
-                    <span className="dist-label">{d.label}</span>
-                    <span className="dist-bar">
-                      <span className={d.count ? '' : 'zero'} style={{ width: `${(d.count / maxBucket) * 100}%` }}>{d.count > 0 ? d.count : ''}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="fact-list">
-                <div>
-                  <span className="muted">Words found</span>
-                  <b>{s.totalWords}</b>
-                </div>
-                {s.longestWord && (
-                  <div>
-                    <span className="muted">Longest word</span>
-                    <b>{upper(s.longestWord)}</b>
-                  </div>
-                )}
-                {s.bestDay && (
-                  <div>
-                    <span className="muted">Best day</span>
-                    <Link to={`/results/${s.bestDay}`}>
-                      {formatDay(s.bestDay)} · {s.bestScore} pts
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-        </>
-      )}
-
       <div className="list">
-        <Link to="/history" className="list-row">
-          <Icon name="history" />
-          <span className="grow row-title">Past boards</span>
-          <Icon name="chevron" size={16} />
-        </Link>
         <button className="list-row" onClick={() => setOpen(open === 'theme' ? null : 'theme')} aria-expanded={open === 'theme'}>
           <Icon name="palette" />
           <span className="grow row-title">Theme</span>
@@ -179,7 +148,68 @@ export function Profile() {
             </button>
           </form>
         )}
+        <Link to="/history" className="list-row">
+          <Icon name="history" />
+          <span className="grow row-title">Past boards</span>
+          <Icon name="chevron" size={16} />
+        </Link>
       </div>
+
+      <h3 className="section-title">Your stats</h3>
+      {stats.error && <ErrorBox message={stats.error} onRetry={stats.reload} />}
+      {!s && !stats.error && <Spinner />}
+      {s && (
+        <>
+          <div className="stat-grid">
+            <div className="stat">
+              <strong>{s.games}</strong>
+              <span>Played</span>
+            </div>
+            <div className="stat">
+              <strong>
+                <Icon name="flame" size={18} className="flame" /> {s.currentStreak}
+              </strong>
+              <span>Streak</span>
+            </div>
+            <div className="stat">
+              <strong>{s.maxStreak}</strong>
+              <span>Best streak</span>
+            </div>
+            <div className="stat">
+              <strong>{s.avgScore}</strong>
+              <span>Avg score</span>
+            </div>
+            <div className="stat">
+              <strong>{s.totalWords}</strong>
+              <span>Words found</span>
+            </div>
+            <div className="stat">
+              <strong>{s.groupWins}</strong>
+              <span>Match wins</span>
+            </div>
+          </div>
+
+          <PersonalBestsCard bests={s.bests} />
+        </>
+      )}
+
+      {badges.data && <BadgeGrid badges={badges.data.badges} fresh={freshBadges} />}
+
+      {s && s.games > 0 && (
+        <section className="card">
+          <h3 className="card-title">Score spread</h3>
+          <div className="dist">
+            {s.distribution.map((d) => (
+              <div key={d.label} className="dist-row">
+                <span className="dist-label">{d.label}</span>
+                <span className="dist-bar">
+                  <span className={d.count ? '' : 'zero'} style={{ width: `${(d.count / maxBucket) * 100}%` }}>{d.count > 0 ? d.count : ''}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <Credits />
     </div>
   );

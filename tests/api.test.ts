@@ -395,7 +395,7 @@ test('groups hold at most 8 players and ties keep the match going', async () => 
   assert.equal(d.match?.current?.number, 2);
 });
 
-test('badges: earned from saved games, kept once earned', async () => {
+test('badges: counted every time, from saved games, never counted down', async () => {
   type B = { badges: Badge[] };
   const get = async (token: string) => new Map((await ok<B>(token, 'GET', '/me/badges')).badges.map((b) => [b.id, b]));
   clock += 11 * 60_000; // past the sign-up limit the earlier tests used up
@@ -403,11 +403,12 @@ test('badges: earned from saved games, kept once earned', async () => {
   const b = await signup('badge_b');
 
   let mine = await get(a.token);
-  assert.equal(mine.size, 14);
-  assert.ok([...mine.values()].every((x) => x.earnedAt === null), 'a new player has none yet');
+  assert.equal(mine.size, 13);
+  assert.ok(!mine.has('first-board'), 'no badge just for finishing a board');
+  assert.ok([...mine.values()].every((x) => x.earnedAt === null && x.count === 0), 'a new player has none yet');
   assert.deepEqual(mine.get('week')!.progress, { have: 0, need: 7 });
 
-  // Play today's board, finding about a third of its words (and one word b won't find).
+  // Play today's board, finding about a third of its words.
   const day = new Date(clock).toISOString().slice(0, 10);
   const s = await ok<PlaySession>(a.token, 'POST', `/daily/${day}/start`);
   const all = dict.solve(s.board.tiles, 4);
@@ -417,20 +418,21 @@ test('badges: earned from saved games, kept once earned', async () => {
   await ok(b.token, 'POST', `/daily/${day}/finish`, { words: [] });
 
   mine = await get(a.token);
-  assert.ok(mine.get('first-board')!.earnedAt, 'first board');
-  assert.ok(mine.get('quarter')!.earnedAt, 'a third of the words is more than a quarter');
-  assert.equal(mine.get('half')!.earnedAt, null, 'but not half');
-  assert.equal(!!mine.get('long')!.earnedAt, found.some((w) => w.length >= 7));
+  assert.equal(mine.get('quarter')!.count, 1, 'a third of the words is more than a quarter');
+  assert.ok(mine.get('quarter')!.earnedAt);
+  assert.equal(mine.get('half')!.count, 0, 'but not half');
+  assert.equal(mine.get('long')!.count, found.some((w) => w.length >= 7) ? 1 : 0);
+  assert.equal(mine.get('only-you')!.count, 1, 'b found nothing, so every word was only a');
   assert.equal(mine.get('regular')!.progress?.have, 1);
-  assert.equal(mine.get('friend')!.earnedAt, null);
 
-  // A friend, a private match and a win.
+  // Friends, private matches and a win, each counted.
   await ok(a.token, 'POST', '/friends/request', { userId: b.user.id });
   await ok(b.token, 'POST', `/friends/${a.user.id}/accept`);
   const g = await ok<GroupDetail>(a.token, 'POST', '/groups', { name: 'Badge test', targetScore: 25 });
+  await ok(a.token, 'POST', '/groups', { name: 'Another', targetScore: 25 });
   mine = await get(a.token);
-  assert.ok(mine.get('friend')!.earnedAt && mine.get('host')!.earnedAt);
-  assert.equal(mine.get('first-win')!.earnedAt, null);
+  assert.equal(mine.get('friend')!.count, 1);
+  assert.equal(mine.get('host')!.count, 2, 'hosted two private matches');
   await ok(a.token, 'POST', `/groups/${g.id}/members`, { userId: b.user.id });
   const d = await ok<GroupDetail>(a.token, 'POST', `/groups/${g.id}/matches`);
   const rid = d.match!.current!.id;
@@ -439,13 +441,30 @@ test('badges: earned from saved games, kept once earned', async () => {
   await ok(b.token, 'POST', `/rounds/${rid}/start`);
   await ok(b.token, 'POST', `/rounds/${rid}/finish`, { words: [] });
   mine = await get(a.token);
-  assert.ok(mine.get('first-win')!.earnedAt, 'won the game');
-  assert.ok(mine.get('half')!.earnedAt && mine.get('threes')!.earnedAt, 'every word on the round board');
+  assert.equal(mine.get('first-win')!.count, 1, 'won the game');
+  assert.equal(mine.get('quarter')!.count, 2, 'the daily board and the round board');
+  assert.equal(mine.get('half')!.count, 1);
+  assert.equal(mine.get('threes')!.count, 1, 'every word on the round board');
   assert.deepEqual(mine.get('champion')!.progress, { have: 1, need: 5 });
-  assert.equal((await get(b.token)).get('first-win')!.earnedAt, null);
+  assert.equal((await get(b.token)).get('first-win')!.count, 0);
 
-  // Badges stay earned even if what earned them goes away.
-  const earnedAt = mine.get('friend')!.earnedAt;
+  // Counts never go down, even if what earned them goes away.
   await ok(a.token, 'DELETE', `/friends/${b.user.id}`);
-  assert.equal((await get(a.token)).get('friend')!.earnedAt, earnedAt);
+  const after = await get(a.token);
+  assert.equal(after.get('friend')!.count, 1);
+  assert.equal(after.get('friend')!.earnedAt, mine.get('friend')!.earnedAt);
+  // Personal bests come from the same games.
+  const st = await ok<Stats>(a.token, 'GET', `/me/stats?day=${day}`);
+  assert.deepEqual(st.bests.score, { value: found.reduce((n, w) => n + wordScore(w), 0), day });
+  assert.equal(st.bests.words?.value, found.length);
+  assert.equal(st.bests.share?.found, found.length);
+  assert.equal(st.bests.share?.total, all.length);
+  assert.ok(Math.abs(st.bests.share!.value - (found.length / all.length) * 100) < 0.1);
+  assert.ok(st.bests.rarest && found.includes(st.bests.rarest.word), 'the rarest find is one of your words');
+  assert.equal(st.bests.rarest?.pct, 50, 'one of two players found it');
+  const roundWords = dict.solve(rs.board.tiles, 4);
+  const longestEver = [...found, ...roundWords].reduce((l, w) => (w.length > l.length ? w : l), '');
+  assert.equal(st.bests.longest?.word.length, longestEver.length);
+  assert.equal(st.bests.round?.groupName, 'Badge test');
+  assert.equal(st.bests.round?.value, roundWords.reduce((n, w) => n + wordScore(w), 0), 'every word was only a');
 });

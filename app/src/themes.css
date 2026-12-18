@@ -404,11 +404,6 @@
   background: var(--me-bg);
 }
 
-[data-flat] .leaderboard .top .rank {
-  box-shadow: none;
-  text-shadow: none;
-}
-
 [data-flat] .wg-word.on {
   background: var(--hl-bg);
   color: var(--hl-fg);
@@ -537,6 +532,9 @@
 }
 
 [data-flat] .medal-progress { background: var(--surface-2); }
+[data-flat] .pb-banner .trophy-badge { background: var(--hl-bg); color: var(--hl-fg); box-shadow: none; }
+[data-flat] .pb-banner-title { font-variation-settings: normal; }
+[data-flat] .medal-count { background: var(--ink); color: var(--surface-solid); font-family: var(--ui); }
 [data-flat] .medal-new,
 [data-flat] .new-badge-kicker { background: none; color: var(--accent); }
 [data-flat] .medal-new { background: var(--accent); color: var(--accent-fg, var(--surface-solid)); }

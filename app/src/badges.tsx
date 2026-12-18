@@ -1,5 +1,5 @@
-// Badges (worked out by the server from your saved games). This phone remembers which
-// earned badges you've already seen, so new ones can be announced once.
+// Badges (worked out by the server from your saved games, and counted each time). This
+// phone remembers the counts it has shown, so each new one is announced once.
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { Badge } from '../../shared/api';
@@ -8,23 +8,27 @@ import { useToast } from './components/ui';
 
 const SEEN = 'wl.badges.seen';
 
-function readSeen(): Set<string> | null {
+/** What this phone last saw: how many times each badge had been earned. */
+function readSeen(): Record<string, number> | null {
   try {
     const raw = localStorage.getItem(SEEN);
-    return raw ? new Set(JSON.parse(raw) as string[]) : null;
+    if (!raw) return null;
+    const v = JSON.parse(raw) as string[] | Record<string, number>;
+    // (older versions kept a plain list of earned badges)
+    return Array.isArray(v) ? Object.fromEntries(v.map((id) => [id, 1])) : v;
   } catch {
     return null;
   }
 }
 
-/** Remembers these badges as seen; returns the ones that weren't before. */
+/** Remembers these counts as seen; returns the badges earned (again) since last time. */
 export function markSeen(badges: Badge[]): Set<string> {
-  const earned = badges.filter((b) => b.earnedAt);
+  const earned = badges.filter((b) => b.count > 0);
   const seen = readSeen();
-  // The first time on this phone, only badges from the last few minutes count as new.
-  const fresh = earned.filter((b) => (seen ? !seen.has(b.id) : b.earnedAt! > Date.now() - 10 * 60_000));
+  // The first time on this phone, only badges first earned in the last few minutes count as news.
+  const fresh = earned.filter((b) => (seen ? b.count > (seen[b.id] ?? 0) : b.earnedAt! > Date.now() - 10 * 60_000));
   try {
-    localStorage.setItem(SEEN, JSON.stringify(earned.map((b) => b.id)));
+    localStorage.setItem(SEEN, JSON.stringify(Object.fromEntries(earned.map((b) => [b.id, b.count]))));
   } catch {
     // not saved: they may be announced again
   }
@@ -37,6 +41,9 @@ async function fetchNew(): Promise<Badge[]> {
   return badges.filter((b) => fresh.has(b.id));
 }
 
+/** "Quarter hoard", or "Quarter hoard ×3" once you've earned it more than once. */
+const named = (b: Badge) => (b.count > 1 ? `${b.name} ×${b.count}` : b.name);
+
 /** Call after something that might earn a badge (adding a friend, starting a match). The
     news waits a moment so it doesn't cover the message about the action itself. */
 export function useBadgeCheck() {
@@ -46,7 +53,7 @@ export function useBadgeCheck() {
       setTimeout(() => {
         fetchNew()
           .then((fresh) => {
-            if (fresh.length) toast(`New badge${fresh.length > 1 ? 's' : ''}: ${fresh.map((b) => b.name).join(', ')}`);
+            if (fresh.length) toast(`Badge${fresh.length > 1 ? 's' : ''}: ${fresh.map(named).join(', ')}`);
           })
           .catch(() => {});
       }, delayMs);
@@ -55,10 +62,11 @@ export function useBadgeCheck() {
   );
 }
 
-export function Medal({ badge }: { badge: Pick<Badge, 'mark' | 'earnedAt'> }) {
+export function Medal({ badge }: { badge: Pick<Badge, 'mark' | 'count'> }) {
   return (
-    <span className={`medal ${badge.earnedAt ? '' : 'locked'}`} aria-hidden>
+    <span className={`medal ${badge.count ? '' : 'locked'}`} aria-hidden>
       {badge.mark}
+      {badge.count > 1 && <span className="medal-count">×{badge.count}</span>}
     </span>
   );
 }
@@ -77,20 +85,20 @@ export function NewBadges() {
         <div key={b.id} className="new-badge">
           <Medal badge={b} />
           <div className="grow">
-            <div className="new-badge-kicker">New badge</div>
+            <div className="new-badge-kicker">{b.count > 1 ? `Badge earned ×${b.count}` : 'New badge'}</div>
             <div className="new-badge-name">{b.name}</div>
             <div className="new-badge-desc">{b.description}</div>
           </div>
         </div>
       ))}
-      {more > 0 && <div className="new-badge-more">and {more} more on your Me page</div>}
+      {more > 0 && <div className="new-badge-more">and {more} more in Settings</div>}
     </Link>
   );
 }
 
-/** The Me page's badge collection. */
+/** The Settings page's badge collection. */
 export function BadgeGrid({ badges, fresh }: { badges: Badge[]; fresh: Set<string> }) {
-  const earned = badges.filter((b) => b.earnedAt).length;
+  const earned = badges.filter((b) => b.count > 0).length;
   return (
     <section className="card">
       <h3 className="card-title">
@@ -98,9 +106,9 @@ export function BadgeGrid({ badges, fresh }: { badges: Badge[]; fresh: Set<strin
       </h3>
       <div className="medal-grid">
         {badges.map((b) => (
-          <div key={b.id} className={`medal-item ${b.earnedAt ? 'earned' : 'locked'}`}>
+          <div key={b.id} className={`medal-item ${b.count ? 'earned' : 'locked'}`}>
             <Medal badge={b} />
-            {fresh.has(b.id) && <span className="medal-new">New</span>}
+            {fresh.has(b.id) && <span className="medal-new">{b.count > 1 ? `+1` : 'New'}</span>}
             <span className="medal-name">{b.name}</span>
             <span className="medal-desc">{b.description}</span>
             {b.progress && b.progress.have > 0 && (

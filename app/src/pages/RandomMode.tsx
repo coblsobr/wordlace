@@ -44,6 +44,14 @@ interface Played {
 const SETTINGS_KEY = 'wl.random.settings';
 const STATS_KEY = 'wl.random.stats';
 
+/** Your best random-board score on this phone, and on which board size. */
+export function randomBest(): { score: number; size: number } | null {
+  const { best } = readJson<LocalStats>(STATS_KEY, { games: 0, totalWords: 0, best: {}, longest: null });
+  let top: { score: number; size: number } | null = null;
+  for (const [size, score] of Object.entries(best)) if (score > 0 && (!top || score > top.score)) top = { score, size: Number(size) };
+  return top;
+}
+
 function readJson<T>(key: string, fallback: T): T {
   try {
     return { ...fallback, ...JSON.parse(localStorage.getItem(key) ?? 'null') };

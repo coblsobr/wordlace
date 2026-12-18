@@ -9,7 +9,6 @@ import { GroupDetailPage } from './pages/GroupDetail';
 import { Groups } from './pages/Groups';
 import { History } from './pages/History';
 import { Home } from './pages/Home';
-import { LeaderboardPage } from './pages/Leaderboard';
 import { Login } from './pages/Login';
 import { Profile } from './pages/Profile';
 import { RandomMode } from './pages/RandomMode';
@@ -20,8 +19,8 @@ const TABS = [
   { to: '/', icon: 'today', label: 'Today', end: true },
   { to: '/groups', icon: 'groups', label: 'Matches' },
   { to: '/random', icon: 'dice', label: 'Play', center: true },
-  { to: '/leaderboard', icon: 'trophy', label: 'Ranks' },
   { to: '/friends', icon: 'friends', label: 'Friends' },
+  { to: '/me', icon: 'settings', label: 'Settings' },
 ];
 
 function TabBar() {
@@ -75,7 +74,6 @@ function Shell() {
           <Route path="/play/daily/:day" element={<DailyPlay />} />
           <Route path="/results/:day" element={<DailyResults />} />
           <Route path="/history" element={<History />} />
-          <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/friends" element={<Friends />} />
           <Route path="/groups" element={<Groups />} />
           <Route path="/groups/:id" element={<GroupDetailPage />} />

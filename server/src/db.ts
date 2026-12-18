@@ -123,11 +123,12 @@ CREATE TABLE IF NOT EXISTS rounds (
 CREATE INDEX IF NOT EXISTS rounds_match ON rounds(match_id, number);
 CREATE INDEX IF NOT EXISTS rounds_open ON rounds(status, deadline_at);
 
--- Badges a player has earned; once earned, a badge is never taken away.
+-- Badges a player has earned and how many times; never taken away or counted down.
 CREATE TABLE IF NOT EXISTS user_badges (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   badge TEXT NOT NULL,
   earned_at INTEGER NOT NULL,
+  count INTEGER NOT NULL DEFAULT 1,
   PRIMARY KEY (user_id, badge)
 );
 
@@ -171,6 +172,11 @@ export class Db {
     const hasTable = (name: string) => !!this.raw.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`).get(name);
     const hasColumn = (table: string, col: string) =>
       (this.raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === col);
+
+    // v4: badges are counted (how many times each was earned).
+    if (hasTable('user_badges') && !hasColumn('user_badges', 'count')) {
+      this.raw.exec('ALTER TABLE user_badges ADD COLUMN count INTEGER NOT NULL DEFAULT 1');
+    }
 
     // v2: passwords -> phone logins. Rebuild the users table without the
     // password column (foreign keys must be off while the table is swapped,

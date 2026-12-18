@@ -98,10 +98,27 @@ export interface Badge {
   description: string;
   /** A few characters shown on the medal, like "25%" or "7". */
   mark: string;
-  /** When it was earned (ms), or null while it's still locked. */
+  /** When it was first earned (ms), or null while it's still locked. */
   earnedAt: number | null;
-  /** For counted badges (streaks, wins): how far along you are. */
+  /** How many times it's been earned (0 while locked). */
+  count: number;
+  /** While locked, for badges that take a while (streaks, wins): how far along you are. */
   progress?: { have: number; need: number };
+}
+
+export interface PersonalBests {
+  /** Highest daily board score (your solo score: nobody's words crossed off). */
+  score: { value: number; day: string } | null;
+  /** Biggest share of a daily board's words found, as a percent. */
+  share: { value: number; found: number; total: number; day: string } | null;
+  /** Most words found on one daily board. */
+  words: { value: number; day: string } | null;
+  /** Your best word: the rarest find, the one the smallest share of players found (daily boards). */
+  rarest: { word: string; pct: number; players: number; day: string } | null;
+  /** Longest word found on any board, daily or private match. */
+  longest: { word: string; day: string | null } | null;
+  /** Best private match round: points from the words only you found. */
+  round: { value: number; roundId: number; groupName: string } | null;
 }
 
 export interface Stats {
@@ -116,6 +133,7 @@ export interface Stats {
   longestWord: string | null;
   distribution: { label: string; count: number }[];
   groupWins: number;
+  bests: PersonalBests;
 }
 
 export type LeaderboardScope = 'friends' | 'global';

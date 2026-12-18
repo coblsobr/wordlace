@@ -27,9 +27,6 @@ export function Home() {
           <span className="muted">Game night, {me.username}</span>
           <strong>Wordhoard</strong>
         </div>
-        <Link to="/me" className="icon-btn settings-btn" aria-label="Profile and settings">
-          <Icon name="settings" size={22} />
-        </Link>
       </header>
 
       {status.error && <ErrorBox message={status.error} onRetry={status.reload} />}
@@ -102,15 +99,10 @@ export function Home() {
       )}
 
       <section>
-        <div className="section-head">
-          <h3 className="section-title">Friends today</h3>
-          <Link to="/leaderboard" className="link-btn">
-            All ranks
-          </Link>
-        </div>
+        <h3 className="section-title">Friends today</h3>
         {board.data && board.data.rows.length > 0 ? (
           <div className="list">
-            {board.data.rows.slice(0, 5).map((r) => (
+            {board.data.rows.map((r) => (
               <div key={r.user.id} className={`list-row ${r.user.id === me.id ? 'me' : ''}`}>
                 <span className="rank">{r.rank}</span>
                 <Avatar user={r.user} size={30} />

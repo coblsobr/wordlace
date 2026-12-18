@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type {
-  Badge, FriendsList, HistoryDay, Leaderboard, LeaderboardPeriod, LeaderboardRow, LeaderboardScope, Stats, UserSummary,
+  Badge, FriendsList, HistoryDay, Leaderboard, LeaderboardPeriod, LeaderboardRow, LeaderboardScope, PersonalBests, Stats, UserSummary,
 } from '../../shared/api.ts';
 import { addDays, dayNumber, EPOCH_DAY, isDayString } from '../../shared/game.ts';
 import { cached, type Ctx, currentUser, friendIds, toUser, usersById } from './context.ts';
@@ -202,8 +202,10 @@ export function statsRoutes(ctx: Ctx): Router {
   r.get('/stats', json((req): Stats => {
     const me = currentUser(req);
     const today = dayQuery(ctx, req.query.day);
-    const plays = ctx.db.all<{ day: string; score: number; words: string }>(
-      'SELECT day, score, words FROM daily_plays WHERE user_id = ? AND finished_at IS NOT NULL ORDER BY day',
+    const plays = ctx.db.all<{ day: string; score: number; words: string; total: number }>(
+      `SELECT p.day, p.score, p.words, json_array_length(b.words) AS total
+         FROM daily_plays p JOIN daily_boards b ON b.day = p.day
+        WHERE p.user_id = ? AND p.finished_at IS NOT NULL ORDER BY p.day`,
       me.id,
     );
     let best = 0;
@@ -211,6 +213,10 @@ export function statsRoutes(ctx: Ctx): Router {
     let total = 0;
     let totalWords = 0;
     let longest: string | null = null;
+    let longestDay: string | null = null;
+    // Personal bests keep the first day they were set, so a tie isn't a new best.
+    let share: PersonalBests['share'] = null;
+    let mostWords: PersonalBests['words'] = null;
     let maxStreak = 0;
     let run = 0;
     let prev: string | null = null;
@@ -227,7 +233,15 @@ export function statsRoutes(ctx: Ctx): Router {
       }
       const ws: string[] = JSON.parse(p.words);
       totalWords += ws.length;
-      for (const w of ws) if (!longest || w.length > longest.length) longest = w;
+      for (const w of ws) {
+        if (!longest || w.length > longest.length) {
+          longest = w;
+          longestDay = p.day;
+        }
+      }
+      const pct = p.total ? Math.round((ws.length / p.total) * 1000) / 10 : 0;
+      if (!share || pct > share.value) share = { value: pct, found: ws.length, total: p.total, day: p.day };
+      if (!mostWords || ws.length > mostWords.value) mostWords = { value: ws.length, day: p.day };
       run = prev && addDays(prev, 1) === p.day ? run + 1 : 1;
       maxStreak = Math.max(maxStreak, run);
       prev = p.day;
@@ -244,6 +258,46 @@ export function statsRoutes(ctx: Ctx): Router {
       d = addDays(d, -1);
     }
     const groupWins = ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM matches WHERE winner_id = ? AND status = 'finished'`, me.id)!.n;
+
+    // Your rarest find: the word the smallest share of players found, on a board others played too.
+    const rare = ctx.db.one<{ word: string; n: number; players: number; day: string }>(
+      `SELECT j.value AS word, c.n, b.players, p.day
+         FROM daily_plays p
+         JOIN daily_boards b ON b.day = p.day
+         JOIN json_each(p.words) j
+         JOIN daily_word_counts c ON c.day = p.day AND c.word = j.value
+        WHERE p.user_id = ? AND p.finished_at IS NOT NULL AND b.players >= 2
+        ORDER BY CAST(c.n AS REAL) / b.players, b.players DESC, length(j.value) DESC, p.day
+        LIMIT 1`,
+      me.id,
+    );
+    // A longer word found in a private match round counts too.
+    for (const r of ctx.db.all<{ words: string }>('SELECT words FROM round_plays WHERE user_id = ? AND finished_at IS NOT NULL', me.id)) {
+      for (const w of JSON.parse(r.words) as string[]) {
+        if (!longest || w.length > longest.length) {
+          longest = w;
+          longestDay = null;
+        }
+      }
+    }
+    const round = ctx.db.one<{ score: number; round_id: number; name: string }>(
+      `SELECT rp.score, rp.round_id, g.name
+         FROM round_plays rp
+         JOIN rounds r ON r.id = rp.round_id
+         JOIN matches m ON m.id = r.match_id
+         JOIN game_groups g ON g.id = m.group_id
+        WHERE rp.user_id = ? AND r.status = 'resolved' AND rp.score > 0
+        ORDER BY rp.score DESC, r.resolved_at LIMIT 1`,
+      me.id,
+    );
+    const bests: PersonalBests = {
+      score: bestDay ? { value: best, day: bestDay } : null,
+      share,
+      words: mostWords,
+      rarest: rare ? { word: rare.word, pct: Math.round((rare.n / rare.players) * 1000) / 10, players: rare.players, day: rare.day } : null,
+      longest: longest ? { word: longest, day: longestDay } : null,
+      round: round ? { value: round.score, roundId: round.round_id, groupName: round.name } : null,
+    };
     return {
       games: plays.length,
       totalScore: total,
@@ -256,6 +310,7 @@ export function statsRoutes(ctx: Ctx): Router {
       longestWord: longest,
       distribution,
       groupWins,
+      bests,
     };
   }));
 

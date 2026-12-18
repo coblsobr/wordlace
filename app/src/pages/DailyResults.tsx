@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import type { DailyResults as Results, FriendScore, WordStat } from '../../../shared/api';
+import type { DailyResults as Results, FriendScore, Stats, WordStat } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
 import { useMe } from '../auth';
 import { NewBadges } from '../badges';
@@ -14,6 +14,32 @@ import { formatDay, formatPct, plural, shareText, upper } from '../util';
 
 /** The tapped word, and which list it was tapped in (its panel opens there). */
 type Picked = { word: string; where: string } | null;
+
+/** "Personal best!" when this board holds one of your records (once you've played more than one). */
+function PersonalBestBanner({ day, stats }: { day: string; stats: Stats }) {
+  const b = stats.bests;
+  if (stats.games < 2) return null;
+  const hits = [
+    b.score?.day === day && 'highest solo score',
+    b.share?.day === day && 'best percentage',
+    b.words?.day === day && 'most words',
+    b.rarest?.day === day && `best word (${upper(b.rarest.word)})`,
+    b.longest?.day === day && `longest word (${upper(b.longest.word)})`,
+  ].filter((x): x is string => !!x);
+  if (!hits.length) return null;
+  const list = hits.join(' · ');
+  return (
+    <section className="card pb-banner">
+      <span className="trophy-badge">
+        <Icon name="trophy" size={22} />
+      </span>
+      <div>
+        <div className="pb-banner-title">Personal best!</div>
+        <div className="pb-banner-list">{list[0].toUpperCase() + list.slice(1)}</div>
+      </div>
+    </section>
+  );
+}
 
 /** Players' percentages only mean something once someone besides you has finished the board. */
 function hasStats(data: Results): boolean {
@@ -43,6 +69,7 @@ export function DailyResults() {
 
   const data = res.data;
   const stats = !!data && hasStats(data);
+  const mystats = useApi<Stats>(data?.me.finished ? `/me/stats?day=${localDay()}` : null);
   const shownScore = useCountUp(0, data?.me.score ?? 0, !!data?.me.finished, 1000);
   // Both lists are grouped by length and sorted the same way by WordGroups.
   const mine = useMemo(() => (data ? data.words.filter((w) => w.mine) : []), [data]);
@@ -127,6 +154,7 @@ export function DailyResults() {
         </div>
       </section>
 
+      {data.me.finished && mystats.data && <PersonalBestBanner day={day} stats={mystats.data} />}
       {data.me.finished && <NewBadges />}
 
       {data.friends.length > 0 && (
