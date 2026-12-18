@@ -1686,6 +1686,11 @@ section {
   border-bottom: none;
 }
 
+/* before anyone else has finished the board: just the word and its points */
+.word-row.no-stats {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .word-row.selected {
   background: linear-gradient(90deg, rgba(242, 177, 51, 0.35), rgba(242, 177, 51, 0.12));
 }
@@ -1744,14 +1749,6 @@ section {
 
 .history-row.missed .row-title {
   color: var(--ink-2);
-}
-
-.history-num {
-  font-family: var(--display);
-  font-variation-settings: var(--display-feel);
-  font-weight: 800;
-  color: var(--ink-2);
-  width: 46px;
 }
 
 .history-score {

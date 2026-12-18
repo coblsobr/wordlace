@@ -22,7 +22,6 @@ export function History() {
             const to = isToday && !played ? `/play/daily/${d.day}` : `/results/${d.day}`;
             return (
               <Link key={d.day} to={to} className={`list-row history-row ${played ? '' : 'missed'}`}>
-                <span className="history-num">#{d.number}</span>
                 <div className="grow">
                   <div className="row-title">{isToday ? 'Today' : formatDay(d.day)}</div>
                 </div>

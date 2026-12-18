@@ -21,8 +21,23 @@ function sortWords(words: WordStat[], sort: Sort): WordStat[] {
   );
 }
 
-function WordRow({ w, selected, onSelect, players }: { w: WordStat; selected: boolean; onSelect: () => void; players: number }) {
+/** Players' percentages only mean something once someone besides you has finished the board. */
+function hasStats(data: Results): boolean {
+  return data.players - (data.me.finished ? 1 : 0) > 0;
+}
+
+type RowProps = { w: WordStat; selected: boolean; onSelect: () => void; players: number; stats: boolean };
+
+function WordRow({ w, selected, onSelect, players, stats }: RowProps) {
   const onlyYou = w.mine && w.count === 1 && players > 1;
+  if (!stats) {
+    return (
+      <button className={`word-row no-stats ${selected ? 'selected' : ''}`} aria-expanded={selected} onClick={onSelect}>
+        <span className="word-text">{upper(w.word)}</span>
+        <span className="word-pts">+{w.points}</span>
+      </button>
+    );
+  }
   return (
     <button className={`word-row ${selected ? 'selected' : ''} ${rarityClass(w.pct)}`} aria-expanded={selected} onClick={onSelect}>
       <span className="word-text">{upper(w.word)}</span>
@@ -51,11 +66,21 @@ export function DailyResults() {
   const [openFriend, setOpenFriend] = useState<number | null>(null);
 
   const data = res.data;
+  const stats = !!data && hasStats(data);
   const shownScore = useCountUp(0, data?.me.score ?? 0, !!data?.me.finished, 1000);
-  const mine = useMemo(() => (data ? sortWords(data.words.filter((w) => w.mine), sort) : []), [data, sort]);
+  // with no one else to compare against, "rarest" means nothing: longest first, and missed words A-Z
+  const mine = useMemo(
+    () => (data ? sortWords(data.words.filter((w) => w.mine), stats ? sort : 'long') : []),
+    [data, sort, stats],
+  );
   const missed = useMemo(
-    () => (data ? [...data.words.filter((w) => !w.mine)].sort((a, b) => b.pct - a.pct || b.word.length - a.word.length) : []),
-    [data],
+    () =>
+      data
+        ? [...data.words.filter((w) => !w.mine)].sort((a, b) =>
+            stats ? b.pct - a.pct || b.word.length - a.word.length : a.word.localeCompare(b.word),
+          )
+        : [],
+    [data, stats],
   );
 
   if (res.error) {
@@ -76,9 +101,9 @@ export function DailyResults() {
   const rarest = mine.length ? [...mine].sort((a, b) => a.pct - b.pct)[0] : null;
   const share = async () => {
     const lines = [
-      `Wordhoard #${data.number} 🐉`,
+      `Wordhoard · ${formatDay(day, { month: 'short', day: 'numeric' })} 🐉`,
       `${data.me.score} pts · ${plural(data.me.words.length, 'word')} of ${data.totalWords}`,
-      rarest ? `Rarest find: ${upper(rarest.word)} (${formatPct(rarest.pct)} of players)` : '',
+      rarest && stats ? `Rarest find: ${upper(rarest.word)} (${formatPct(rarest.pct)} of players)` : '',
     ].filter(Boolean);
     const r = await shareText(lines.join('\n'));
     if (r === 'copied') toast('Copied to clipboard');
@@ -89,7 +114,7 @@ export function DailyResults() {
   return (
     <div className="results">
       <PageHeader
-        title={`Daily #${data.number}`}
+        title="Daily board"
         sub={formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' })}
         back="/"
         right={
@@ -188,24 +213,26 @@ export function DailyResults() {
         <section>
           <div className="section-head">
             <h3 className="section-title">Your words</h3>
-            <Segmented
-              value={sort}
-              onChange={setSort}
-              options={[
-                { value: 'rare', label: 'Rarest' },
-                { value: 'long', label: 'Longest' },
-              ]}
-            />
+            {stats && (
+              <Segmented
+                value={sort}
+                onChange={setSort}
+                options={[
+                  { value: 'rare', label: 'Rarest' },
+                  { value: 'long', label: 'Longest' },
+                ]}
+              />
+            )}
           </div>
           <div className="word-list">
             {mine.map((w) => (
               <Fragment key={w.word}>
-                <WordRow w={w} players={data.players} selected={pickedIn('mine') === w.word} onSelect={() => pick(w.word, 'mine')} />
+                <WordRow w={w} players={data.players} stats={stats} selected={pickedIn('mine') === w.word} onSelect={() => pick(w.word, 'mine')} />
                 {pickedIn('mine') === w.word && <WordDetail word={w.word} tiles={data.board.tiles} size={data.board.size} />}
               </Fragment>
             ))}
           </div>
-          <p className="muted small">% = share of players who found that word.</p>
+          {stats && <p className="muted small">% = share of players who found that word.</p>}
         </section>
       )}
 
@@ -219,12 +246,12 @@ export function DailyResults() {
         {showMissed && (
           <>
             <WordGroups
-              words={missed.map((w) => ({ word: w.word, pct: w.pct }))}
+              words={missed.map((w) => (stats ? { word: w.word, pct: w.pct } : { word: w.word }))}
               selected={pickedIn('missed')}
               onSelect={(w) => pick(w, 'missed')}
               board={data.board}
             />
-            <p className="muted small">Most-found first. % = share of players who found it.</p>
+            {stats && <p className="muted small">Most-found first. % = share of players who found it.</p>}
           </>
         )}
       </section>

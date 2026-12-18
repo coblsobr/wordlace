@@ -2779,7 +2779,8 @@
   --mini-tile-bw: 1.5px;
   --tile-radius: 50%;
   --tile-shadow: 0 3px 0 #3a2410, inset 0 2px 0 rgba(255, 255, 255, 0.12);
-  --tile-font: var(--display);
+  /* a plain vintage sans on the keys: Cinzel's H and Qu were hard to read at a glance */
+  --tile-font: 'Josefin Sans Variable', 'Trebuchet MS', sans-serif;
   --tile-weight: 700;
   --size-cell: #c9963f;
   --sel-bg: radial-gradient(circle at 50% 38%, #f2a066, #c25f24 70%);

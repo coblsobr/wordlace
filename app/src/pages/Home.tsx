@@ -44,7 +44,7 @@ export function Home() {
       {status.data && (
         <section className={`daily-card state-${status.data.state}`}>
           <div className="daily-card-top">
-            <span className="tag">Daily #{status.data.number}</span>
+            <span className="tag">Daily board</span>
             <span className="muted">{formatDay(today, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
           </div>
           {status.data.state === 'done' ? (

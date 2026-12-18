@@ -120,7 +120,7 @@ Android Studio: `VITE_API_URL=https://your-server npm run android:sync`, then `n
 - **Group size:** `MAX_GROUP_MEMBERS` in `shared/game.ts` (8 now).
 - **Daily timer / grid size:** `DAILY_SECONDS` and `DAILY_SIZE` in `shared/game.ts`.
 - **Group options:** `GROUP_TARGETS`, `GROUP_SIZES`, `GROUP_SECONDS` in `shared/game.ts`.
-- **Day numbering:** `EPOCH_DAY` in `shared/game.ts` is day #1. Set it to your launch date.
+- **First board:** `EPOCH_DAY` in `shared/game.ts` is the first daily board; past boards don't go back further. Set it to your launch date.
 - **Look:** players pick one of 20 themes on the Me page: Original (the default felt table and wooden tiles), Groovy, Arcade, Diner, Retro PC, Wild West, Synthwave, Comic Book, Pocket, Terminal, Big Top, Deco, Silent Film, Manuscript, Steampunk, Scrapbook, Haunted, Tiki, Airmail and Chalkboard. Themes change colours, fonts, shapes and decoration only, never where things are. The original look is `app/src/styles.css`; each other theme is a block of variables plus a few signature rules in `app/src/themes.css`, listed in `app/src/theme.ts` and in the first script in `app/index.html`. To add one, copy a block, change its values and add it to both lists. Theme fonts are bundled and only the chosen theme's are loaded. App icons are drawn by `scripts/make-icons.mjs` (`npm run icons`).
 
 ## Good to know
@@ -128,7 +128,7 @@ Android Studio: `VITE_API_URL=https://your-server npm run android:sync`, then `n
 - Daily boards follow each player's own calendar date, so the new board appears at local midnight.
 - Words are checked instantly on the phone using hashes of the board's answers, then checked again by the server. Found words are kept on the phone as you play, so closing the app mid-game doesn't lose them; when the timer runs out the server closes the game with whatever was saved.
 - If someone in a group never plays a round, it's scored without them after 24 hours (they get 0). The owner can also end a match early or remove players. If players leave and only one is left, that player wins.
-- **Haptic feedback.** A tick for each letter, a tap for a good word, a buzz for a miss, a rattle when the dice roll and a buzz when time runs out. On by default; switch it off on the Me page. The Android app uses the phone's haptic engine (`@capacitor/haptics`); browsers that can vibrate get a matching pattern.
+- **Haptic feedback.** A tick for each letter, a tap for a good word, a buzz for a miss, a rattle when the dice roll and a buzz when time runs out. On by default; switch it off on the Me page. All of them are kept very light: the Android app plays short, soft pulses through a small built-in plugin (`android/app/src/main/java/com/wordlace/app/BuzzPlugin.java`); browsers that can vibrate get short pulses.
 - **No accounts.** Picking a username ties you to that phone: no passwords, no email, no sign-in. Anyone can use any name (several players can be called Amy) except slurs and profanity, which are checked against the same lists that keep them off the boards (`server/src/names.ts`). Friends add you by your username, and you can change it on the Me page. If the app is uninstalled or the phone is reset, you just pick a username again.
 
 ## Ideas for later

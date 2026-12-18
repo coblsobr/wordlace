@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import type { DailyStatus, PlaySession } from '../../../shared/api';
-import { dayNumber, minWordLength } from '../../../shared/game';
+import { minWordLength } from '../../../shared/game';
 import { post } from '../api';
 import { Icon } from '../components/icons';
 import { ErrorBox, PageHeader, Spinner } from '../components/ui';
@@ -45,7 +45,7 @@ export function DailyPlay() {
       <GameScreen
         game={game}
         storageKey={`wl.daily.${day}`}
-        title={`Daily #${dayNumber(day)}`}
+        title="Daily board"
         onSave={onSave}
         onFinish={onFinish}
         onDone={onDone}
@@ -61,7 +61,7 @@ export function DailyPlay() {
 
   return (
     <div className="pregame">
-      <PageHeader title={`Daily #${status.data.number}`} sub={formatDay(day)} back="/" />
+      <PageHeader title="Daily board" sub={formatDay(day)} back="/" />
       <div className="card pregame-card">
         <h2>{resuming ? 'Picking up where you left off…' : 'One shot per day'}</h2>
         <ul className="rules">
