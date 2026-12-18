@@ -27,7 +27,6 @@ import '@fontsource/share-tech-mono/latin-400.css';
 import '@fontsource/sancreek/latin-400.css';
 import '@fontsource/limelight/latin-400.css';
 import '@fontsource-variable/josefin-sans';
-import '@fontsource/unifrakturmaguntia/latin-400.css';
 import '@fontsource-variable/eb-garamond';
 import '@fontsource-variable/cinzel';
 import '@fontsource/permanent-marker/latin-400.css';
