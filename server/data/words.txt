@@ -49165,6 +49165,8 @@ snaffle
 snaffled
 snaffles
 snaffling
+snafu
+snafus
 snag
 snagged
 snagging

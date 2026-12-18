@@ -407,3 +407,4 @@ noes	n:votes against
 sec	n:a second, or a very short time
 elves	n:more than one elf
 varsity	n:a school's or college's main sports team
+snafu	n:a confused mess or mix-up

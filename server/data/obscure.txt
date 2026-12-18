@@ -12,10 +12,7 @@ tis
 utes
 eff
 
-# Abbreviations and acronyms still read as abbreviations (laser, radar, scuba are everyday words and stay)
-snafu
-
-# Odd forms of tiny words
+# Odd forms of tiny words (ids: ID is still written as an abbreviation, I.D.)
 dos
 ids
 hies

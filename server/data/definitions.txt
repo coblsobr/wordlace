@@ -49787,8 +49787,8 @@ snaffle	n:a simple jointed bit for a horse|~v:get hold of or seize quickly and e
 snaffled	=snaffle:v
 snaffles	=snaffle:n
 snaffling	=snaffle:v
-snafu	n:an acronym often used by soldiers in World War II: situation normal all fucked up
-snafus	=snafu:n
+snafu	n:a confused mess or mix-up|~v:cause to be in a state of complete confusion
+snafus	=snafu:v
 snag	v:catch on a snag
 snagged	=snag:v
 snagging	=snag:v
