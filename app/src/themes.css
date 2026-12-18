@@ -512,6 +512,23 @@
 [data-flat] .lace .lace-dup .lace-cord { stroke: var(--dup); }
 
 /* the game screen's wells (timer, word being spelled) sit on the page */
+/* Readable everywhere: the word you're spelling and a tapped word's heading use the
+   tile letters, small labels with numbers ("5 letters") use the reading font, and
+   percentages use the theme's own ink so they show on any background. */
+[data-flat] :is(.current-word, .wd-head strong) {
+  font-family: var(--tile-font);
+  font-weight: var(--tile-weight, var(--display-weight));
+  font-variation-settings: normal;
+}
+
+[data-flat] .word-group h4 {
+  font-family: var(--ui);
+  font-variation-settings: normal;
+}
+
+[data-flat] .wg-word small:is(.rare, .uncommon) { color: var(--ink-2); }
+[data-flat] .wg-word small.rare { color: var(--ink); font-weight: 800; }
+
 [data-flat] :is(.timer, .timebar, .current-word .trace, .word-btn.clear) {
   background: var(--well-bg);
   box-shadow: none;
@@ -653,7 +670,7 @@
   --size-cell: #3ef0f0;
   --tile-radius: 0;
   --tile-shadow: none;
-  --tile-font: var(--display);
+  --tile-font: 'Press Start 2P', 'Courier New', monospace;
   --sel-bg: #ff4fb8;
   --sel-fg: #0c0a1d;
   --sel-shadow: 0 0 12px rgba(255, 79, 184, 0.55);
@@ -685,14 +702,15 @@
   --display-weight: 700;
   --display-case: uppercase;
   --display-tracking: 0.02em;
-  --ui: 'Pixelify Sans Variable', 'Courier New', monospace;
-  --body: 'Pixelify Sans Variable', 'Courier New', monospace;
+  --ui: 'Exo 2 Variable', 'Trebuchet MS', sans-serif;
+  --body: 'Exo 2 Variable', 'Trebuchet MS', sans-serif;
   --logo-edge: #3ef0f0;
   --logo-face: #0c0a1d;
   --logo-letter: #ff4fb8;
   --logo-cord: #ffe45c;
   --logo-cord-shadow: transparent;
   --logo-hi: transparent;
+  --tile-weight: 400;
 }
 
 [data-theme='arcade'] :is(.page-title h1, .home-hello strong, .reveal-title) {
@@ -704,6 +722,14 @@
 [data-theme='arcade'] .tabbar a { text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.04em; }
 [data-theme='arcade'] .list-row { border-bottom-style: dashed; }
 [data-theme='arcade'] .daily-card-top .tag { font-family: var(--display); }
+/* the chunky arcade letters run wide: a little smaller for the word you're spelling and the Qu tile */
+[data-theme='arcade'] .current-word .trace { font-size: 1.45rem; }
+[data-theme='arcade'] .tile span.qu { font-size: 0.62em; letter-spacing: -0.04em; }
+/* Silkscreen draws 4 like a plus sign: numbers use the chunky arcade digits instead */
+[data-theme='arcade'] :is(.game-score strong, .big-score, .daily-score strong, .history-score strong, .stat strong, .rank) {
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size-adjust: 0.62;
+}
 
 /* ============================================================= Chalkboard */
 /* A classroom slate: chalk white on green-black, hand-drawn lines, coloured chalk. */
@@ -779,7 +805,7 @@
   --size-cell: rgba(241, 239, 230, 0.55);
   --tile-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
   --tile-shadow: none;
-  --tile-font: var(--display);
+  --tile-font: var(--ui);
   --sel-bg: rgba(243, 211, 107, 0.85);
   --sel-fg: #1d2b25;
   --sel-line: #f3d36b;
@@ -817,6 +843,7 @@
   --logo-cord: #f29bb5;
   --logo-cord-shadow: transparent;
   --logo-hi: transparent;
+  --tile-weight: 400;
 }
 
 [data-theme='chalk'] body { font-size: 17px; }
@@ -1168,18 +1195,24 @@
   --avatar-ring: inset -1px -1px 0 rgba(0, 0, 0, 0.4), inset 1px 1px 0 rgba(255, 255, 255, 0.5);
   --overlay: rgba(0, 0, 0, 0.3);
   --dialog-border: 2px solid;
-  --display: 'Pixelify Sans Variable', 'MS Sans Serif', Tahoma, sans-serif;
+  --display: 'Rubik Variable', Tahoma, 'MS Sans Serif', sans-serif;
   --display-weight: 700;
   --display-case: none;
   --display-tracking: 0;
-  --ui: 'Pixelify Sans Variable', 'MS Sans Serif', Tahoma, sans-serif;
-  --body: 'Pixelify Sans Variable', 'MS Sans Serif', Tahoma, sans-serif;
+  --ui: 'Rubik Variable', Tahoma, 'MS Sans Serif', sans-serif;
+  --body: 'Rubik Variable', Tahoma, 'MS Sans Serif', sans-serif;
   --logo-edge: #404040;
   --logo-face: #c0c0c0;
   --logo-letter: #000080;
   --logo-cord: #ff0000;
   --logo-cord-shadow: transparent;
   --logo-hi: transparent;
+}
+
+/* The pixel font mixes up S/5, C/0, G/6, Z/2 and B/8, so it's kept for the big page titles only. */
+[data-theme='retropc'] :is(.home-hello strong, .page-title h1) {
+  font-family: 'Pixelify Sans Variable', 'MS Sans Serif', sans-serif;
+  font-variant-ligatures: none;
 }
 
 /* raised bevels: light top-left, dark bottom-right; pressed ones flip */
@@ -1893,8 +1926,8 @@
   --display-weight: 400;
   --display-case: none;
   --display-tracking: 0;
-  --ui: 'Pixelify Sans Variable', 'Courier New', monospace;
-  --body: 'Pixelify Sans Variable', 'Courier New', monospace;
+  --ui: 'Share Tech Mono', 'Courier New', monospace;
+  --body: 'Share Tech Mono', 'Courier New', monospace;
   --logo-edge: #0f380f;
   --logo-face: #9bbc0f;
   --logo-letter: #0f380f;
@@ -2148,7 +2181,7 @@
   --mini-tile-bw: 1px;
   --tile-radius: 10px;
   --tile-shadow: 0 3px 0 #5c0a12;
-  --tile-font: var(--display);
+  --tile-font: 'Rye', Georgia, serif;
   --tile-weight: 400;
   --size-cell: #fff6e0;
   --sel-bg: #f2b134;
@@ -2303,8 +2336,8 @@
   --tile-border: 1px solid #c9a43f;
   --tile-radius: 0;
   --tile-shadow: inset 0 0 0 3px #141416, inset 0 0 0 4px rgba(201, 164, 63, 0.4);
-  --tile-font: var(--display);
-  --tile-weight: 400;
+  --tile-font: var(--ui);
+  --tile-weight: 700;
   --size-cell: #c9a43f;
   --sel-bg: linear-gradient(180deg, #f6e27a, #d4af37 45%, #a8862a);
   --sel-fg: #111111;
@@ -2386,6 +2419,8 @@
 }
 
 [data-theme='deco'] .round-token { font-size: 0.95rem; }
+/* Limelight's numbers are too stylised to read at a glance: scores use the reading font */
+[data-theme='deco'] :is(.game-score strong, .big-score, .daily-score strong, .history-score strong, .stat strong) { font-family: var(--ui); font-weight: 700; }
 [data-theme='deco'] .tab-play-token { background: repeating-conic-gradient(#d4af37 0 8deg, #0c0c0e 8deg 20deg); color: #111111; border: 2px solid #e2c15a; border-radius: 50%; }
 [data-theme='deco'] .tab-play-token .icon { background: #e2c15a; border-radius: 50%; padding: 3px; }
 
@@ -2654,8 +2689,8 @@
   --overlay: rgba(43, 29, 18, 0.45);
   --dialog-border: none;
   --dialog-shadow: inset 0 0 0 3px #fbf4e2, inset 0 0 0 4.5px #c9a03a, inset 0 0 0 7px #fbf4e2, inset 0 0 0 8px #8e1b1b;
-  --display: 'UnifrakturMaguntia', 'Old English Text MT', serif;
-  --display-weight: 400;
+  --display: 'EB Garamond Variable', Garamond, Georgia, serif;
+  --display-weight: 700;
   --display-case: none;
   --display-tracking: 0.01em;
   --ui: 'EB Garamond Variable', Garamond, Georgia, serif;
@@ -2696,6 +2731,7 @@
 [data-theme='manuscript'] .section-toggle span::first-letter { color: #1f3b7a; font-size: 1.25em; }
 [data-theme='manuscript'] .round-token { font-size: 1.1rem; }
 [data-theme='manuscript'] :is(.current-word, .wd-head strong) { font-family: var(--ui); font-weight: 700; }
+[data-theme='manuscript'] .home-hello strong { margin-top: 6px; }
 [data-theme='manuscript'] .tab-play-token { background: radial-gradient(circle closest-side, #fbf4e2 0 46%, #1f3b7a 47% 66%, #c9a03a 67% 78%, #8e1b1b 79%); border-radius: 50%; color: #8e1b1b; }
 [data-theme='manuscript'] .daily-card-top { font-style: italic; }
 
@@ -2957,7 +2993,8 @@
   --tile-border: none;
   --tile-radius: 2px;
   --tile-shadow: 0 2px 4px rgba(40, 20, 5, 0.35);
-  --tile-font: var(--display);
+  /* ransom-note letters: newspaper headline, typewriter and handwriting (the marker pen was hard to read) */
+  --tile-font: 'Bebas Neue', Impact, sans-serif;
   --tile-weight: 400;
   --size-cell: #fffdf7;
   --sel-bg: #f6d365;
@@ -3127,7 +3164,7 @@
   --tray-border: 2px solid #5c3a7a;
   --tray-radius: 10px;
   --tray-shadow: 0 0 26px rgba(120, 60, 170, 0.35);
-  --tile-bg: linear-gradient(180deg, #8b8796, #5e5a68);
+  --tile-bg: linear-gradient(180deg, #c4c0cf, #8f8b9d);
   --tile-fg: #1d1922;
   --tile-border: none;
   --tile-radius: 48% 48% 6px 6px / 38% 38% 6px 6px;
@@ -3282,8 +3319,8 @@
   --tile-border: none;
   --tile-radius: 12px;
   --tile-shadow: inset 0 2px 0 rgba(255, 220, 170, 0.25), 0 4px 0 #1e0f07;
-  --tile-font: var(--display);
-  --tile-weight: 400;
+  --tile-font: var(--ui);
+  --tile-weight: 900;
   --size-cell: #a35a2c;
   --sel-bg: radial-gradient(circle at 50% 40%, #ff7a95, #e8456b 65%);
   --sel-fg: #fff6e6;
