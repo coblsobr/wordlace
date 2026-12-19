@@ -1890,6 +1890,13 @@ section {
   animation: deal 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
+/* in the final round's reveal: there, greyed, until the winner is in */
+.winner-banner.big.waiting {
+  animation: none;
+  opacity: 0.55;
+  filter: grayscale(0.8);
+}
+
 .rounds {
   display: flex;
   flex-direction: column;
@@ -2210,8 +2217,21 @@ section {
   opacity: 0.9;
 }
 
+/* lighting up glows; it never changes size, so the words around it stay put */
 @keyframes lit {
-  40% { transform: scale(1.2) rotate(2deg); }
+  0% { box-shadow: 0 0 0 0 rgba(79, 201, 120, 0); }
+  35% { box-shadow: 0 0 0 4px rgba(79, 201, 120, 0.45), 0 0 12px 2px rgba(79, 201, 120, 0.5); }
+}
+
+/* a label that shows later keeps its space until then */
+.rchip .later,
+.gain.later {
+  visibility: hidden;
+}
+
+/* the word itself, so a hit can squash the letters and leave the chip and the prop alone */
+.rchip .w {
+  display: inline-block;
 }
 
 /* ---------------------------------------------- the showdown: your words vs everyone */
@@ -2293,7 +2313,8 @@ section {
 }
 
 /* the header keeps its height when the score turns big and green, so the words never move */
-.showdown-sheet .sheet-head {
+/* fixed height, so the score growing when it lights up never nudges the words below */
+.reveal .sheet-head {
   height: 30px;
 }
 
@@ -2351,7 +2372,8 @@ section {
   --s: 1;
 }
 
-.rchip.tier-big .fx {
+.rchip.tier-big .fx,
+.rchip.tier-big .fx2 {
   --s: 1.7;
 }
 
@@ -2370,7 +2392,8 @@ section {
   animation: line-in 0.22s ease-out var(--impact) forwards;
 }
 
-.rchip.out.striking.tier-big {
+/* (:where keeps this default from beating each style's own big-word animation) */
+.rchip.out.striking:where(.tier-big) {
   animation-name: whack-big;
   animation-duration: 0.8s;
 }
@@ -2395,22 +2418,19 @@ section {
 }
 
 /* ---- cartoon bomb: falls with gravity, fuse fizzing; a big word's bomb hangs there first */
-.rchip.out-bomb {
-  background: rgba(55, 47, 43, 0.82);
-  color: #d8cfc6;
-  opacity: 0.8;
-}
-
 .rchip.out-bomb.striking {
-  animation: whack 0.55s ease-out var(--impact) both, soot 0.4s ease-out var(--impact) both;
+  animation: whack 0.55s ease-out var(--impact) both, soot 0.9s ease-out var(--impact) both;
 }
 
 .rchip.out-bomb.striking.tier-big {
-  animation: whack-big 0.8s ease-out var(--impact) both, soot 0.5s ease-out var(--impact) both;
+  animation: whack-big 0.8s ease-out var(--impact) both, soot 1.1s ease-out var(--impact) both;
 }
 
+/* blackened by the blast for a moment, then it settles like every other crossed-off word */
 @keyframes soot {
-  to { background: rgba(55, 47, 43, 0.82); color: #d8cfc6; opacity: 0.8; }
+  0% { background: rgba(120, 88, 48, 0.1); }
+  8%, 55% { background: rgba(55, 47, 43, 0.85); color: #e8dfd6; opacity: 1; }
+  100% { background: transparent; color: var(--ink-2); opacity: 0.62; }
 }
 
 .rchip.out-bomb .fx {
@@ -2632,11 +2652,21 @@ section {
   100% { transform: rotate(-40deg); opacity: 0; }
 }
 
+/* fades to the crossed-off look once the hit has played out (the letters do the moving) */
+@keyframes knocked {
+  to { opacity: 0.62; color: var(--ink-2); background: transparent; }
+}
+
 .rchip.out-mallet.striking {
+  animation: knocked 0.35s ease-out calc(var(--impact) + 0.4s) both;
+}
+
+.rchip.out-mallet.striking .w {
+  transform-origin: 50% 85%;
   animation: squash 0.7s ease-out var(--impact) both;
 }
 
-.rchip.out-mallet.striking.tier-big {
+.rchip.out-mallet.striking.tier-big .w {
   animation-name: squash-big;
   animation-duration: 0.95s;
 }
@@ -2646,7 +2676,7 @@ section {
   18% { transform: scaleY(0.35) scaleX(1.32); }
   42% { transform: scaleY(1.14) scaleX(0.94); }
   68% { transform: scaleY(0.94) scaleX(1.03); }
-  100% { transform: none; opacity: 0.62; color: var(--ink-2); background: transparent; }
+  100% { transform: none; }
 }
 
 @keyframes squash-big {
@@ -2655,7 +2685,7 @@ section {
   36% { transform: scaleY(1.25) scaleX(0.88); }
   58% { transform: scaleY(0.88) scaleX(1.08); }
   78% { transform: scaleY(1.04); }
-  100% { transform: none; opacity: 0.62; color: var(--ink-2); background: transparent; }
+  100% { transform: none; }
 }
 
 /* dizzy stars after the bonk */
@@ -2700,15 +2730,6 @@ section {
 }
 
 /* ---- UFO: flies in, hovers with its beam on (longer for big words), ZAP, then flies off */
-.rchip.out-ufo {
-  opacity: 0.45;
-  outline: 1.5px dashed var(--c);
-  outline-offset: 1px;
-}
-
-.rchip.out-ufo::after {
-  display: none;
-}
 
 .rchip.out-ufo .fx {
   left: 50%;
@@ -2788,7 +2809,470 @@ section {
 @keyframes abduct {
   0% { transform: none; }
   35% { transform: translateY(-12px) scale(1.1); opacity: 1; }
-  100% { transform: none; opacity: 0.45; color: var(--ink-2); background: transparent; }
+  100% { transform: none; opacity: 0.62; color: var(--ink-2); background: transparent; }
+}
+
+
+/* ---- anvil: hangs up high (a big word gets a ONE TON one), drops like a stone, sits on the
+   word a beat with the letters squashed flat, then topples off and the word boings back */
+.rchip.out-anvil.striking {
+  animation: knocked 0.35s ease-out calc(var(--impact) + 0.5s) both;
+}
+
+.rchip.out-anvil.striking.tier-big {
+  animation-delay: calc(var(--impact) + 0.65s);
+}
+
+.rchip.out-anvil.striking .w {
+  transform-origin: 50% 85%;
+  animation: flatten 0.8s ease-out var(--impact) both;
+}
+
+.rchip.out-anvil.striking.tier-big .w {
+  animation-name: flatten-big;
+  animation-duration: 1.05s;
+}
+
+@keyframes flatten {
+  0% { transform: none; }
+  8%, 50% { transform: scaleY(0.4) scaleX(1.3); }
+  66% { transform: scaleY(1.2) scaleX(0.92); }
+  82% { transform: scaleY(0.95) scaleX(1.02); }
+  100% { transform: none; }
+}
+
+@keyframes flatten-big {
+  0% { transform: none; }
+  6%, 55% { transform: scaleY(0.25) scaleX(1.5); }
+  68% { transform: scaleY(1.3) scaleX(0.88); }
+  84% { transform: scaleY(0.92) scaleX(1.04); }
+  100% { transform: none; }
+}
+
+.rchip.out-anvil .fx {
+  left: 50%;
+  bottom: 100%;
+  width: calc(40px * var(--s));
+  height: calc(24px * var(--s));
+  margin-left: calc(-20px * var(--s));
+  background: linear-gradient(180deg, #a4aab2, #5a5f67 55%, #3b3f45);
+  clip-path: polygon(0 5%, 24% 0, 100% 0, 100% 36%, 76% 46%, 70% 70%, 90% 100%, 10% 100%, 30% 70%, 26% 46%, 18% 36%, 0 18%);
+  animation:
+    anvil-hang var(--hold) ease-in-out both,
+    anvil-drop var(--fall) cubic-bezier(0.6, 0, 1, 0.6) var(--hold) forwards,
+    anvil-sit 0.75s ease-in var(--impact) forwards;
+}
+
+.rchip.out-anvil.tier-big .fx {
+  animation:
+    anvil-hang var(--hold) ease-in-out both,
+    anvil-drop var(--fall) cubic-bezier(0.6, 0, 1, 0.6) var(--hold) forwards,
+    anvil-sit-big 1s ease-in var(--impact) forwards;
+}
+
+.rchip.out-anvil.tier-big .fx::after {
+  content: '1 TON';
+  position: absolute;
+  left: 22%;
+  right: 0;
+  top: 2px;
+  font-family: 'Bangers', Impact, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-align: center;
+  color: #fff;
+}
+
+@keyframes anvil-hang {
+  0% { transform: translateY(-120px) scale(0.4); opacity: 0; }
+  20% { transform: translateY(-120px) scale(1.05); opacity: 1; }
+  40% { transform: translateY(-118px) rotate(-6deg); }
+  60% { transform: translateY(-120px) rotate(5deg); }
+  80% { transform: translateY(-119px) rotate(-3deg); }
+  100% { transform: translateY(-120px) rotate(0); opacity: 1; }
+}
+
+@keyframes anvil-drop {
+  from { transform: translateY(-120px); opacity: 1; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes anvil-sit {
+  0% { transform: translateY(0); opacity: 1; }
+  10%, 52% { transform: translateY(13px) rotate(0); opacity: 1; }
+  100% { transform: translate(36px, 34px) rotate(55deg); opacity: 0; }
+}
+
+@keyframes anvil-sit-big {
+  0% { transform: translateY(0); opacity: 1; }
+  8%, 56% { transform: translateY(16px) rotate(0); opacity: 1; }
+  100% { transform: translate(44px, 40px) rotate(60deg); opacity: 0; }
+}
+
+/* its shadow on the word grows as it falls */
+.rchip.out-anvil.striking::before {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: -3px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+  animation: shadow-grow var(--impact) ease-in both;
+}
+
+@keyframes shadow-grow {
+  0% { transform: scale(0.2); opacity: 0; }
+  99% { transform: none; opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* dust puffing out both sides */
+.rchip.out-anvil .fx2 {
+  left: -20px;
+  right: -20px;
+  bottom: -2px;
+  height: calc(14px * var(--s));
+  background:
+    radial-gradient(calc(8px * var(--s)) calc(6px * var(--s)) at 8% 65%, rgba(170, 160, 150, 0.85) 60%, transparent),
+    radial-gradient(calc(6px * var(--s)) calc(5px * var(--s)) at 20% 35%, rgba(170, 160, 150, 0.7) 60%, transparent),
+    radial-gradient(calc(8px * var(--s)) calc(6px * var(--s)) at 92% 65%, rgba(170, 160, 150, 0.85) 60%, transparent),
+    radial-gradient(calc(6px * var(--s)) calc(5px * var(--s)) at 80% 35%, rgba(170, 160, 150, 0.7) 60%, transparent);
+  animation: dust 0.65s ease-out var(--impact) both;
+}
+
+@keyframes dust {
+  0% { transform: scaleX(0.5); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: scaleX(1.4) translateY(-5px); opacity: 0; }
+}
+
+/* ---- boxing glove on a spring: from the side with more room (--side), winds back, then
+   SPROING, a punch that knocks the word rocking. Big words: a long wind-up and a haymaker. */
+.rchip.out-glove .fx {
+  --g: calc(15px * var(--s) - 3px);
+  left: calc(50% + var(--side, 1) * 50%);
+  top: 50%;
+  width: calc(30px * var(--s));
+  height: calc(25px * var(--s));
+  margin: calc(-12.5px * var(--s)) 0 0 calc(-15px * var(--s));
+  border-left: calc(6px * var(--s)) solid #f6f1e7;
+  border-radius: 40% 55% 55% 40% / 50%;
+  background: radial-gradient(circle at 62% 32%, rgba(255, 255, 255, 0.45) 0 16%, transparent 18%), var(--c);
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.25), 0 0 0 1.5px rgba(40, 28, 18, 0.55), 0 2px 3px rgba(0, 0, 0, 0.3);
+  animation:
+    glove-wind var(--hold) ease-in-out both,
+    glove-punch var(--fall) cubic-bezier(0.55, -0.45, 0.75, 0.9) var(--hold) forwards,
+    glove-back 0.55s ease-in var(--impact) forwards;
+}
+
+/* the thumb */
+.rchip.out-glove .fx::before {
+  content: '';
+  position: absolute;
+  left: 26%;
+  top: -22%;
+  width: 42%;
+  height: 46%;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset -2px -1px 0 rgba(0, 0, 0, 0.2), 0 0 0 1.5px rgba(40, 28, 18, 0.55);
+}
+
+/* the spring, trailing off behind it */
+.rchip.out-glove .fx::after {
+  content: '';
+  position: absolute;
+  right: calc(100% + 2px);
+  top: 50%;
+  width: 170px;
+  height: calc(10px * var(--s));
+  margin-top: calc(-5px * var(--s));
+  background: repeating-linear-gradient(100deg, #a3a3a3 0 2px, transparent 2px 6px);
+}
+
+@keyframes glove-wind {
+  0% { transform: translateX(calc(var(--side, 1) * (var(--g) + 70px))) rotate(0deg) scale(calc(-0.5 * var(--side, 1)), 0.5); opacity: 0; }
+  18% { transform: translateX(calc(var(--side, 1) * (var(--g) + 70px))) rotate(0deg) scale(calc(-1 * var(--side, 1)), 1); opacity: 1; }
+  36% { transform: translateX(calc(var(--side, 1) * (var(--g) + 84px))) rotate(-8deg) scale(calc(-1 * var(--side, 1)), 1); }
+  52% { transform: translateX(calc(var(--side, 1) * (var(--g) + 78px))) rotate(7deg) scale(calc(-1 * var(--side, 1)), 1); }
+  68% { transform: translateX(calc(var(--side, 1) * (var(--g) + 88px))) rotate(-6deg) scale(calc(-1 * var(--side, 1)), 1); }
+  84% { transform: translateX(calc(var(--side, 1) * (var(--g) + 84px))) rotate(4deg) scale(calc(-1 * var(--side, 1)), 1); }
+  100% { transform: translateX(calc(var(--side, 1) * (var(--g) + 90px))) rotate(0deg) scale(calc(-1 * var(--side, 1)), 1); opacity: 1; }
+}
+
+@keyframes glove-punch {
+  from { transform: translateX(calc(var(--side, 1) * (var(--g) + 90px))) rotate(0deg) scale(calc(-1 * var(--side, 1)), 1); opacity: 1; }
+  to { transform: translateX(calc(var(--side, 1) * (var(--g) - 6px))) rotate(0deg) scale(calc(-1 * var(--side, 1)), 1); opacity: 1; }
+}
+
+@keyframes glove-back {
+  0% { transform: translateX(calc(var(--side, 1) * (var(--g) - 6px))) rotate(0deg) scale(calc(-1 * var(--side, 1)), 1); opacity: 1; }
+  30% { transform: translateX(calc(var(--side, 1) * (var(--g) + 8px))) rotate(0deg) scale(calc(-1 * var(--side, 1)), 1); opacity: 1; }
+  100% { transform: translateX(calc(var(--side, 1) * (var(--g) + 120px))) rotate(0deg) scale(calc(-1 * var(--side, 1)), 1); opacity: 0; }
+}
+
+.rchip.out-glove.striking {
+  transform-origin: 50% 100%;
+  animation: punched 0.7s ease-out var(--impact) both;
+}
+
+.rchip.out-glove.striking.tier-big {
+  animation-name: punched-big;
+  animation-duration: 0.95s;
+}
+
+@keyframes punched {
+  0% { transform: none; }
+  15% { transform: translateX(calc(var(--side, 1) * -14px)) rotate(calc(var(--side, 1) * -9deg)) scale(0.95, 1.05); }
+  40% { transform: translateX(calc(var(--side, 1) * 4px)) rotate(calc(var(--side, 1) * 5deg)) scale(1); }
+  65% { transform: translateX(calc(var(--side, 1) * -2px)) rotate(calc(var(--side, 1) * -2deg)) scale(1); }
+  100% { transform: none; opacity: 0.62; color: var(--ink-2); background: transparent; }
+}
+
+@keyframes punched-big {
+  0% { transform: none; }
+  12% { transform: translateX(calc(var(--side, 1) * -30px)) rotate(calc(var(--side, 1) * -22deg)) scale(0.9, 1.1); }
+  34% { transform: translateX(calc(var(--side, 1) * 8px)) rotate(calc(var(--side, 1) * 10deg)) scale(1); }
+  56% { transform: translateX(calc(var(--side, 1) * -4px)) rotate(calc(var(--side, 1) * -5deg)) scale(1); }
+  78% { transform: translateX(calc(var(--side, 1) * 1px)) rotate(calc(var(--side, 1) * 2deg)) scale(1); }
+  100% { transform: none; opacity: 0.62; color: var(--ink-2); background: transparent; }
+}
+
+/* the impact star, where the glove lands */
+.rchip.out-glove .fx2 {
+  left: calc(50% + var(--side, 1) * 50%);
+  top: 50%;
+  width: calc(46px * var(--s));
+  height: calc(46px * var(--s));
+  margin: calc(-23px * var(--s)) 0 0 calc(-23px * var(--s));
+  background: radial-gradient(circle, #fff 0 22%, #ffe35c 23% 48%, transparent 50%);
+  clip-path: polygon(50% 0, 60% 34%, 96% 22%, 68% 50%, 96% 78%, 60% 66%, 50% 100%, 40% 66%, 4% 78%, 32% 50%, 4% 22%, 40% 34%);
+  animation: kaboom 0.45s ease-out var(--impact) both;
+}
+
+/* ---- wind-up chattering teeth: chatter on the spot sizing the word up (longer for big words),
+   hop over, CHOMP, give it a good shake, and hop off */
+.rchip.out-teeth .fx {
+  --gum: #e25a6e;
+  left: 50%;
+  bottom: 40%;
+  width: calc(36px * var(--s));
+  height: calc(26px * var(--s));
+  margin-left: calc(-18px * var(--s));
+  animation:
+    teeth-wait var(--hold) ease-in-out both,
+    teeth-hop var(--fall) linear var(--hold) forwards,
+    teeth-off 0.6s ease-in var(--impact) forwards;
+}
+
+.rchip.out-teeth .fx::before,
+.rchip.out-teeth .fx::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* upper jaw: gum on top, teeth below; it chatters on its hinge at the back */
+.rchip.out-teeth .fx::before {
+  top: 0;
+  border-radius: 48% 48% 3px 3px / 70% 70% 3px 3px;
+  background:
+    linear-gradient(var(--gum), var(--gum)) top / 100% 48% no-repeat,
+    repeating-linear-gradient(90deg, #fffdf6 0 calc(4px * var(--s)), #c9c2b8 calc(4px * var(--s)) calc(5px * var(--s)));
+  transform-origin: 92% 100%;
+  animation: chatter 0.1s linear infinite alternate;
+}
+
+/* lower jaw: teeth on top, gum below */
+.rchip.out-teeth .fx::after {
+  bottom: 0;
+  border-radius: 3px 3px 48% 48% / 3px 3px 70% 70%;
+  background:
+    linear-gradient(var(--gum), var(--gum)) bottom / 100% 52% no-repeat,
+    repeating-linear-gradient(90deg, #fffdf6 0 calc(4px * var(--s)), #c9c2b8 calc(4px * var(--s)) calc(5px * var(--s)));
+}
+
+@keyframes chatter {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(20deg); }
+}
+
+@keyframes teeth-wait {
+  0% { transform: translate(calc(var(--side, 1) * 78px), 0) scale(calc(0.5 * var(--side, 1)), 0.5); opacity: 0; }
+  15% { transform: translate(calc(var(--side, 1) * 78px), 0) scale(var(--side, 1), 1); opacity: 1; }
+  30% { transform: translate(calc(var(--side, 1) * 78px), -7px) scale(var(--side, 1), 1); }
+  45% { transform: translate(calc(var(--side, 1) * 78px), 0) scale(var(--side, 1), 1); }
+  60% { transform: translate(calc(var(--side, 1) * 78px), -7px) scale(var(--side, 1), 1); }
+  75% { transform: translate(calc(var(--side, 1) * 78px), 0) scale(var(--side, 1), 1); }
+  100% { transform: translate(calc(var(--side, 1) * 78px), 0) scale(var(--side, 1), 1); opacity: 1; }
+}
+
+@keyframes teeth-hop {
+  0% { transform: translate(calc(var(--side, 1) * 78px), 0) scale(var(--side, 1), 1); opacity: 1; animation-timing-function: ease-out; }
+  16% { transform: translate(calc(var(--side, 1) * 65px), -13px) scale(var(--side, 1), 1); animation-timing-function: ease-in; }
+  33% { transform: translate(calc(var(--side, 1) * 52px), 0) scale(var(--side, 1), 1); animation-timing-function: ease-out; }
+  50% { transform: translate(calc(var(--side, 1) * 39px), -13px) scale(var(--side, 1), 1); animation-timing-function: ease-in; }
+  66% { transform: translate(calc(var(--side, 1) * 26px), 0) scale(var(--side, 1), 1); animation-timing-function: ease-out; }
+  83% { transform: translate(calc(var(--side, 1) * 13px), -18px) scale(var(--side, 1), 1); animation-timing-function: ease-in; }
+  100% { transform: translate(0, 0) scale(var(--side, 1), 1); opacity: 1; }
+}
+
+@keyframes teeth-off {
+  0% { transform: translate(0, 0) rotate(0deg) scale(var(--side, 1), 1); opacity: 1; }
+  40% { transform: translate(calc(var(--side, 1) * -8px), -20px) rotate(calc(var(--side, 1) * -14deg)) scale(var(--side, 1), 1); opacity: 1; }
+  100% { transform: translate(calc(var(--side, 1) * -70px), 12px) rotate(calc(var(--side, 1) * -30deg)) scale(var(--side, 1), 1); opacity: 0; }
+}
+
+.rchip.out-teeth.striking {
+  animation: chomped 0.75s ease-out var(--impact) both;
+}
+
+.rchip.out-teeth.striking.tier-big {
+  animation-name: chomped-big;
+  animation-duration: 1s;
+}
+
+@keyframes chomped {
+  0% { transform: none; }
+  10% { transform: scale(0.82, 1.12); }
+  22% { transform: rotate(-7deg); }
+  34% { transform: rotate(6deg); }
+  46% { transform: rotate(-4deg); }
+  58% { transform: rotate(2deg); }
+  100% { transform: none; opacity: 0.62; color: var(--ink-2); background: transparent; }
+}
+
+@keyframes chomped-big {
+  0% { transform: none; }
+  8% { transform: scale(0.72, 1.2); }
+  18% { transform: rotate(-12deg); }
+  28% { transform: rotate(11deg); }
+  38% { transform: rotate(-9deg); }
+  48% { transform: rotate(7deg); }
+  60% { transform: rotate(-3deg); }
+  100% { transform: none; opacity: 0.62; color: var(--ink-2); background: transparent; }
+}
+
+/* crumbs */
+.rchip.out-teeth .fx2 {
+  left: 50%;
+  top: 0;
+  width: calc(44px * var(--s));
+  height: calc(22px * var(--s));
+  margin: calc(-12px * var(--s)) 0 0 calc(-22px * var(--s));
+  background:
+    radial-gradient(circle calc(2.2px * var(--s)) at 8% 55%, #b08a55 96%, transparent),
+    radial-gradient(circle calc(1.8px * var(--s)) at 28% 15%, #c9a36b 96%, transparent),
+    radial-gradient(circle calc(2px * var(--s)) at 52% 0%, #b08a55 96%, transparent),
+    radial-gradient(circle calc(1.8px * var(--s)) at 74% 20%, #c9a36b 96%, transparent),
+    radial-gradient(circle calc(2.2px * var(--s)) at 94% 60%, #b08a55 96%, transparent);
+  animation: crumbs 0.6s ease-out var(--impact) both;
+}
+
+@keyframes crumbs {
+  0% { transform: scale(0.4); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: scale(1.7) translateY(-8px); opacity: 0; }
+}
+
+/* ---- a grumpy little storm cloud: drifts in from the side with more room, rumbles (longer
+   and darker for big words), then KRAK, a lightning bolt, and the word fizzes */
+.rchip.out-cloud .fx {
+  left: 50%;
+  top: calc(-42px * var(--s));
+  width: calc(46px * var(--s));
+  height: calc(24px * var(--s));
+  margin-left: calc(-23px * var(--s));
+  background:
+    radial-gradient(circle calc(1.6px * var(--s)) at 38% 62%, #2b2f36 96%, transparent),
+    radial-gradient(circle calc(1.6px * var(--s)) at 60% 62%, #2b2f36 96%, transparent),
+    radial-gradient(circle calc(8px * var(--s)) at 24% 62%, #8e959f 96%, transparent),
+    radial-gradient(circle calc(11px * var(--s)) at 48% 46%, #9aa1ab 96%, transparent),
+    radial-gradient(circle calc(8px * var(--s)) at 74% 58%, #8e959f 96%, transparent),
+    radial-gradient(calc(20px * var(--s)) calc(7px * var(--s)) at 50% 74%, #858c96 96%, transparent);
+  animation:
+    cloud-in var(--fall) cubic-bezier(0.2, 0.7, 0.3, 1) both,
+    cloud-rumble var(--hold) linear var(--fall) forwards,
+    cloud-off 0.7s ease-in calc(var(--impact) + 0.15s) forwards;
+}
+
+@keyframes cloud-in {
+  from { transform: translateX(calc(var(--side, 1) * 130px)) scale(0.7); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes cloud-rumble {
+  0% { transform: none; filter: brightness(1); }
+  20% { transform: translate(-2px, 1px); }
+  40% { transform: translate(2px, -1px) scale(1.04); filter: brightness(0.8); }
+  60% { transform: translate(-2px, 0) scale(1.06); }
+  80% { transform: translate(2px, 1px) scale(1.08); filter: brightness(0.65); }
+  100% { transform: scale(1.08); filter: brightness(0.6); }
+}
+
+@keyframes cloud-off {
+  from { transform: none; opacity: 1; }
+  to { transform: translate(calc(var(--side, 1) * -80px), -16px) scale(0.8); opacity: 0; }
+}
+
+/* the bolt, flickering */
+.rchip.out-cloud .fx2 {
+  left: 50%;
+  top: calc(-22px * var(--s));
+  width: calc(16px * var(--s));
+  height: calc(22px * var(--s) + 14px);
+  margin-left: calc(-8px * var(--s));
+  background: #ffe14a;
+  clip-path: polygon(60% 0, 12% 55%, 44% 55%, 22% 100%, 88% 38%, 56% 38%, 84% 0);
+  animation: bolt 0.5s linear var(--impact) both;
+}
+
+.rchip.out-cloud.tier-big .fx2 {
+  animation-duration: 0.8s;
+}
+
+@keyframes bolt {
+  0% { opacity: 0; }
+  1%, 14% { opacity: 1; }
+  15%, 27% { opacity: 0.15; }
+  28%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.rchip.out-cloud.striking {
+  animation: zapped 0.8s ease-out var(--impact) both;
+}
+
+@keyframes zapped {
+  0% { background: rgba(120, 88, 48, 0.1); }
+  6%, 35% { background: #fff6a8; color: #1d1d1d; box-shadow: 0 0 0 2px #ffe14a, 0 0 14px 4px rgba(255, 225, 74, 0.75); }
+  100% { opacity: 0.62; color: var(--ink-2); background: transparent; box-shadow: none; }
+}
+
+.rchip.out-cloud.striking .w {
+  animation: fizz-letters 0.45s linear var(--impact) both;
+}
+
+.rchip.out-cloud.striking.tier-big .w {
+  animation-duration: 0.75s;
+}
+
+@keyframes fizz-letters {
+  0%, 100% { transform: none; }
+  12% { transform: translate(-2px, 1px); }
+  25% { transform: translate(2px, -1px); }
+  37% { transform: translate(-1px, -1px); }
+  50% { transform: translate(2px, 1px); }
+  62% { transform: translate(-2px, 0); }
+  75% { transform: translate(1px, -1px); }
+  88% { transform: translate(-1px, 1px); }
 }
 
 /* the bottom Skip button while the reveal plays */

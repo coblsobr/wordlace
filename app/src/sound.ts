@@ -115,11 +115,12 @@ function noise(a: { c: AudioContext; out: GainNode }, at: number, dur: number, f
 const PENTA = [0, 2, 4, 7, 9];
 const step = (n: number) => 392 * Math.pow(2, (PENTA[n % 5] + 12 * Math.floor(n / 5)) / 12);
 
-export type RevealStyle = 'bowl' | 'bomb' | 'mallet' | 'ufo';
+export type RevealStyle = 'bowl' | 'bomb' | 'mallet' | 'ufo' | 'anvil' | 'glove' | 'teeth' | 'cloud';
 
 /**
  * A round reveal's hit, in two parts so the sound lands with the picture: the run-up (a bomb
- * whistling down, a ball rumbling along, a mallet winding up, a saucer humming in) lasting
+ * whistling down, a ball rumbling along, a mallet winding up, a saucer humming in, an anvil
+ * whooshing down, a glove's spring being wound, teeth chattering, thunder rumbling) lasting
  * `ms`, then the impact. Big words get a bigger impact.
  */
 export function revealSound(style: RevealStyle, phase: 'approach' | 'impact', o: { ms?: number; big?: boolean } = {}) {
@@ -143,6 +144,23 @@ export function revealSound(style: RevealStyle, phase: 'approach' | 'impact', o:
       case 'ufo':
         for (let k = 0; k * 0.07 < len; k++) tone(a, k % 2 ? 600 : 760, t + k * 0.07, 0.08, { gain: 0.05 });
         break;
+      case 'anvil':
+        // air rushing past, faster and faster
+        noise(a, t, len, 300, big ? 0.4 : 0.3, 2400);
+        break;
+      case 'glove': {
+        // the spring winding up, click click click... then SPROING
+        const wind = Math.max(0, len - 0.16);
+        for (let k = 0; k * 0.06 < wind; k++) noise(a, t + k * 0.06, 0.02, 2600, 0.22);
+        tone(a, 260, t + wind, 0.16, { gain: 0.07, type: 'square', to: 1300 });
+        break;
+      }
+      case 'teeth':
+        for (let k = 0; k * 0.055 < len; k++) noise(a, t + k * 0.055, 0.018, 3400, 0.26);
+        break;
+      case 'cloud':
+        noise(a, t, len, 70, big ? 0.7 : 0.5, 130);
+        break;
     }
     return;
   }
@@ -163,6 +181,36 @@ export function revealSound(style: RevealStyle, phase: 'approach' | 'impact', o:
       break;
     case 'ufo':
       tone(a, big ? 1800 : 1400, t, big ? 0.4 : 0.24, { gain: 0.11, type: 'square', to: 160 });
+      break;
+    case 'anvil': {
+      // CLANG: a thud and a ringing lump of iron
+      const f = big ? 330 : 440;
+      tone(a, big ? 70 : 85, t, 0.3, { gain: big ? 0.4 : 0.3, to: 40 });
+      [1, 2.76, 5.4].forEach((m, i) => tone(a, f * m, t, (big ? 1.1 : 0.7) / (i + 1), { gain: 0.1 / (i + 1) }));
+      noise(a, t, 0.05, 1400, 0.4);
+      break;
+    }
+    case 'glove':
+      noise(a, t, 0.12, 320, big ? 0.9 : 0.7);
+      tone(a, big ? 140 : 170, t, 0.16, { gain: 0.3, to: 70 });
+      if (big) {
+        // ding ding!
+        tone(a, 1480, t + 0.18, 0.7, { gain: 0.08 });
+        tone(a, 1480, t + 0.42, 0.8, { gain: 0.08 });
+      }
+      break;
+    case 'teeth':
+      for (let k = 0; k < (big ? 3 : 2); k++) {
+        tone(a, 210, t + k * 0.1, 0.08, { gain: 0.25, to: 90 });
+        noise(a, t + k * 0.1, 0.09, 1300, 0.45);
+      }
+      if (big) tone(a, 320, t + 0.36, 0.2, { gain: 0.12, type: 'triangle', to: 150 });
+      break;
+    case 'cloud':
+      // KRAK: a sharp crack, a fizz, and the thunder rolling off
+      noise(a, t, 0.07, 5000, 0.7);
+      tone(a, 2400, t, 0.25, { gain: 0.07, type: 'square', to: 150 });
+      noise(a, t + 0.03, big ? 1.2 : 0.8, 90, big ? 0.8 : 0.55, 50);
       break;
   }
 }

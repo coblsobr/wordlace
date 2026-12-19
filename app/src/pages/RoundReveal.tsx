@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { RevealPlayer, RoundReveal } from '../../../shared/api';
 import { post } from '../api';
@@ -13,9 +13,10 @@ import { plural, upper } from '../util';
 import { haptic } from '../haptics';
 import { revealSound, sound } from '../sound';
 
-/** How a player knocks your shared words out, old-bowling-alley-cartoon style: each player in
-    a round gets a different one, and the mix changes from round to round. */
-const STYLES = ['bowl', 'bomb', 'mallet', 'ufo'] as const;
+/** How your shared words get knocked out, old-bowling-alley-cartoon style. Every hit uses the
+    next one in a shuffled deck, so even a one-on-one shows a good mix, never the same twice in
+    a row; the shuffle is fixed per round, so a replay looks the same. */
+const STYLES = ['bowl', 'bomb', 'mallet', 'ufo', 'anvil', 'glove', 'teeth', 'cloud'] as const;
 type Style = (typeof STYLES)[number];
 
 /** What flashes up on the screen with each hit. */
@@ -23,15 +24,45 @@ const SHOUTS: Record<Style, string[]> = {
   bowl: ['STRIKE!', 'BONK!', 'PIN POW!', 'KER-PLUNK!'],
   bomb: ['KA-BOOM!', 'KABLAM!', 'BOOM!'],
   mallet: ['WHAM!', 'SPLAT!', 'THWACK!', 'BOINK!'],
-  ufo: ['ZAP!', 'YOINK!', 'ZWOOP!', 'BEAM ME UP!'],
+  ufo: ['YOINK!', 'ZWOOP!', 'BEAM ME UP!', 'ABDUCTED!'],
+  anvil: ['CLANG!', 'KLONK!', 'THUD!', 'CLUNK!'],
+  glove: ['POW!', 'SOCK!', 'KAPOW!', 'BIFF!'],
+  teeth: ['CHOMP!', 'MUNCH!', 'NOM NOM!', 'CRUNCH!'],
+  cloud: ['KRAKOOM!', 'FZZZT!', 'CRACKLE!', 'ZZZAP!'],
 };
+
+/** Deals styles from a shuffled deck seeded by the round, reshuffling when it runs out. */
+function styleDealer(seed: number) {
+  // mulberry32: well mixed even for neighbouring seeds, so round 2 doesn't start like round 1
+  let s = Math.imul(seed, 0x9e3779b1) >>> 0;
+  const rand = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), s | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+  };
+  let deck: Style[] = [];
+  let last: Style | null = null;
+  return (): Style => {
+    if (!deck.length) {
+      deck = [...STYLES];
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      if (deck[deck.length - 1] === last) [deck[0], deck[deck.length - 1]] = [deck[deck.length - 1], deck[0]];
+    }
+    last = deck.pop()!;
+    return last;
+  };
+}
 
 type Frame =
   | { t: 'intro'; dur: number }
   | { t: 'enter'; o: number; dur: number } // a player steps up
   // ...and knocks out words you both found. `hold` is the wind-up before the prop moves
   // (bigger words get one), `fall` how long it takes to arrive; it hits at hold + fall.
-  | { t: 'strike'; o: number; words: string[]; tier: Tier; hold: number; fall: number; dur: number }
+  | { t: 'strike'; o: number; words: string[]; style: Style; tier: Tier; hold: number; fall: number; dur: number }
   | { t: 'clear'; o: number; dur: number } // they had none of yours (left)
   | { t: 'sweep'; dur: number } // words the others shared between themselves go too
   | { t: 'lit'; n: number; dur: number } // your words that score light up
@@ -59,7 +90,6 @@ interface Plan {
   focus: RevealPlayer;
   /** The other players who played, in the order they step up. */
   opps: RevealPlayer[];
-  styles: Style[];
   /** How many of the focus player's words each opponent also found. */
   sharedCount: number[];
 }
@@ -78,7 +108,7 @@ function buildPlan(data: RoundReveal, meId: number): Plan {
   const opps = played
     .filter((p) => p.user.id !== focus.user.id)
     .sort((a, b) => sharedWith(b).length - sharedWith(a).length || a.user.username.localeCompare(b.user.username));
-  const styles = opps.map((_, i) => STYLES[(data.id + i) % STYLES.length]);
+  const deal = styleDealer(data.id);
 
   const frames: Frame[] = [{ t: 'intro', dur: 1400 }];
   const gone = new Set<string>();
@@ -103,7 +133,7 @@ function buildPlan(data: RoundReveal, meId: number): Plan {
     for (const words of groups) {
       const tier = tierOf(Math.max(...words.map((w) => points.get(w)!)));
       const { hold, fall, after } = TIMING[tier];
-      frames.push({ t: 'strike', o: i, words, tier, hold, fall, dur: hold + fall + after });
+      frames.push({ t: 'strike', o: i, words, style: deal(), tier, hold, fall, dur: hold + fall + after });
       words.forEach((w) => gone.add(w));
     }
   });
@@ -113,7 +143,7 @@ function buildPlan(data: RoundReveal, meId: number): Plan {
   const litDur = unique ? clamp(4200 / unique, 220, 420) : 0;
   for (let n = 1; n <= unique; n++) frames.push({ t: 'lit', n, dur: litDur });
   frames.push({ t: 'totals', dur: 0 });
-  return { frames, focus, opps, styles, sharedCount: opps.map((o) => sharedWith(o).length) };
+  return { frames, focus, opps, sharedCount: opps.map((o) => sharedWith(o).length) };
 }
 
 /** "you", "Sam" and "you, Sam and Jo". */
@@ -123,6 +153,8 @@ function nameList(names: string[]): string {
 }
 
 function StandingRow({ p, target, run, rank, isMe, winner }: { p: RevealPlayer; target: number; run: boolean; rank: number; isMe: boolean; winner: boolean }) {
+  // On screen from the start of the reveal with last round's totals; this round's points fill in
+  // at the end, in space already held for them, so nothing around it moves.
   const total = useCountUp(p.totalBefore, p.totalAfter, run, 1100);
   const [grown, setGrown] = useState(false);
   useEffect(() => {
@@ -132,14 +164,14 @@ function StandingRow({ p, target, run, rank, isMe, winner }: { p: RevealPlayer; 
   }, [run]);
   const pct = (v: number) => `${Math.min(100, (v / target) * 100)}%`;
   return (
-    <div className={`standing reveal-standing ${isMe ? 'me' : ''} ${winner ? 'winner' : ''}`} style={{ animationDelay: `${rank * 90}ms` }}>
-      <span className="rank">{winner ? <Icon name="trophy" size={20} className="gold" /> : rank + 1}</span>
+    <div data-uid={p.user.id} className={`standing reveal-standing ${isMe ? 'me' : ''} ${winner && run ? 'winner' : ''}`} style={{ animationDelay: `${rank * 90}ms` }}>
+      <span className="rank">{winner && run ? <Icon name="trophy" size={20} className="gold" /> : rank + 1}</span>
       <Avatar user={p.user} size={30} />
       <div className="grow">
         <div className="standing-top">
           <span className="row-title">{isMe ? 'You' : p.user.username}</span>
           <span className="standing-total">
-            <span className={`gain ${p.score ? '' : 'zero'}`}>+{p.score}</span>
+            <span className={`gain ${p.score ? '' : 'zero'} ${run ? '' : 'later'}`}>+{p.score}</span>
             <b>{total}</b>
             <span className="muted">/{target}</span>
           </span>
@@ -192,7 +224,7 @@ export function RoundRevealPage() {
     if (f.t === 'lit' && f.n > 1) sound('lit', f.n);
     if (f.t === 'totals' && data?.match.status === 'finished') sound('win');
     if (f.t !== 'strike') return;
-    const style = plan.styles[f.o];
+    const style = f.style;
     const big = f.tier === 'big';
     revealSound(style, 'approach', { ms: impactAt(f), big });
     const t = setTimeout(() => {
@@ -210,6 +242,33 @@ export function RoundRevealPage() {
     }, impactAt(f));
     return () => clearTimeout(t);
   }, [plan, idx, data?.match.status]);
+
+  // Where each of the focus sheet's words sits: props that come in from the side come from the
+  // side with more room. Words never move during the reveal, so this only needs measuring once.
+  const sides = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const sheet = stage.current?.querySelector<HTMLElement>('.showdown-sheet');
+    if (!sheet || sides.current.size) return;
+    const mid = sheet.offsetWidth / 2;
+    for (const el of sheet.querySelectorAll<HTMLElement>('.rchip[data-word]')) {
+      sides.current.set(el.dataset.word!, el.offsetLeft + el.offsetWidth / 2 < mid ? 1 : -1);
+    }
+  });
+
+  // The scoreboard re-sorts when this round's points go in: rows slide to their new places.
+  const board = useRef<HTMLDivElement>(null);
+  const rowTops = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const rows = board.current ? [...board.current.querySelectorAll<HTMLElement>('[data-uid]')] : [];
+    for (const r of rows) {
+      const top = r.offsetTop;
+      const was = rowTops.current.get(r.dataset.uid!);
+      if (was !== undefined && was !== top) {
+        r.animate([{ transform: `translateY(${was - top}px)` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(0.3, 0.8, 0.3, 1)' });
+      }
+      rowTops.current.set(r.dataset.uid!, top);
+    }
+  });
 
   // Once the standings are in, announce any badge this round earned (a first win, say).
   const checkBadges = useBadgeCheck();
@@ -242,16 +301,17 @@ export function RoundRevealPage() {
     );
   }
 
-  const { frames, focus, opps, styles, sharedCount } = plan;
+  const { frames, focus, opps, sharedCount } = plan;
   const frame = frames[idx];
   // Which of the focus player's words have been knocked out so far, and by whom.
   const outBy = new Map<string, number>();
+  const styleOf = new Map<string, Style>();
   let lit = 0;
   let swept = false;
   let active = -1;
   for (let i = 0; i <= idx; i++) {
     const f = frames[i];
-    if (f.t === 'strike') for (const w of f.words) outBy.set(w, f.o);
+    if (f.t === 'strike') for (const w of f.words) (outBy.set(w, f.o), styleOf.set(w, f.style));
     if (f.t === 'enter') active = f.o;
     if (f.t === 'lit') lit = f.n;
     if (f.t === 'sweep') swept = true;
@@ -268,6 +328,8 @@ export function RoundRevealPage() {
   const litWords = new Set(focusUnique.slice(0, done ? focusUnique.length : lit).map((w) => w.word));
   const running = focusUnique.slice(0, done ? focusUnique.length : lit).reduce((n, w) => n + w.points, 0);
   const ranked = [...data.players].sort((a, b) => b.totalAfter - a.totalAfter || b.score - a.score);
+  // The scoreboard shows last round's order until the points are in, then re-sorts.
+  const rankedBefore = [...data.players].sort((a, b) => b.totalBefore - a.totalBefore || a.user.username.localeCompare(b.user.username));
   const iWon = data.match.winnerId === me.id;
   const winner = data.players.find((p) => p.user.id === data.match.winnerId);
   const amPlaying = data.players.some((p) => p.user.id === me.id);
@@ -313,7 +375,7 @@ export function RoundRevealPage() {
   let shout: { kind: string; text: string; small?: string; color?: string } | null = null;
   if (frame.t === 'enter') shout = { kind: 'marquee', small: 'Here comes', text: `${nameOf(opps[frame.o]).toUpperCase()}!`, color: opps[frame.o].user.color };
   else if (frame.t === 'strike') {
-    const list = SHOUTS[styles[frame.o]];
+    const list = SHOUTS[frame.style];
     shout = { kind: 'pow', text: list[idx % list.length], color: opps[frame.o].user.color };
   } else if (frame.t === 'clear') shout = { kind: 'pow', text: sharedCount[frame.o] ? 'TOO LATE!' : 'GUTTER BALL!', color: opps[frame.o].user.color };
   else if (frame.t === 'lit' && frame.n === 1) shout = { kind: 'pow', text: 'STILL STANDING!', color: '#2fa36b' };
@@ -410,12 +472,14 @@ export function RoundRevealPage() {
                 const by = outBy.get(w.word);
                 const out = by !== undefined || (done && w.sharedWith.length > 0);
                 const o = by !== undefined ? opps[by] : opps.find((x) => w.sharedWith.includes(x.user.id));
-                const style = by !== undefined ? styles[by] : 'bowl';
+                const style = styleOf.get(w.word) ?? 'bowl';
                 const also = w.sharedWith.filter((uid) => uid !== o?.user.id);
                 const hitting = frame.t === 'strike' && striking.has(w.word);
                 const vars: Record<string, string> = {};
                 if (o) vars['--c'] = o.user.color;
                 if (hitting) {
+                  // which side has more room for things that come in from the side
+                  vars['--side'] = String(sides.current.get(w.word) ?? 1);
                   vars['--hold'] = `${frame.hold}ms`;
                   vars['--fall'] = `${frame.fall}ms`;
                   vars['--impact'] = `${impactAt(frame)}ms`;
@@ -423,6 +487,7 @@ export function RoundRevealPage() {
                 return (
                   <button
                     key={w.word}
+                    data-word={w.word}
                     className={[
                       'rchip',
                       out ? `out out-${style}` : '',
@@ -433,7 +498,7 @@ export function RoundRevealPage() {
                     aria-expanded={picked?.player === focus.user.id && picked.word === w.word}
                     onClick={() => setPicked((cur) => (cur?.word === w.word && cur.player === focus.user.id ? null : { word: w.word, player: focus.user.id }))}
                   >
-                    {upper(w.word)}
+                    <span className="w">{upper(w.word)}</span>
                     {striking.has(w.word) && (
                       <>
                         <i className="fx" aria-hidden />
@@ -463,64 +528,36 @@ export function RoundRevealPage() {
         </button>
       )}
 
-      {done && (
-        <section className="card reveal-standings">
-          {data.match.status === 'finished' && winner && (
-            <div className="winner-banner big">
-              <span className="trophy">
-                <Icon name="trophy" size={30} />
-              </span>
-              <div>
-                <strong>{iWon ? 'You win the game!' : `${winner.user.username} wins the game!`}</strong>
-                <div className="muted small">First to {data.match.targetScore}</div>
-              </div>
+      {/* The scoreboard is there all along, so the sheets below it never get pushed down; this
+          round's points fill in at the end. */}
+      <section className={`card reveal-standings ${done ? 'in' : ''}`}>
+        {data.match.status === 'finished' && winner && (
+          <div className={`winner-banner big ${done ? '' : 'waiting'}`}>
+            <span className="trophy">
+              <Icon name="trophy" size={30} />
+            </span>
+            <div>
+              <strong>{done ? (iWon ? 'You win the game!' : `${winner.user.username} wins the game!`) : 'Final round…'}</strong>
+              <div className="muted small">First to {data.match.targetScore}</div>
             </div>
-          )}
-          {ranked.map((p, i) => (
+          </div>
+        )}
+        <div ref={board} className="reveal-board-rows">
+          {(done ? ranked : rankedBefore).map((p, i) => (
             <StandingRow key={p.user.id} p={p} rank={i} target={data.match.targetScore} run={done} isMe={p.user.id === me.id} winner={p.user.id === data.match.winnerId} />
           ))}
-          <div className="reveal-actions">
-            {data.match.status === 'active' && data.match.nextRoundId && amPlaying && (
-              <button className="btn big pulse" onClick={() => nav(`/play/round/${data.match.nextRoundId}`)}>
-                <Icon name="play" size={18} /> Play round {data.number + 1}
-              </button>
-            )}
-            <Link className="btn ghost" to={`/groups/${data.groupId}`}>
-              Back to the match
-            </Link>
-          </div>
-        </section>
-      )}
-
-      {done && (realShared.length > 0 || data.sharedTries.length > 0) && (
-        <section className="card tried-together">
-          <h3 className="card-title">Tried by more than one of you</h3>
-          {realShared.length > 0 && (
-            <>
-              <div className="tt-label">Words, crossed off</div>
-              {realShared.map(([word, by]) => (
-                <div key={word} className="tt-row">
-                  <span className="tt-word">{upper(word)}</span>
-                  <span className="tt-who">{who(by)}</span>
-                  <AvatarStack users={usersOf(by)} max={4} size={20} />
-                </div>
-              ))}
-            </>
+        </div>
+        <div className="reveal-actions">
+          {data.match.status === 'active' && data.match.nextRoundId && amPlaying && (
+            <button className={`btn big ${done ? 'pulse' : ''}`} onClick={() => nav(`/play/round/${data.match.nextRoundId}`)}>
+              <Icon name="play" size={18} /> Play round {data.number + 1}
+            </button>
           )}
-          {data.sharedTries.length > 0 && (
-            <>
-              <div className="tt-label">Not words</div>
-              {data.sharedTries.map(({ word, by }) => (
-                <div key={word} className="tt-row nope">
-                  <span className="tt-word">{upper(word)}</span>
-                  <span className="tt-who">tried by {who(by)}</span>
-                  <AvatarStack users={usersOf(by)} max={4} size={20} />
-                </div>
-              ))}
-            </>
-          )}
-        </section>
-      )}
+          <Link className="btn ghost" to={`/groups/${data.groupId}`}>
+            Back to the match
+          </Link>
+        </div>
+      </section>
 
       {data.players.length > 1 && (
         <div className={`sheets n${Math.min(data.players.length - 1, 8)}`}>
@@ -556,8 +593,9 @@ export function RoundRevealPage() {
                             onClick={() => setPicked((cur) => (cur?.word === w.word && cur.player === p.user.id ? null : { word: w.word, player: p.user.id }))}
                           >
                             {upper(w.word)}
-                            {out && <sup>×{w.sharedWith.length + 1}</sup>}
-                            {done && !w.sharedWith.length && <small>+{w.points}</small>}
+                            {/* both labels always take their space, so nothing shifts when they show */}
+                            {w.sharedWith.length > 0 && <sup className={out ? '' : 'later'}>×{w.sharedWith.length + 1}</sup>}
+                            {!w.sharedWith.length && <small className={done ? '' : 'later'}>+{w.points}</small>}
                           </button>
                         );
                       })}
@@ -571,6 +609,36 @@ export function RoundRevealPage() {
               );
             })}
         </div>
+      )}
+
+      {done && (realShared.length > 0 || data.sharedTries.length > 0) && (
+        <section className="card tried-together">
+          <h3 className="card-title">Tried by more than one of you</h3>
+          {realShared.length > 0 && (
+            <>
+              <div className="tt-label">Words, crossed off</div>
+              {realShared.map(([word, by]) => (
+                <div key={word} className="tt-row">
+                  <span className="tt-word">{upper(word)}</span>
+                  <span className="tt-who">{who(by)}</span>
+                  <AvatarStack users={usersOf(by)} max={4} size={20} />
+                </div>
+              ))}
+            </>
+          )}
+          {data.sharedTries.length > 0 && (
+            <>
+              <div className="tt-label">Not words</div>
+              {data.sharedTries.map(({ word, by }) => (
+                <div key={word} className="tt-row nope">
+                  <span className="tt-word">{upper(word)}</span>
+                  <span className="tt-who">tried by {who(by)}</span>
+                  <AvatarStack users={usersOf(by)} max={4} size={20} />
+                </div>
+              ))}
+            </>
+          )}
+        </section>
       )}
 
       {done && data.match.status === 'finished' && <Confetti key={idx} />}
