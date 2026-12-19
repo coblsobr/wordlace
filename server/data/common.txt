@@ -7276,7 +7276,6 @@ cowhide
 cowhides
 cowing
 cows
-cox
 coy
 coyote
 coyotes
@@ -17194,7 +17193,6 @@ inquiry
 inquisition
 inquisitions
 inquisitive
-ins
 insane
 insanely
 insanity
@@ -19944,7 +19942,6 @@ marveled
 marveling
 marvelous
 marvels
-mas
 mascara
 mascaras
 mascot
@@ -23261,7 +23258,6 @@ partridges
 parts
 party
 partying
-pas
 pass
 passable
 passage
@@ -25849,7 +25845,6 @@ pyre
 pyres
 python
 pythons
-qua
 quack
 quacked
 quacking
@@ -36820,7 +36815,6 @@ worthiest
 worthless
 worthwhile
 worthy
-wot
 would
 wound
 wounded

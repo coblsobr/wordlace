@@ -12,6 +12,24 @@ tis
 utes
 eff
 
+# Abbreviations and fragments: if a word only looks right in capitals or with a period
+# (NASA, I.D., in. for inch), it doesn't count; laser, radar and snafu read fine in lowercase
+cos
+cox
+deb
+gen
+hie
+ins
+mas
+meg
+mil
+nth
+pas
+pol
+qua
+sol
+wot
+
 # Odd forms of tiny words (ids: ID is still written as an abbreviation, I.D.)
 dos
 ids

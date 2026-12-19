@@ -11485,7 +11485,6 @@ cortisone
 coruscating
 corvette
 corvettes
-cos
 cosier
 cosies
 cosiest
@@ -11807,10 +11806,6 @@ cowshed
 cowsheds
 cowslip
 cowslips
-cox
-coxed
-coxes
-coxing
 coxswain
 coxswains
 coy
@@ -13071,7 +13066,6 @@ deathly
 deaths
 deathtrap
 deathtraps
-deb
 debacle
 debacles
 debar
@@ -13116,7 +13110,6 @@ debriefing
 debriefings
 debriefs
 debris
-debs
 debt
 debtor
 debtors
@@ -22329,7 +22322,6 @@ gem
 gems
 gemstone
 gemstones
-gen
 gendarme
 gendarmes
 gender
@@ -25010,9 +25002,6 @@ hideouts
 hides
 hiding
 hidings
-hie
-hied
-hieing
 hierarchical
 hierarchically
 hierarchies
@@ -27612,7 +27601,6 @@ inquisitors
 inroad
 inroads
 inrush
-ins
 insalubrious
 insane
 insanely
@@ -31985,7 +31973,6 @@ marvelous
 marvelously
 marvels
 marzipan
-mas
 mascara
 mascaras
 mascot
@@ -32384,7 +32371,6 @@ meetinghouse
 meetinghouses
 meetings
 meets
-meg
 megabit
 megabits
 megabucks
@@ -32405,7 +32391,6 @@ megaton
 megatons
 megawatt
 megawatts
-megs
 meiosis
 melamine
 melancholia
@@ -32865,7 +32850,6 @@ mike
 miked
 mikes
 miking
-mil
 mild
 milder
 mildest
@@ -35343,7 +35327,6 @@ nowhere
 noxious
 nozzle
 nozzles
-nth
 nuance
 nuanced
 nuances
@@ -37569,7 +37552,6 @@ partygoers
 partying
 parvenu
 parvenus
-pas
 pass
 passable
 passably
@@ -39538,7 +39520,6 @@ pokier
 pokiest
 poking
 poky
-pol
 polar
 polarisation
 polarise
@@ -39642,7 +39623,6 @@ pollution
 pollywog
 pollywogs
 polo
-pols
 poltergeist
 poltergeists
 polyandry
@@ -41807,7 +41787,6 @@ pyrotechnic
 pyrotechnics
 python
 pythons
-qua
 quack
 quacked
 quackery
@@ -49538,7 +49517,6 @@ sojourn
 sojourned
 sojourning
 sojourns
-sol
 solace
 solaced
 solaces
@@ -49604,7 +49582,6 @@ soloing
 soloist
 soloists
 solos
-sols
 solstice
 solstices
 solubility
@@ -59838,7 +59815,6 @@ worthless
 worthlessness
 worthwhile
 worthy
-wot
 would
 wound
 wounded
