@@ -2068,6 +2068,8 @@ ants	=ant:n
 antsier	=antsy:a
 antsiest	=antsy:a
 antsy	a:nervous and unable to relax
+anus	n:the excretory opening at the end of the alimentary canal
+anuses	=anus:n
 anvil	n:a heavy block of iron or steel on which hot metals are shaped by hammering
 anvils	=anvil:n
 anxieties	=anxiety:n
@@ -2607,9 +2609,11 @@ arrows	=arrow:n
 arroyo	n:a stream or brook
 arroyos	=arroyo:n
 arse	n:the fleshy part of the human body that you sit on|~v:arse about: be lazy or idle
+arsed	=arse:v
 arsenal	n:all the weapons and equipment that a country has
 arsenals	=arsenal:n
 arsenic	n:a white powdered poisonous trioxide of arsenic
+arses	=arse:n
 arsing	=arse:v
 arson	n:malicious burning to destroy property
 arsonist	n:a criminal who illegally sets fire to property
@@ -2755,6 +2759,7 @@ aspirin	n:the acetylated derivative of salicylic acid
 aspiring	=aspire:v|a:desiring or striving for recognition or advancement
 aspirins	=aspirin:n
 asps	=asp:n
+ass	n:the fleshy part of the human body that you sit on
 assail	v:attack someone physically or emotionally
 assailant	n:someone who attacks
 assailants	=assailant:n
@@ -2804,6 +2809,7 @@ assertive	a:aggressively self-assured
 assertively	r:in an assertive manner
 assertiveness	n:aggressive self-assurance
 asserts	=assert:v
+asses	=ass:n
 assess	v:evaluate or estimate the nature, quality, ability, extent, or significance of
 assessed	=assess:v
 assesses	=assess:v
@@ -3195,6 +3201,7 @@ autocrat	n:a cruel and oppressive dictator
 autocratic	a:offensively self-assured or given to exercising usually unwarranted power
 autocratically	r:in an autocratic manner
 autocrats	=autocrat:n
+autoerotic	a:sexually satisfying yourself
 autofocus	n:an optical device for focussing a camera or other instrument automatically
 autofocuses	=autofocus:n
 autograph	n:something written by one's own hand|~v:mark with one's signature
@@ -3658,6 +3665,9 @@ ballpoint	n:a pen that has a small metal ball as the point of transfer of ink to
 ballpoints	=ballpoint:n
 ballroom	n:large room used mainly for dancing
 ballrooms	=ballroom:n
+balls	=ball:n
+ballsed	v:made a mess of something, as in “ballsed it up”
+ballsing	v:making a mess of something, as in “ballsing it up”
 ballyhoo	n:blatant or sensational promotion|~v:advertize noisily or blatantly
 ballyhooed	=ballyhoo:v
 ballyhooing	=ballyhoo:v
@@ -3832,6 +3842,7 @@ barcodes	=barcode:n
 bard	n:a lyric poet
 bards	=bard:n
 bare	a:having no clothes on the body
+bareback	a:riding without a saddle
 bared	=bar:v|a:having the head uncovered
 barefaced	a:with no effort to conceal
 barefoot	a:without shoes
@@ -4005,6 +4016,7 @@ bassoon	n:a double-reed instrument
 bassoonist	n:a musician who plays the bassoon
 bassoonists	=bassoonist:n
 bassoons	=bassoon:n
+bastard	n:a person whose parents weren't married to each other
 bastardise	v:change something so that its value declines
 bastardised	a:deriving from more than one source or style|=bastardise:v
 bastardises	=bastardise:v
@@ -4013,6 +4025,7 @@ bastardize	v:change something so that its value declines
 bastardized	a:deriving from more than one source or style|=bastardize:v
 bastardizes	=bastardize:v
 bastardizing	=bastardize:v
+bastards	=bastard:n
 baste	v:cover with liquid before cooking
 basted	=baste:v
 bastes	=baste:v
@@ -4626,6 +4639,7 @@ bespoken	=bespeak:v|a:pledged to be married
 best	=good:a|a:having the most positive qualities|~v:get the better of|~n:the supreme effort one can make
 bested	=best:v
 bestial	a:resembling a beast
+bestiality	n:the stupid brutal quality of a beast
 besting	=best:v
 bestir	v:become active
 bestirred	=bestir:v
@@ -4982,6 +4996,14 @@ bisques	=bisque:n
 bistro	n:a small informal restaurant
 bistros	=bistro:n
 bit	=bite:v|n:a small piece or quantity of something
+bitch	n:a female dog, fox or wolf|~v:to complain
+bitched	=bitch:v
+bitches	=bitch:n
+bitchier	=bitchy:a
+bitchiest	=bitchy:a
+bitchiness	n:malevolence by virtue of being malicious or spiteful or nasty
+bitching	=bitch:v
+bitchy	a:marked by or arising from malice
 bite	v:to grip, cut off, or tear with or as if with the teeth or jaws
 bites	=bite:v
 biting	=bite:v|a:capable of wounding
@@ -5598,6 +5620,10 @@ bollix	v:make a mess of, destroy or ruin
 bollixed	=bollix:v
 bollixes	=bollix:v
 bollixing	=bollix:v
+bollock	n:a pulley-block at the head of a topmast
+bollocking	n:British for a severe telling-off
+bollockings	=bollocking:n
+bollocks	v:make a mess of, destroy or ruin|=bollock:n
 bolls	=boll:n
 bologna	n:large smooth-textured smoked sausage of beef and veal and pork
 boloney	n:pretentious or silly talk or writing
@@ -5638,17 +5664,20 @@ bonbons	=bonbon:n
 bonce	n:informal terms for a human head
 bonces	=bonce:n
 bond	n:a certificate of debt that is issued by a government or corporation in order to raise money|~v:stick to firmly
+bondage	n:the state of being under the control of a force or influence or abstract power
 bonded	=bond:v
 bondholder	n:a holder of bonds issued by a government or corporation
 bondholders	=bondholder:n
 bonding	=bond:v|n:a close personal relationship that forms between people
 bonds	=bond:n
-bone	n:rigid connective tissue that makes up the skeleton of vertebrates|~v:study intensively, as before an exam
+bone	n:rigid connective tissue that makes up the skeleton of vertebrates|~v:study intensively, as before an exam|~a:consisting of or made up of bone
 boned	a:having had the bones removed|=bone:v
 bonehead	n:a stupid person
 boneheads	=bonehead:n
 boneless	a:being without a bone or bones
 bonemeal	n:fertilizer made of ground bones
+boner	n:an embarrassing mistake|=bone:a
+boners	=boner:n
 bones	=bone:n|n:a percussion instrument consisting of a pair of hollow pieces of wood
 bonfire	n:a large outdoor fire that is lighted as a signal or in celebration
 bonfires	=bonfire:n
@@ -5682,6 +5711,7 @@ boob	n:an ignorant or foolish person|~v:commit a faux pas or a fault or make a s
 boobed	=boob:v
 boobies	=booby:n
 boobing	=boob:v
+boobs	=boob:n
 booby	n:an ignorant or foolish person
 booed	=boo:v
 booger	n:dried nasal mucus
@@ -6576,6 +6606,11 @@ bugaboos	=bugaboo:n
 bugbear	n:an object of dread or apprehension
 bugbears	=bugbear:n
 bugged	=bug:v|a:having hidden electronic eavesdropping devices
+bugger	n:someone who engages in anal copulation|~v:practice anal sex upon
+buggered	=bugger:v
+buggering	=bugger:v
+buggers	=bugger:n
+buggery	n:intercourse via the anus, committed by a man with a man or woman
 buggier	=buggy:a
 buggies	=buggy:n
 buggiest	=buggy:a
@@ -6662,7 +6697,7 @@ bulrush	n:tall rush with soft erect or arching stems found in Eurasia, Australia
 bulrushes	=bulrush:n
 bulwark	n:a fencelike structure around a deck
 bulwarks	=bulwark:n
-bum	n:a person who is deemed to be despicable or contemptible|~v:ask for and get free|~a:flimsy
+bum	n:the buttocks, or a person who lives on the streets|~v:ask for and get free|~a:flimsy
 bumble	v:speak haltingly
 bumblebee	n:robust hairy social bee of temperate regions
 bumblebees	=bumblebee:n
@@ -6687,7 +6722,7 @@ bumpkins	=bumpkin:n
 bumps	=bump:v
 bumptious	a:offensively self-assertive
 bumpy	a:covered with or full of bumps
-bums	=bum:n
+bums	=bum:v
 bun	n:small rounded bread either plain or sweet
 bunch	n:a grouping of a number of similar things|~v:gather or cause to gather into a cluster
 bunched	=bunch:v
@@ -9378,6 +9413,10 @@ clips	=clip:n
 clique	n:an exclusive circle of people with a common purpose
 cliques	=clique:n
 cliquish	a:befitting or characteristic of those who incline to social exclusiveness
+clitoral	a:of or relating to the clitoris
+clitorides	n:a plural of clitoris
+clitoris	n:a female sexual organ homologous to the penis
+clitorises	=clitoris:n
 cloak	n:anything that covers or conceals|~v:hide under a false appearance
 cloaked	a:having its true character concealed with the intent of misleading|=cloak:v
 cloaking	=cloak:v
@@ -9613,7 +9652,7 @@ cochineal	n:Mexican red scale insect that feeds on cacti
 cochlea	n:the snail-shaped tube where sound vibrations are converted into nerve impulses by the organ of Corti
 cochleae	=cochlea:n
 cochleas	=cochlea:n
-cock	v:tilt or slant to one side
+cock	n:a male chicken, a rooster|~v:tilt or slant to one side
 cockade	n:an ornament usually worn on the hat
 cockades	=cockade:n
 cockamamie	a:informal term for ridiculous and implausible
@@ -9643,6 +9682,7 @@ cockpit	n:compartment where the pilot sits while flying the aircraft
 cockpits	=cockpit:n
 cockroach	n:any of numerous chiefly nocturnal insects
 cockroaches	=cockroach:n
+cocks	=cock:v
 cockscomb	n:garden annual with featherlike spikes of red or yellow flowers
 cockscombs	=cockscomb:n
 cocksure	a:marked by excessive confidence
@@ -12684,6 +12724,7 @@ cumulonimbus	n:a dark cloud of great vertical extent charged with electricity
 cumulonimbuses	=cumulonimbus:n
 cumulus	n:a globular cloud
 cuneiform	n:an ancient wedge-shaped script used in Mesopotamia and Persia
+cunnilingus	n:oral stimulation of the vulva or clitoris
 cunning	a:attractive especially by means of smallness or prettiness or quaintness
 cunningly	r:in an attractive manner
 cup	n:a small open container usually used for drinking|~v:form into the shape of a cup
@@ -12889,6 +12930,7 @@ cybercrime	n:crime committed using a computer and the internet to steal a person
 cybernetic	a:of or relating the principles of cybernetics
 cybernetics	n:the field of science concerned with processes of communication and control
 cyberpunk	n:a writer of science fiction set in a lawless subculture of an oppressive society dominated
+cybersex	n:sexual arousal involving communication on the internet
 cyberspace	n:a computer network consisting of a worldwide network of computer networks
 cyborg	n:a human being whose body has been taken over in whole or in part by electromechanical devices
 cyborgs	=cyborg:n
@@ -14749,6 +14791,7 @@ dichotomy	n:being twofold
 dicier	=dicey:a
 diciest	=dicey:a
 dicing	=dice:v
+dick	n:someone who is a detective
 dickens	n:a word used in exclamations of confusion
 dicker	v:negotiate the terms of an exchange
 dickered	=dicker:v
@@ -14758,6 +14801,7 @@ dickey	n:a small third seat in the back of an old-fashioned two-seater
 dickeys	=dickey:n
 dickie	n:a small third seat in the back of an old-fashioned two-seater
 dickies	=dickie:n
+dicks	=dick:n
 dicky	a:faulty
 dicotyledon	n:flowering plant with two cotyledons
 dicotyledons	=dicotyledon:n
@@ -14889,6 +14933,9 @@ dilates	=dilate:v
 dilating	=dilate:v
 dilation	n:a lengthy discussion on a particular topic
 dilatory	a:wasting time
+dildo	n:a vibrating device that substitutes for an erect penis to provide vaginal stimulation
+dildoes	=dildo:n
+dildos	=dildo:n
 dilemma	n:state of uncertainty or perplexity especially as requiring a choice between equally unfavorable…
 dilemmas	=dilemma:n
 dilettante	a:showing frivolous or superficial interest|~n:an amateur who engages in an activity without serious intentions and who pretends to have knowledge
@@ -16004,6 +16051,7 @@ doggedness	n:persistent determination
 doggerel	n:a comic verse of irregular measure
 doggie	n:informal terms for dogs
 doggies	=doggie:n
+dogging	a:relentless and indefatigable in pursuit or as if in pursuit|=dog:v
 doggy	n:informal terms for dogs
 doghouse	n:outbuilding that serves as a shelter for a dog
 doghouses	=doghouse:n
@@ -16084,6 +16132,8 @@ dominated	=dominate:v|a:controlled or ruled by superior authority or power
 dominates	=dominate:v
 dominating	=dominate:v|a:most powerful or important or influential
 domination	n:social control by dominating
+dominatrix	n:a dominating woman
+dominatrixes	=dominatrix:n
 domineer	v:rule or exercise power over in a cruel and autocratic manner
 domineering	a:tending to domineer|=domineer:v
 dominion	n:dominance or power through legal authority
@@ -17211,6 +17261,12 @@ eightieths	=eightieth:n
 eights	=eight:n
 eighty	a:being ten more than seventy|~n:the cardinal number that is the product of ten and eight
 either	r:after a negative statement used as an intensive meaning something like “likewise” or “also”
+ejaculate	v:utter impulsively
+ejaculated	=ejaculate:v
+ejaculates	=ejaculate:v
+ejaculating	=ejaculate:v
+ejaculation	n:an abrupt emphatic exclamation expressing emotion
+ejaculations	=ejaculation:n
 eject	v:put out or expel from a place
 ejected	=eject:v
 ejecting	=eject:v
@@ -18389,6 +18445,10 @@ erodes	=erode:v
 eroding	=erode:v|n:the mechanical process of wearing or grinding something down, also figuratively
 erogenous	a:sensitive to sexual stimulation
 erosion	n:the mechanical process of wearing or grinding something down, also figuratively
+erotic	a:giving sexual pleasure
+erotica	n:creative activity of no literary or artistic value other than to stimulate sexual desire
+erotically	r:in an erotic manner
+eroticism	n:a state of anticipation of sexuality
 err	v:to make a mistake or be incorrect
 errand	n:a short trip that is taken in the performance of a necessary task or mission
 errands	=errand:n
@@ -19859,6 +19919,7 @@ featureless	a:lacking distinguishing characteristics or features
 features	=feature:n
 featuring	=feature:v
 febrile	a:of or relating to or characterized by fever
+fecal	a:of or relating to feces
 feces	n:solid excretory product evacuated from the bowels
 feckless	a:not fit to assume responsibility
 fecund	a:capable of producing offspring or vegetation
@@ -19927,6 +19988,7 @@ felines	=feline:n
 fell	=fall:v|v:cause to fall by or as if by delivering a blow|~a:able or disposed to inflict pain or suffering
 fella	n:a boy or man
 fellas	=fella:n
+fellatio	n:oral stimulation of the penis
 felled	=fell:v
 feller	n:a person who fells trees|=fell:a
 fellers	=feller:n
@@ -22672,6 +22734,7 @@ genies	=genie:n
 genii	=genius:n
 genital	a:of or relating to the external sex organs
 genitalia	n:external sex organ
+genitals	n:external sex organ
 genitive	n:the case expressing ownership
 genitives	=genitive:n
 genius	n:someone who has exceptional intellectual ability and originality
@@ -24590,6 +24653,7 @@ hardbacks	=hardback:n
 hardball	n:a no-nonsense attitude in business or politics
 hardboard	n:a cheap hard material made from wood chips that are pressed together and bound with synthetic resin
 hardbound	a:having a hard back or cover
+hardcore	a:intensely loyal
 hardcover	n:a book with cardboard or cloth or leather covers
 hardcovers	=hardcover:n
 harden	v:become hard or harder
@@ -25103,6 +25167,7 @@ heliports	=heliport:n
 helium	n:a very light colorless element that is one of the six inert gasses
 helix	n:a curve that lies on the surface of a cylinder or cone and cuts the element at a constant angle
 helixes	=helix:n
+hell	n:any place of pain and turmoil
 hellfire	n:a place of eternal fire envisaged as punishment for the damned
 hellhole	n:any place of pain and turmoil
 hellholes	=hellhole:n
@@ -25703,6 +25768,7 @@ hominy	n:hulled corn with the bran and germ removed
 homoeopath	n:a practitioner of homeopathy
 homoeopaths	=homoeopath:n
 homoeopathy	n:a method of treating disease with small amounts of remedies that
+homoerotic	a:of or concerning homosexual love
 homogeneity	n:the quality of being similar or comparable in kind or nature
 homogeneous	a:all of the same or similar kind or nature
 homogenise	v:break up the fat globules of
@@ -25801,6 +25867,8 @@ hook	n:a catch for locking a door|~v:hit a ball and put a spin on it so that it 
 hookah	n:an oriental tobacco pipe with a long flexible tube connected
 hookahs	=hookah:n
 hooked	=hook:v|a:curved down like an eagle's beak
+hooker	n:a golfer whose shots typically curve left
+hookers	=hooker:n
 hooking	=hook:v|n:a golf shot that curves to the left for a right-handed golfer
 hooks	=hook:n|n:large strong hand
 hookup	n:a device providing a connection between a power source and a user
@@ -25856,10 +25924,13 @@ horn	n:a noisemaker that makes a loud noise when you blow through it|~v:stab or 
 horned	a:having a horn or horns or hornlike parts or horns of a particular kind|=horn:v
 hornet	n:large stinging paper wasp
 hornets	=hornet:n
+hornier	=horny:a
+horniest	=horny:a
 horning	=horn:v
 hornpipe	n:a British solo dance performed by sailors
 hornpipes	=hornpipe:n
 horns	=horn:n
+horny	a:having horns or hornlike projections
 horoscope	n:a prediction of someone's future based on the relative positions of the planets
 horoscopes	=horoscope:n
 horrendous	a:causing fear or dread or terror
@@ -26196,6 +26267,7 @@ humpback	n:a person whose back is hunched because of abnormal curvature of the u
 humpbacked	a:characteristic of or suffering from kyphosis, an abnormality of the vertebral column
 humpbacks	=humpback:n
 humped	a:characteristic of or suffering from kyphosis, an abnormality of the vertebral column|=hump:v
+humping	=hump:v
 humps	=hump:n
 hums	=hum:v
 humus	n:partially decomposed organic matter
@@ -27173,6 +27245,9 @@ inception	n:an event that is a beginning
 inceptions	=inception:n
 incessant	a:uninterrupted in time and indefinitely long continuing
 incessantly	r:with unflagging resolve
+incest	n:sexual intercourse between persons too closely related to marry
+incestuous	a:resembling incest as by excessive intimacy
+incestuously	r:by incest
 inch	n:a unit of length equal to one twelfth of a foot|~v:advance slowly, as if by inches
 inched	=inch:v
 inches	=inch:n
@@ -28289,6 +28364,7 @@ interconnection	n:a state of being connected reciprocally
 interconnections	=interconnection:n
 interconnects	=interconnect:v
 intercontinental	a:extending or taking place between or among continents
+intercourse	n:communication between individuals
 interdependence	n:a reciprocal relation between interdependent entities
 interdependent	a:mutually dependent
 interdict	n:an ecclesiastical censure by the Roman Catholic Church withdrawing certain sacraments|~v:destroy by firepower, such as an enemy's line of communication
@@ -29857,10 +29933,12 @@ labeling	=label:v
 labelled	=label:v|a:bearing or marked with a label or tag
 labelling	=label:v
 labels	=label:v
+labia	=labium:n
 labial	a:of or relating to the lips of the mouth|~n:a consonant whose articulation involves movement of the lips
 labials	=labial:n
 labiodental	n:a consonant whose articulation involves the lips and teeth
 labiodentals	=labiodental:n
+labium	n:a liplike structure that bounds a bodily orifice
 labor	n:productive work|~v:strive and make an effort to reach a goal
 laboratories	=laboratory:n
 laboratory	n:a workplace for the conduct of scientific research
@@ -30097,6 +30175,11 @@ lanterns	=lantern:n
 lanyard	n:a cord with an attached hook that is used to fire certain types of cannon
 lanyards	=lanyard:n
 lap	n:the upper side of the thighs of a seated person|~v:lie partly over or alongside of something or of one another
+lapdance	n:an erotic dance done close to a seated customer
+lapdancer	n:a dancer who does lapdances
+lapdancers	=lapdancer:n
+lapdances	=lapdance:n
+lapdancing	n:dancing close to a seated customer, erotically
 lapdog	n:a dog small and tame enough to be held in the lap
 lapdogs	=lapdog:n
 lapel	n:lap at the front of a coat
@@ -31492,6 +31575,7 @@ loveliest	=lovely:a
 loveliness	n:the quality of being good looking and attractive
 lovelorn	a:unhappy in love
 lovely	a:appealing to the emotions as well as the eye|~n:a very pretty girl who works as a photographer's model
+lovemaking	n:sexual activities between two people
 lover	n:a person who loves someone or is loved by someone
 lovers	=lover:n
 loves	=love:v
@@ -31668,6 +31752,7 @@ lustier	=lusty:a
 lustiest	=lusty:a
 lustily	r:in a healthy manner
 lustiness	n:the property of being strong and healthy in constitution
+lusting	=lust:v
 lustre	n:a surface coating for ceramics or porcelain
 lustrous	a:brilliant
 lusts	=lust:n
@@ -32427,6 +32512,10 @@ mask	n:a covering to disguise or conceal the face|~v:hide under a false appearan
 masked	=mask:v|a:having markings suggestive of a mask
 masking	n:the act of concealing the existence of something by obstructing the view of it|=mask:v
 masks	=mask:n
+masochism	n:sexual pleasure obtained from receiving punishment
+masochist	n:someone who obtains pleasure from receiving punishment
+masochistic	a:deriving pleasure or sexual gratification from being abused or dominated
+masochists	=masochist:n
 mason	n:a craftsman who works with stone or brick
 masonry	n:structure built of stone or brick by a mason
 masons	=mason:n
@@ -32490,6 +32579,11 @@ mastitis	n:inflammation of a breast
 mastodon	n:extinct elephant-like mammal that flourished worldwide from Miocene through Pleistocene times
 mastodons	=mastodon:n
 masts	=mast:n
+masturbate	v:stimulate sexually
+masturbated	=masturbate:v
+masturbates	=masturbate:v
+masturbating	=masturbate:v
+masturbation	n:manual stimulation of the genital organs for sexual pleasure
 mat	n:a thick flat pad used as a floor covering|~v:twist together or entwine into a confusing mass
 matador	n:the principal bullfighter who is appointed to make the final passes and kill the bull
 matadors	=matador:n
@@ -35473,6 +35567,8 @@ nippers	=nipper:n
 nippier	=nippy:a
 nippiest	=nippy:a
 nipping	=nip:v|a:capable of wounding
+nipple	n:the small projection of a mammary gland
+nipples	=nipple:n
 nippy	a:a sharp biting taste
 nips	=nip:v
 nirvana	n:the beatitude that transcends the cycle of reincarnation
@@ -35640,7 +35736,9 @@ nonviolent	a:abstaining from the use of violence
 noodle	n:a ribbonlike strip of pasta
 noodles	=noodle:n
 nook	n:a sheltered and secluded place
+nookie	n:informal for sex
 nooks	=nook:n
+nooky	n:informal for sex
 noon	n:the middle of the day
 noonday	n:the middle of the day
 noose	n:a loop formed in a cord or rope by means of a slipknot
@@ -35813,10 +35911,16 @@ nuclear	a:deriving destructive energy from the release of atomic energy
 nuclei	=nucleus:n
 nucleus	n:a part of the cell containing DNA and RNA and responsible for growth and reproduction
 nucleuses	=nucleus:n
+nude	n:a painting of a naked human figure
+nudes	=nude:n
 nudge	v:to push against gently
 nudged	=nudge:v
 nudges	=nudge:v
 nudging	=nudge:v
+nudism	n:going without clothes as a social practice
+nudist	n:a person who practices nudity for reasons of health or religion
+nudists	=nudist:n
+nudity	n:the state of being without clothing or covering of any kind
 nugget	n:a solid lump of a precious metal as found in the earth
 nuggets	=nugget:n
 nuisance	n:a broad legal concept including anything that disturbs the reasonable use of your property
@@ -35922,6 +36026,7 @@ nymph	n:a minor nature goddess usually depicted as a beautiful maiden
 nymphet	n:a sexually attractive young woman
 nymphets	=nymphet:n
 nympho	n:a woman with abnormal sexual desires
+nymphomania	n:abnormally intense sexual desire in women
 nymphomaniac	n:a woman with abnormal sexual desires
 nymphomaniacs	=nymphomaniac:n
 nymphos	=nympho:n
@@ -36638,6 +36743,11 @@ organophosphate	n:an insecticide that interferes with an insect's nervous system
 organophosphates	=organophosphate:n
 organs	=organ:n|n:edible viscera of a butchered animal
 organza	n:a fabric made of silk or a silklike fabric that resembles organdy
+orgasm	v:to have an orgasm|~n:the moment of most intense pleasure in sexual intercourse
+orgasmed	=orgasm:v
+orgasmic	a:of or like an orgasm, or wildly exciting
+orgasming	=orgasm:v
+orgasms	=orgasm:n
 orgiastic	a:used of frenzied sexual activity
 orgies	=orgy:n
 orgy	n:any act of immoderate indulgence
@@ -37504,6 +37614,9 @@ paediatric	a:of or relating to the medical care of children
 paediatrician	n:a specialist in the care of babies
 paediatricians	=paediatrician:n
 paediatrics	n:the branch of medicine concerned with the treatment of infants and children
+paedophile	n:an adult who is sexually attracted to children
+paedophiles	=paedophile:n
+paedophilia	n:a sexual attraction to children
 paella	n:saffron-flavored dish made of rice with shellfish and chicken
 paellas	=paella:n
 pagan	n:a person who does not acknowledge your god
@@ -37727,6 +37840,8 @@ pantheon	n:all the gods of a religion
 pantheons	=pantheon:n
 panther	n:a large spotted feline of tropical America similar to the leopard
 panthers	=panther:n
+pantie	n:short underpants for women or children
+panties	=pantie:n
 panting	=pant:v|n:breathing heavily
 panto	n:an abbreviation of pantomime
 pantomime	n:a performance using gestures and body movements without words|~v:act out without words but with gestures and bodily movements only
@@ -38374,6 +38489,8 @@ peccadilloes	=peccadillo:n
 peccadillos	=peccadillo:n
 peck	v:hit lightly with a picking motion
 pecked	=peck:v
+pecker	n:bird with strong claws and a stiff tail adapted for climbing
+peckers	=pecker:n
 pecking	=peck:v
 peckish	a:somewhat hungry
 pecks	=peck:v
@@ -38430,6 +38547,9 @@ pedlar	n:someone who travels about selling his wares
 pedlars	=pedlar:n
 pedometer	n:measuring instrument for recording the number of steps taken in walking
 pedometers	=pedometer:n
+pedophile	n:an adult who is sexually attracted to children
+pedophiles	=pedophile:n
+pedophilia	n:a sexual attraction to children
 pee	n:liquid excretory product|~v:eliminate urine
 peed	=pee:v
 peeing	n:informal terms for urination|=pee:v
@@ -38475,6 +38595,7 @@ peewit	n:large crested Old World plover having wattles and spurs
 peewits	=peewit:n
 peg	n:a wooden pin pushed or driven into a surface|~v:pierce with a wooden pin or knock or thrust a wooden pin into
 pegged	=peg:v
+pegging	=peg:v
 pegs	=peg:n
 pejorative	a:expressing disapproval
 pejoratively	r:in a pejorative manner
@@ -38542,6 +38663,7 @@ peninsula	n:a large mass of land projecting into a body of water
 peninsular	a:of or forming or resembling a peninsula
 peninsulas	=peninsula:n
 penis	n:the male sex organ
+penises	=penis:n
 penitence	n:remorse for your past conduct
 penitent	n:a person who repents for wrongdoing
 penitential	a:showing or constituting penance
@@ -39515,6 +39637,10 @@ pirouette	n:a rapid spin of the body|~v:do a pirouette, usually as part of a dan
 pirouetted	=pirouette:v
 pirouettes	=pirouette:n
 pirouetting	=pirouette:v
+piss	v:eliminate urine
+pissed	=piss:v|a:aroused to impatience or anger
+pisses	=piss:v
+pissing	=piss:v|n:informal terms for urination
 pistachio	n:small tree of southern Europe and Asia Minor bearing small hard-shelled nuts
 pistachios	=pistachio:n
 piste	n:a flat rectangular area for fencing bouts
@@ -39740,6 +39866,8 @@ playbill	n:a theatrical program
 playbills	=playbill:n
 playbook	n:a notebook containing descriptions and diagrams of the plays that a team has practiced
 playbooks	=playbook:n
+playboy	n:a man devoted to the pursuit of pleasure
+playboys	=playboy:n
 played	=play:v|a:engaged in
 player	n:a person who participates in or is skilled at some game
 players	=player:n
@@ -40255,10 +40383,13 @@ pony	n:a range horse of the western United States|~v:pony up: give reluctantly
 ponying	=pony:v
 ponytail	n:a hair style that draws the hair back so that it hangs down in back of the head like a pony's tail
 ponytails	=ponytail:n
+poo	n:a child's word for feces|~v:to empty the bowels
 pooch	v:round one's lips as if intending to kiss
 pooches	=pooch:v
 poodle	n:an intelligent dog with a heavy curly solid-colored coat that is usually clipped
 poodles	=poodle:n
+pooed	=poo:v
+pooing	=poo:v
 pool	n:an excavation that is filled with water|~v:combine into a common fund
 pooled	=pool:v
 pooling	=pool:v
@@ -40266,6 +40397,7 @@ poolroom	n:a room with pool tables where pool is played
 poolrooms	=poolroom:n
 pools	=pool:n
 poop	n:a stupid foolish person|~v:poop out: use up all one's strength and energy and stop working
+pooped	=poop:v
 pooping	=poop:v
 poops	=poop:n
 poor	a:having little money or few possessions
@@ -40274,6 +40406,7 @@ poorest	=poor:a
 poorhouse	n:an establishment maintained at public expense in order to provide housing for the poor and homeless
 poorhouses	=poorhouse:n
 poorly	r:in a poor or improper or unsatisfactory manner
+poos	=poo:n
 pop	v:hit a pop-fly|~a:new and of general appeal
 popcorn	n:corn having small ears and kernels that burst when exposed to dry heat
 pope	n:the head of the Roman Catholic Church
@@ -40333,6 +40466,12 @@ poring	=pore:v
 pork	n:meat from a domestic hog or pig
 porker	n:a pig fattened to provide meat
 porkers	=porker:n
+porn	n:creative activity of no literary or artistic value other than to stimulate sexual desire
+porno	n:creative activity of no literary or artistic value other than to stimulate sexual desire
+pornographer	n:someone who presents shows or sells writing or pictures
+pornographers	=pornographer:n
+pornographic	a:designed to arouse lust
+pornography	n:creative activity of no literary or artistic value other than to stimulate sexual desire
 porosity	n:the property of being porous
 porous	a:able to absorb fluids
 porpoise	n:any of several small gregarious cetacean mammals having a blunt snout and many teeth
@@ -41146,6 +41285,7 @@ pricklier	=prickly:a
 prickliest	=prickly:a
 prickling	n:a somatic sensation as from many tiny stings|=prickle:v
 prickly	a:very irritable
+pricks	=prick:v
 pricy	a:having a high price
 pride	n:a feeling of self-respect and personal worth|~v:be proud of
 prided	=pride:v
@@ -41752,6 +41892,11 @@ prostates	=prostate:n
 prostheses	=prosthesis:n
 prosthesis	n:corrective consisting of a replacement for a part of the body
 prosthetic	a:relating to or serving as a prosthesis
+prostitute	n:a woman who engages in sexual intercourse for money|~v:sell one's body
+prostituted	=prostitute:v
+prostitutes	=prostitute:n
+prostituting	=prostitute:v
+prostitution	n:offering sexual intercourse for pay
 prostrate	v:render helpless or defenseless
 prostrated	=prostrate:v
 prostrates	=prostrate:v
@@ -42297,6 +42442,8 @@ pushy	a:marked by aggressive ambition and energy and initiative
 pusillanimous	a:lacking in courage and manly strength and resolution
 puss	n:informal terms referring to a domestic cat
 pusses	=puss:n
+pussies	=pussy:n
+pussy	a:containing pus|~n:informal terms referring to a domestic cat
 pussycat	n:a person who is regarded as easygoing and agreeable
 pussycats	=pussycat:n
 pussyfoot	v:to go stealthily or furtively
@@ -42971,6 +43118,9 @@ rapacious	a:excessively greedy and grasping
 rapaciously	r:in a rapacious manner
 rapaciousness	n:The quality of subsisting off live prey.
 rapacity	n:extreme gluttony
+rape	v:force to have sex against their will
+raped	=rap:v|a:having been robbed and destroyed by force and violence
+rapes	=rap:v
 rapeseed	n:seed of rape plants
 rapid	a:done or occurring in a brief period of time|~n:a part of a river where the current is very fast
 rapidity	n:a rate that is rapid
@@ -42978,6 +43128,9 @@ rapidly	r:with speed
 rapids	=rapid:n
 rapier	n:a straight sword with a narrow blade and two edges
 rapiers	=rapier:n
+raping	=rap:v
+rapist	n:someone who forces another to have sexual intercourse
+rapists	=rapist:n
 rapped	=rap:v
 rappel	n:a descent of a vertical cliff or wall made by using a doubled rope|~v:descend by means of a rappel
 rappelled	=rappel:v
@@ -43636,6 +43789,7 @@ rectories	=rectory:n
 rectors	=rector:n
 rectory	n:an official residence provided by a church for its parson or vicar or rector
 rectum	n:the terminal section of the alimentary canal
+rectums	=rectum:n
 recumbent	a:lying down
 recuperate	v:restore to good health or strength
 recuperated	=recuperate:v
@@ -46267,6 +46421,7 @@ saddles	=saddle:n
 saddling	=saddle:v
 sadhu	n:an ascetic holy man
 sadhus	=sadhu:n
+sadism	n:sexual pleasure obtained by inflicting harm on others
 sadist	n:someone who obtains pleasure from inflicting pain on others
 sadistic	a:deriving pleasure or sexual gratification from inflicting pain on another
 sadistically	=sadistic:a
@@ -46860,6 +47015,7 @@ scarring	=scar:v
 scars	=scar:n
 scarves	=scarf:n
 scary	a:provoking fear or terror
+scat	n:singing jazz
 scathing	a:marked by harshly abusive criticism
 scathingly	r:in a scathing and unsparing manner
 scatological	a:dealing pruriently with excrement and excretory functions
@@ -47187,6 +47343,7 @@ screwdrivers	=screwdriver:n
 screwed	=screw:v
 screwier	=screwy:a
 screwiest	=screwy:a
+screwing	=screw:v
 screws	=screw:n
 screwup	n:the complete mismanagement or mishandling of a situation
 screwups	=screwup:n
@@ -47227,6 +47384,7 @@ scrooge	n:a selfish person who is unwilling to give or spend
 scrooges	=scrooge:n
 scrota	=scrotum:n
 scrotum	n:the external pouch that contains the testes
+scrotums	=scrotum:n
 scrounge	v:collect or look around for
 scrounged	=scrounge:v
 scrounger	n:someone who mooches or cadges
@@ -47667,6 +47825,7 @@ semaphored	=semaphore:v
 semaphores	=semaphore:n
 semaphoring	=semaphore:v
 semblance	n:an outward or token appearance or form that is deliberately misleading
+semen	n:the thick white fluid containing spermatozoa that is ejaculated by the male genital tract
 semester	n:one of two divisions of an academic year
 semesters	=semester:n
 semi	n:one of the two competitions in the next to the last round of an elimination tournament
@@ -48023,10 +48182,14 @@ sextant	n:a unit of angular distance equal to 60 degrees
 sextants	=sextant:n
 sextet	n:a musical composition written for six performers
 sextets	=sextet:n
+sexting	n:sending sexual messages using a mobile phone or computer
 sexton	n:an officer of the church who is in charge of sacred objects
 sextons	=sexton:n
 sextuplet	n:the cardinal number that is the sum of five and one
 sextuplets	=sextuplet:n
+sexual	a:of or relating to or characterized by sexuality
+sexuality	n:the properties that distinguish organisms on the basis of their reproductive roles
+sexually	r:with respect to sexuality
 sexy	a:marked by or tending to arouse sexual desire or interest
 shabbier	=shabby:a
 shabbiest	=shabby:a
@@ -48062,10 +48225,12 @@ shaft	n:a line that forms the length of an arrow pointer|~v:defeat someone throu
 shafted	=shaft:v
 shafting	=shaft:v
 shafts	=shaft:n
-shag	n:a strong coarse tobacco that has been shredded
+shag	n:a strong coarse tobacco that has been shredded|~v:dance the shag
+shagged	a:having a very rough nap or covered with hanging shags|=shag:v
 shaggier	=shaggy:a
 shaggiest	=shaggy:a
 shagginess	n:unkemptness of hair
+shagging	=shag:v
 shaggy	a:thick and poorly groomed
 shags	=shag:n
 shake	v:move or cause to move back and forth
@@ -48382,6 +48547,14 @@ shirttail	n:a brief addendum at the end of a newspaper article
 shirttails	=shirttail:n
 shirty	a:ill-tempered or annoyed
 shit	n:a coarse term for defecation|~v:give away information about somebody
+shite	n:British for shit
+shites	=shit:n
+shits	=shit:n
+shitted	=shit:v
+shittier	=shitty:a
+shittiest	=shitty:a
+shitting	n:the elimination of fecal waste through the anus|=shit:v
+shitty	a:very bad
 shiver	v:shake, as from cold
 shivered	=shiver:v
 shivering	=shiver:v|n:a sensation of cold that often marks the start of an infection and the development of a fever
@@ -49774,8 +49947,8 @@ smuggles	=smuggle:v
 smuggling	=smuggle:v|n:secretly importing prohibited goods or goods on which duty is due
 smugly	r:in a smug manner
 smugness	n:an excessive feeling of self-satisfaction
-smut	v:make obscene|~n:destructive diseases of plants caused by fungi that produce black powdery masses of spores
-smuts	=smut:n
+smut	n:obscene talk or pictures, or a speck of soot|~v:make obscene
+smuts	=smut:v
 smuttier	=smutty:a
 smuttiest	=smutty:a
 smutty	a:characterized by obscenity
@@ -50121,6 +50294,11 @@ sodomises	=sodomise:v
 sodomising	=sodomise:v
 sodomite	n:someone who engages in anal copulation
 sodomites	=sodomite:n
+sodomize	v:to commit sodomy with someone
+sodomized	=sodomize:v
+sodomizes	=sodomize:v
+sodomizing	=sodomize:v
+sodomy	n:intercourse via the anus, committed by a man with a man or woman
 sods	=sod:n
 sofa	n:an upholstered seat for more than one person
 sofas	=sofa:n
@@ -51130,7 +51308,7 @@ spud	v:initiate drilling operations, as for petroleum|~n:a sharp hand shovel for
 spuds	=spud:n
 spume	n:foam or froth on the sea
 spun	=spin:v
-spunk	n:material for starting a fire
+spunk	n:courage and spirit
 spunkier	=spunky:a
 spunkiest	=spunky:a
 spunks	=spunk:n
@@ -52747,6 +52925,7 @@ succumbs	=succumb:v
 such	r:to so extreme a degree
 suchlike	a:of the same kind
 suck	v:draw into the mouth by creating a practical vacuum in the mouth
+sucked	=suck:v
 sucker	n:a person who is gullible and easy to take advantage of|~v:fool or trick
 suckered	=sucker:v
 suckering	=sucker:v
@@ -52757,6 +52936,8 @@ suckled	a:breast-fed|=suckle:v
 suckles	=suckle:v
 suckling	n:a young mammal that has not been weaned|=suckle:v
 sucklings	=suckling:n
+sucks	=suck:v
+sucky	a:informal for bad or unpleasant
 sucrose	n:a complex carbohydrate found in many plants and used as a sweetening agent
 suction	n:a force over an area produced by a pressure difference|~v:remove or draw away by the force of suction
 suctioned	=suction:v
@@ -53371,6 +53552,8 @@ swarthier	=swarthy:a
 swarthiest	=swarthy:a
 swarthy	a:naturally having skin of a dark color
 swashbuckling	n:flamboyantly reckless and boastful behavior
+swastika	n:an ancient cross symbol with bent arms, later the emblem of the Nazi Party
+swastikas	=swastika:n
 swat	n:a sharp blow|~v:hit swiftly with a violent blow
 swatch	n:a sample piece of cloth
 swatches	=swatch:n
@@ -53491,6 +53674,8 @@ swines	=swine:n
 swing	v:move in a curve or arc, usually with the intent of hitting
 swinge	v:burn superficially or lightly
 swingeing	a:severe|=swinge:v
+swinger	n:someone who swings sports implements
+swingers	=swinger:n
 swinging	=swing:v|n:changing location by moving back and forth
 swings	=swing:v
 swipe	v:strike with a swiping motion
@@ -54584,6 +54769,9 @@ tested	=test:v|a:tested and proved useful or correct
 tester	n:a flat canopy
 testers	=tester:n
 testes	=testis:n
+testicle	n:one of the two male reproductive glands that produce spermatozoa and secrete androgens
+testicles	=testicle:n
+testicular	a:of or involving the testes
 testier	=testy:a
 testiest	=testy:a
 testified	=testify:v
@@ -54882,6 +55070,8 @@ three	a:being one more than two|~n:the cardinal number that is the sum of one an
 threefold	r:by a factor of three
 threepence	n:former cupronickel coin of the United Kingdom equal to three pennies
 threes	=three:n
+threesome	n:the cardinal number that is the sum of one and one and one
+threesomes	=threesome:n
 threnodies	=threnody:n
 threnody	n:a song or hymn of mourning composed or performed as a memorial to a dead person
 thresh	v:move or stir about violently
@@ -55249,6 +55439,7 @@ tiring	=tire:v|a:producing exhaustion
 tis	=ti:n
 tissue	n:part of an organism consisting of an aggregate of cells having a similar structure and function
 tissues	=tissue:n
+tit	n:a small songbird, such as a blue tit
 titan	n:a person of exceptional importance and reputation
 titanic	a:of great force or power
 titanium	n:a light strong grey lustrous corrosion-resistant metallic element used in strong lightweight alloys
@@ -55275,6 +55466,7 @@ titling	=title:v
 titmice	=titmouse:n
 titmouse	n:small insectivorous birds
 titration	n:a measured amount of a solution of unknown concentration is added
+tits	=tit:n
 titter	v:laugh nervously
 tittered	=titter:v
 tittering	=titter:v|a:being or sounding of nervous or suppressed laughter
@@ -55495,6 +55687,7 @@ topics	=topic:n
 topis	=topi:n
 topknot	n:headdress consisting of a decorative ribbon or bow worn in the hair
 topknots	=topknot:n
+topless	a:having no top
 topmost	a:at or nearest to the top
 topnotch	a:of the highest quality
 topographic	a:concerned with topography
@@ -55703,6 +55896,8 @@ toxicology	n:the branch of pharmacology that deals with the nature and effects a
 toxin	n:a poisonous substance produced during the metabolism and growth of certain microorganisms
 toxins	=toxin:n
 toy	n:an artifact designed to be played with|~v:manipulate manually or in one's mind or imagination
+toyboy	n:a woman's much younger male lover
+toyboys	=toyboy:n
 toyed	=toy:v
 toying	n:playful behavior intended to arouse sexual interest|=toy:v
 toys	=toy:n
@@ -56576,6 +56771,8 @@ turbot	n:flesh of a large European flatfish
 turbots	=turbot:n
 turbulence	n:unstable flow of a liquid or gas
 turbulent	a:characterized by unrest or disorder or insubordination
+turd	n:a lump of dung
+turds	=turd:n
 tureen	n:large deep serving dish with a cover
 tureens	=tureen:n
 turf	n:surface layer of ground containing a mat of grass and grass roots|~v:cover with a surface layer of grass or grass roots
@@ -58312,6 +58509,8 @@ vagabonds	=vagabond:n
 vagaries	=vagary:n
 vagary	n:an unexpected and inexplicable change in something
 vagina	n:the lower part of the female reproductive tract
+vaginae	=vagina:n
+vaginal	a:of or relating to the vagina
 vaginas	=vagina:n
 vagrancy	n:the state of wandering from place to place
 vagrant	n:a wanderer who has no established residence or visible means of support
@@ -58720,6 +58919,8 @@ vibrating	=vibrate:v
 vibration	n:the act of vibrating
 vibrations	=vibration:n
 vibrato	n:a pulsating effect in an instrumental or vocal tone produced by slight and rapid variations in pitch
+vibrator	n:a mechanical device that vibrates
+vibrators	=vibrator:n
 vibratos	=vibrato:n
 vicar	n:a Roman Catholic priest who acts for another higher-ranking clergyman
 vicarage	n:an official residence provided by a church for its parson or vicar or rector
@@ -59101,6 +59302,7 @@ voyagers	=voyager:n
 voyages	=voyage:n
 voyaging	=voyage:v
 voyeur	n:a viewer who enjoys seeing the sex acts or sex organs of others
+voyeurism	n:a perversion in which a person receives sexual gratification from seeing the genitalia of others
 voyeuristic	a:of or relating to voyeurs or voyeurism
 voyeurs	=voyeur:n
 vroom	n:the roaring sound made by a motor that is running at high speed
@@ -59119,6 +59321,7 @@ vulnerably	r:in a vulnerable manner
 vulture	n:any of various large diurnal birds of prey having naked heads and weak claws
 vultures	=vulture:n
 vulva	n:external parts of the female genitalia
+vulvae	=vulva:n
 vulvas	=vulva:n
 vying	=vie:v
 wackier	=wacky:a
@@ -60137,6 +60340,7 @@ willed	=will:v
 willful	a:done by design
 willfully	r:in a willful manner
 willfulness	n:the trait of being prone to disobedience and lack of discipline
+willies	=willy:n|n:feelings of uneasiness
 willing	a:disposed or inclined toward|=will:v
 willingly	r:in a willing manner
 willingness	n:cheerful compliance
@@ -60145,6 +60349,7 @@ willows	=willow:n
 willowy	a:slender and graceful
 willpower	n:the trait of resolutely controlling your own behavior
 wills	=will:n
+willy	n:a child's word for a penis
 wilt	v:lose strength
 wilted	=wilt:v|a:limp due to heat, loss of water, or disease
 wilting	=wilt:v|n:causing to become limp or drooping

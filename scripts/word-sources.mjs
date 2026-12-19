@@ -13,6 +13,10 @@
 //    "List of Dirty, Naughty, Obscene and Otherwise Bad Words" (npm
 //    "naughty-words"), the Letterpress game list (npm "word-list", which leaves
 //    such words out) and server/data/blocklist.txt.
+//  - server/data/real-words.txt lets real words those lists catch back onto the board
+//    (ass, shit, penis, rape, balls, prick...): words that name real things or have an
+//    everyday meaning, as opposed to harsh swears, insults and slurs. They stay out of
+//    usernames (build-dictionary.mjs adds them to the name blocklist).
 //  - server/data/extra-words.txt adds harmless words (like SELFIE) back in.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,6 +38,8 @@ const playable = (w) => /^[a-z]{3,16}$/.test(w) && !/q(?!u)/.test(w);
 export function candidateWords() {
   const block = new Set(readList(path.join(dataDir, 'blocklist.txt')));
   const extra = readList(path.join(dataDir, 'extra-words.txt'));
+  const real = new Set(readList(path.join(dataDir, 'real-words.txt')));
+  for (const w of real) if (block.has(w)) throw new Error(`"${w}" is in both real-words.txt and blocklist.txt`);
 
   // The game list. Lines look like "abaci$": the word, then markers.
   const game = [];
@@ -58,7 +64,7 @@ export function candidateWords() {
     // also leaves them out, so "butter", "spicy" and "cocky" are safe.
     (!clean.has(w) && formOfNaughty(w));
 
-  const all = new Set(game.filter((w) => !isBad(w)));
+  const all = new Set(game.filter((w) => real.has(w) || !isBad(w)));
   for (const w of extra) if (playable(w)) all.add(w);
   for (const w of block) all.delete(w);
   return [...all].sort();

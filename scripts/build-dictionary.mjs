@@ -39,12 +39,14 @@ const all = new Set(candidates.filter((w) => definition.has(w) && !leftOut(w)));
 const undefinedWords = candidates.filter((w) => !definition.has(w));
 const obscureWords = candidates.filter((w) => definition.has(w) && leftOut(w));
 
-// Everyday words, for board quality.
+// Everyday words, for board quality. The rude real words (real-words.txt) count when you
+// find them, but a board never qualifies thanks to them.
+const rude = new Set(readList(path.join(dataDir, 'real-words.txt')));
 const common = new Set();
 for (const level of [10, 20, 35, 40, 50, 55, 60, 70].filter((l) => l <= COMMON_LEVEL)) {
   for (const variant of ['english', 'american']) {
     for (const w of JSON.parse(fs.readFileSync(mod('wordlist-english', `${variant}-words-${level}.json`), 'utf8'))) {
-      if (all.has(w)) common.add(w);
+      if (all.has(w) && !rude.has(w)) common.add(w);
     }
   }
 }
@@ -54,7 +56,7 @@ fs.writeFileSync(path.join(dataDir, 'words.txt'), sorted(all).join('\n') + '\n')
 fs.writeFileSync(path.join(dataDir, 'common.txt'), sorted(common).join('\n') + '\n');
 console.log(`words.txt: ${all.size} words (${undefinedWords.length} left out for having no definition, ${obscureWords.length} as too obscure), common.txt: ${common.size} words`);
 
-// Usernames get the same profanity and slur lists (whole entries, spaces dropped, so
+// Usernames get the same profanity and slur lists, plus real-words.txt (whole entries, spaces dropped, so
 // "blow job" also catches "blowjob"), minus the harmless words in extra-words.txt
 // (a player called PawnStar is fine).
 const sections = new Map();
@@ -68,7 +70,9 @@ const nameWords = new Set(
     .map((w) => String(w).toLowerCase().replace(/[^a-z]/g, ''))
     .filter((w) => w.length >= 3),
 );
-for (const [w, h] of sections) if (/^(Slurs|Swearing)/.test(h)) nameWords.add(w);
+for (const [w, h] of sections) if (/^(Slurs|Harsh swearing)/.test(h)) nameWords.add(w);
+// Real words that are fine on the board (ass, penis...) still don't belong in a name.
+for (const w of readList(path.join(dataDir, 'real-words.txt'))) nameWords.add(w);
 for (const w of extra) nameWords.delete(w);
 fs.writeFileSync(
   path.join(dataDir, 'name-blocklist.txt'),

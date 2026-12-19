@@ -408,3 +408,35 @@ sec	n:a second, or a very short time
 elves	n:more than one elf
 varsity	n:a school's or college's main sports team
 snafu	n:a confused mess or mix-up
+
+# Real words the swear filter used to catch (server/data/real-words.txt): definitions for
+# ones WordNet only labels "obscene", or whose first WordNet sense is the insult
+bastard	n:a person whose parents weren't married to each other
+bitch	n:a female dog, fox or wolf
++bitch	v:to complain
+tit	n:a small songbird, such as a blue tit
+spunk	n:courage and spirit
+cock	n:a male chicken, a rooster
++cock	v:to tilt or slant to one side
+bum	n:the buttocks, or a person who lives on the streets
+smut	n:obscene talk or pictures, or a speck of soot
+sodomize	v:to commit sodomy with someone
+swastika	n:an ancient cross symbol with bent arms, later the emblem of the Nazi Party
+turd	n:a lump of dung
+poo	n:a child's word for feces
++poo	v:to empty the bowels
+shite	n:British for shit
+willy	n:a child's word for a penis
+orgasmic	a:of or like an orgasm, or wildly exciting
++orgasm	v:to have an orgasm
+sucky	a:informal for bad or unpleasant
+toyboy	n:a woman's much younger male lover
+nookie	n:informal for sex
+nooky	n:informal for sex
+bollocking	n:British for a severe telling-off
+lapdance	n:an erotic dance done close to a seated customer
+lapdancer	n:a dancer who does lapdances
+lapdancing	n:dancing close to a seated customer, erotically
+ballsed	v:made a mess of something, as in “ballsed it up” (British)
+ballsing	v:making a mess of something, as in “ballsing it up” (British)
+clitorides	n:a plural of clitoris
