@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { RevealPlayer, RoundReveal } from '../../../shared/api';
 import { post } from '../api';
@@ -11,7 +11,7 @@ import { useBadgeCheck } from '../badges';
 import { useApi, useCountUp } from '../hooks';
 import { plural, upper } from '../util';
 import { haptic } from '../haptics';
-import { sound } from '../sound';
+import { revealSound, sound } from '../sound';
 
 /** How a player knocks your shared words out, old-bowling-alley-cartoon style: each player in
     a round gets a different one, and the mix changes from round to round. */
@@ -29,13 +29,26 @@ const SHOUTS: Record<Style, string[]> = {
 type Frame =
   | { t: 'intro'; dur: number }
   | { t: 'enter'; o: number; dur: number } // a player steps up
-  | { t: 'strike'; o: number; words: string[]; dur: number } // and knocks out words you both found
+  // ...and knocks out words you both found. `hold` is the wind-up before the prop moves
+  // (bigger words get one), `fall` how long it takes to arrive; it hits at hold + fall.
+  | { t: 'strike'; o: number; words: string[]; tier: Tier; hold: number; fall: number; dur: number }
   | { t: 'clear'; o: number; dur: number } // they had none of yours (left)
   | { t: 'sweep'; dur: number } // words the others shared between themselves go too
   | { t: 'lit'; n: number; dur: number } // your words that score light up
   | { t: 'totals'; dur: number };
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** Bigger words are a bigger deal: 1-point words, 2-3 point words, and 5+ point words. */
+type Tier = 'small' | 'medium' | 'big';
+const tierOf = (points: number): Tier => (points >= 5 ? 'big' : points >= 2 ? 'medium' : 'small');
+const TIMING: Record<Tier, { hold: number; fall: number; after: number }> = {
+  small: { hold: 0, fall: 560, after: 700 },
+  medium: { hold: 260, fall: 700, after: 820 },
+  // a long, fizzing hesitation, then a bigger drop and a bigger bang
+  big: { hold: 950, fall: 820, after: 1150 },
+};
+const impactAt = (f: { hold: number; fall: number }) => f.hold + f.fall;
 
 function sortedWords(p: RevealPlayer) {
   return [...p.words].sort((a, b) => b.word.length - a.word.length || a.word.localeCompare(b.word));
@@ -67,30 +80,37 @@ function buildPlan(data: RoundReveal, meId: number): Plan {
     .sort((a, b) => sharedWith(b).length - sharedWith(a).length || a.user.username.localeCompare(b.user.username));
   const styles = opps.map((_, i) => STYLES[(data.id + i) % STYLES.length]);
 
-  const frames: Frame[] = [{ t: 'intro', dur: 1300 }];
+  const frames: Frame[] = [{ t: 'intro', dur: 1400 }];
   const gone = new Set<string>();
-  const totalHits = focus.words.filter((w) => w.sharedWith.length).length;
-  const strikeDur = totalHits ? clamp(7000 / totalHits, 640, 950) : 0;
+  const points = new Map(focus.words.map((w) => [w.word, w.points]));
   opps.forEach((o, i) => {
-    const fresh = sharedWith(o).filter((w) => !gone.has(w));
-    frames.push({ t: 'enter', o: i, dur: 1250 });
+    // Lowest points first, building up to their biggest hit.
+    const fresh = sharedWith(o)
+      .filter((w) => !gone.has(w))
+      .sort((a, b) => points.get(a)! - points.get(b)! || a.length - b.length || a.localeCompare(b));
+    frames.push({ t: 'enter', o: i, dur: 1700 });
     if (!fresh.length) {
-      frames.push({ t: 'clear', o: i, dur: 1500 });
+      frames.push({ t: 'clear', o: i, dur: 1900 });
       return;
     }
-    // One word at a time, or in small batches when lots were shared.
-    const steps = Math.min(fresh.length, 8);
-    const batches: string[][] = Array.from({ length: steps }, () => []);
-    fresh.forEach((w, k) => batches[Math.floor((k * steps) / fresh.length)].push(w));
-    for (const words of batches) {
-      frames.push({ t: 'strike', o: i, words, dur: strikeDur * (words.length > 1 ? 1.2 : 1) });
+    // Every word gets its own hit, except when there are lots of 1-pointers: those go in twos
+    // and threes so it doesn't drag.
+    const small = fresh.filter((w) => tierOf(points.get(w)!) === 'small');
+    const groups: string[][] = [];
+    const per = small.length > 6 ? 3 : small.length > 3 ? 2 : 1;
+    for (let k = 0; k < small.length; k += per) groups.push(small.slice(k, k + per));
+    for (const w of fresh) if (tierOf(points.get(w)!) !== 'small') groups.push([w]);
+    for (const words of groups) {
+      const tier = tierOf(Math.max(...words.map((w) => points.get(w)!)));
+      const { hold, fall, after } = TIMING[tier];
+      frames.push({ t: 'strike', o: i, words, tier, hold, fall, dur: hold + fall + after });
       words.forEach((w) => gone.add(w));
     }
   });
   const othersShared = data.players.some((p) => p.user.id !== focus.user.id && p.words.some((w) => w.sharedWith.some((id) => id !== focus.user.id)));
   if (othersShared) frames.push({ t: 'sweep', dur: 1100 });
   const unique = focus.words.filter((w) => !w.sharedWith.length).length;
-  const litDur = unique ? clamp(3600 / unique, 160, 400) : 0;
+  const litDur = unique ? clamp(4200 / unique, 220, 420) : 0;
   for (let n = 1; n <= unique; n++) frames.push({ t: 'lit', n, dur: litDur });
   frames.push({ t: 'totals', dur: 0 });
   return { frames, focus, opps, styles, sharedCount: opps.map((o) => sharedWith(o).length) };
@@ -160,19 +180,35 @@ export function RoundRevealPage() {
 
   useEffect(() => setIdx(0), [id]);
 
-  // A sound and a tick for each step.
+  // Sounds for each step. A hit's run-up sound starts with it; the bang, the thump in your hand
+  // and the shake all wait for the moment of impact.
+  const stage = useRef<HTMLElement>(null);
   useEffect(() => {
     const f = plan?.frames[idx];
     if (!f) return;
     if (f.t === 'enter') sound('marquee');
     if (f.t === 'clear' && plan.sharedCount[f.o] === 0) sound('gutter');
     if (f.t === 'lit' && f.n === 1) sound('standing');
-    if (f.t === 'strike') {
-      sound(plan.styles[f.o]);
-      haptic('cross');
-    }
     if (f.t === 'lit' && f.n > 1) sound('lit', f.n);
     if (f.t === 'totals' && data?.match.status === 'finished') sound('win');
+    if (f.t !== 'strike') return;
+    const style = plan.styles[f.o];
+    const big = f.tier === 'big';
+    revealSound(style, 'approach', { ms: impactAt(f), big });
+    const t = setTimeout(() => {
+      revealSound(style, 'impact', { big });
+      haptic(big ? 'bigBoom' : 'boom');
+      const shake = big
+        ? [0, -9, 8, -6, 5, -3, 2, 0]
+        : f.tier === 'medium'
+          ? [0, -4, 3, -2, 0]
+          : [0, -2, 1, 0];
+      stage.current?.animate(
+        shake.map((x, k) => ({ transform: `translate(${x}px, ${k % 2 ? -x / 2 : x / 3}px)` })),
+        { duration: big ? 520 : 300, easing: 'ease-out' },
+      );
+    }, impactAt(f));
+    return () => clearTimeout(t);
   }, [plan, idx, data?.match.status]);
 
   // Once the standings are in, announce any badge this round earned (a first win, say).
@@ -259,7 +295,9 @@ export function RoundRevealPage() {
     const o = opps[frame.o];
     caption = (
       <>
-        <span className="caption-word struck">{upper(hitWord)}</span>
+        <span className="caption-word struck" style={{ ['--impact' as string]: `${impactAt(frame)}ms` }}>
+          {upper(hitWord)}
+        </span>
         <span className="caption-sub">
           {frame.words.length > 1 ? `+ ${plural(frame.words.length - 1, 'more')}: ` : ''}
           {nameOf(o)} had {frame.words.length > 1 ? 'them' : 'it'} too
@@ -309,14 +347,23 @@ export function RoundRevealPage() {
         )}
       </div>
 
-      <section className="reveal-stage showdown">
+      <section className="reveal-stage showdown" ref={stage}>
         <div className="showdown-top">
           <MiniBoard tiles={data.board.tiles} size={data.board.size} word={traced ?? hitWord} className="reveal-board" />
           <div className="reveal-caption" key={`${idx}-${frame.t}`}>
             {caption}
           </div>
           {shout && shout.kind === 'pow' && (
-            <div key={idx} className="bam bam-pow" style={{ animationDuration: `${frame.dur}ms`, ['--c' as string]: shout.color }} aria-hidden>
+            <div
+              key={idx}
+              className={`bam bam-pow ${frame.t === 'strike' ? `tier-${frame.tier}` : ''}`}
+              style={{
+                animationDelay: frame.t === 'strike' ? `${impactAt(frame)}ms` : '0ms',
+                animationDuration: `${frame.t === 'strike' ? frame.dur - impactAt(frame) : frame.dur}ms`,
+                ['--c' as string]: shout.color,
+              }}
+              aria-hidden
+            >
               <span>{shout.text}</span>
             </div>
           )}
@@ -327,7 +374,7 @@ export function RoundRevealPage() {
             {shout && shout.kind === 'marquee' && (
               <div key={idx} className="bam bam-marquee" style={{ animationDuration: `${frame.dur}ms`, ['--c' as string]: shout.color }} aria-hidden>
                 <small>{shout.small}</small>
-                <span>{shout.text}</span>
+                <span style={{ fontSize: `${clamp(19 / shout.text.length, 1.15, 2.2)}rem` }}>{shout.text}</span>
               </div>
             )}
             {opps.map((o, i) => (
@@ -365,11 +412,24 @@ export function RoundRevealPage() {
                 const o = by !== undefined ? opps[by] : opps.find((x) => w.sharedWith.includes(x.user.id));
                 const style = by !== undefined ? styles[by] : 'bowl';
                 const also = w.sharedWith.filter((uid) => uid !== o?.user.id);
+                const hitting = frame.t === 'strike' && striking.has(w.word);
+                const vars: Record<string, string> = {};
+                if (o) vars['--c'] = o.user.color;
+                if (hitting) {
+                  vars['--hold'] = `${frame.hold}ms`;
+                  vars['--fall'] = `${frame.fall}ms`;
+                  vars['--impact'] = `${impactAt(frame)}ms`;
+                }
                 return (
                   <button
                     key={w.word}
-                    className={['rchip', out ? `out out-${style}` : '', striking.has(w.word) ? 'striking' : '', litWords.has(w.word) ? 'lit' : ''].join(' ')}
-                    style={o ? { ['--c' as string]: o.user.color } : undefined}
+                    className={[
+                      'rchip',
+                      out ? `out out-${style}` : '',
+                      hitting ? `striking tier-${frame.tier}` : '',
+                      litWords.has(w.word) ? 'lit' : '',
+                    ].join(' ')}
+                    style={vars}
                     aria-expanded={picked?.player === focus.user.id && picked.word === w.word}
                     onClick={() => setPicked((cur) => (cur?.word === w.word && cur.player === focus.user.id ? null : { word: w.word, player: focus.user.id }))}
                   >
@@ -380,14 +440,15 @@ export function RoundRevealPage() {
                         <i className="fx2" aria-hidden />
                       </>
                     )}
-                    {out && also.length > 0 && (
-                      <span className="also" aria-label={`also ${who(also)}`}>
+                    {/* The dots and the points always take up their space, so nothing shifts when they appear. */}
+                    {w.sharedWith.length > 1 && (
+                      <span className="also" aria-label={out ? `also ${who(also)}` : undefined}>
                         {usersOf(also).map((u) => (
                           <span key={u.id} style={{ background: u.color }} />
                         ))}
                       </span>
                     )}
-                    {litWords.has(w.word) && <small>+{w.points}</small>}
+                    {!w.sharedWith.length && <small className="pts">+{w.points}</small>}
                   </button>
                 );
               })}
@@ -395,6 +456,12 @@ export function RoundRevealPage() {
           )}
         </div>
       </section>
+
+      {!done && (
+        <button className="reveal-skip" onClick={() => setIdx(frames.length - 1)}>
+          Skip to the scores <Icon name="skip" size={16} />
+        </button>
+      )}
 
       {done && (
         <section className="card reveal-standings">

@@ -14,7 +14,9 @@ export type HapticKind =
   | 'dup' // already found
   | 'roll' // the dice landing on a new board
   | 'end' // time's up
-  | 'cross'; // a shared word crossed off in a group reveal
+  | 'cross' // a shared word crossed off in a group reveal
+  | 'boom' // a word knocked out in a round reveal: a real thump
+  | 'bigBoom'; // a big word knocked out: a double thump
 
 type Buzz = { pulses: number[]; gap?: number; strength: number };
 
@@ -30,11 +32,14 @@ const BUZZ: Record<HapticKind, Buzz> = {
   bad: { pulses: [8, 8], gap: 70, strength: 45 },
   roll: { pulses: [6, 6, 10], gap: 80, strength: 40 },
   end: { pulses: [18], strength: 60 },
+  // The reveal's hits are meant to be felt, so they're stronger than the light ticks above.
+  boom: { pulses: [28], strength: 150 },
+  bigBoom: { pulses: [40, 55], gap: 45, strength: 230 },
 };
 
-function webPattern({ pulses, gap = 60 }: Buzz): number[] {
+function webPattern({ pulses, gap = 60, strength }: Buzz): number[] {
   // browsers can't set strength, so the pulses just stay short
-  return pulses.flatMap((ms, i) => (i ? [gap, Math.min(ms, 8)] : [Math.min(ms, 8)]));
+  return pulses.flatMap((ms, i) => (i ? [gap, Math.min(ms, strength > 100 ? 40 : 8)] : [Math.min(ms, strength > 100 ? 40 : 8)]));
 }
 
 export function hapticsOn(): boolean {

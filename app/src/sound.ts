@@ -115,6 +115,58 @@ function noise(a: { c: AudioContext; out: GainNode }, at: number, dur: number, f
 const PENTA = [0, 2, 4, 7, 9];
 const step = (n: number) => 392 * Math.pow(2, (PENTA[n % 5] + 12 * Math.floor(n / 5)) / 12);
 
+export type RevealStyle = 'bowl' | 'bomb' | 'mallet' | 'ufo';
+
+/**
+ * A round reveal's hit, in two parts so the sound lands with the picture: the run-up (a bomb
+ * whistling down, a ball rumbling along, a mallet winding up, a saucer humming in) lasting
+ * `ms`, then the impact. Big words get a bigger impact.
+ */
+export function revealSound(style: RevealStyle, phase: 'approach' | 'impact', o: { ms?: number; big?: boolean } = {}) {
+  if (!soundOn()) return;
+  const a = audio();
+  if (!a) return;
+  const t = a.c.currentTime + 0.005;
+  const len = Math.max(0.15, (o.ms ?? 600) / 1000);
+  const big = !!o.big;
+  if (phase === 'approach') {
+    switch (style) {
+      case 'bomb':
+        tone(a, big ? 2000 : 1600, t, len, { gain: 0.06, to: big ? 300 : 420 });
+        break;
+      case 'bowl':
+        noise(a, t, len, 140, big ? 0.5 : 0.35, 260);
+        break;
+      case 'mallet':
+        tone(a, 220, t, len, { gain: 0.08, to: big ? 900 : 560, type: 'triangle' });
+        break;
+      case 'ufo':
+        for (let k = 0; k * 0.07 < len; k++) tone(a, k % 2 ? 600 : 760, t + k * 0.07, 0.08, { gain: 0.05 });
+        break;
+    }
+    return;
+  }
+  switch (style) {
+    case 'bomb':
+      noise(a, t, big ? 0.9 : 0.5, 200, big ? 0.9 : 0.6, 60);
+      tone(a, big ? 70 : 90, t, big ? 0.7 : 0.4, { gain: big ? 0.4 : 0.25, to: 35 });
+      if (big) noise(a, t + 0.08, 0.6, 1200, 0.3, 300);
+      break;
+    case 'bowl':
+      for (let k = 0; k < (big ? 10 : 6); k++) noise(a, t + k * 0.03 + Math.random() * 0.02, 0.07, 1600 + Math.random() * 2200, big ? 0.45 : 0.35);
+      tone(a, 220, t, 0.14, { gain: 0.14, type: 'triangle', to: 130 });
+      break;
+    case 'mallet':
+      tone(a, big ? 95 : 120, t, big ? 0.25 : 0.15, { gain: big ? 0.4 : 0.3, to: 50 });
+      noise(a, t, 0.06, 900, 0.35);
+      tone(a, 700, t + 0.08, 0.35, { gain: 0.05, to: 1100 });
+      break;
+    case 'ufo':
+      tone(a, big ? 1800 : 1400, t, big ? 0.4 : 0.24, { gain: 0.11, type: 'square', to: 160 });
+      break;
+  }
+}
+
 /** Plays a sound. `n` is the letter count for 'slide'. */
 export function sound(kind: SoundKind, n = 0) {
   if (!soundOn()) return;

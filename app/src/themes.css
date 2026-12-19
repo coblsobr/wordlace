@@ -428,7 +428,8 @@
 [data-flat] .rchip.hit { background: var(--bad-soft); color: var(--bad-text); box-shadow: 0 0 0 2px var(--bad); }
 [data-flat] .rchip.crossed { background: transparent; }
 [data-flat] .rchip.out { background: transparent; }
-[data-flat] .rchip.out-bomb { background: rgba(0, 0, 0, 0.55); color: rgba(255, 255, 255, 0.55); }
+[data-flat] .rchip.out-bomb:not(.striking) { background: rgba(0, 0, 0, 0.55); color: rgba(255, 255, 255, 0.6); }
+[data-flat] .rchip.out.striking { background: var(--surface-2); }
 [data-flat] .tt-row.nope .tt-word { color: var(--bad-text); }
 [data-flat] .attacker-name { color: var(--ink-2); }
 [data-flat] .rchip.lit,
