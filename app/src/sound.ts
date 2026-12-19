@@ -1,0 +1,207 @@
+// Little sound effects (no music), made on the fly with Web Audio so there are no sound files
+// to download. On by default; switched off in Settings. The audio starts on the first tap,
+// as phones require.
+
+const KEY = 'wl.sound';
+
+export type SoundKind =
+  | 'tap' // a letter tapped
+  | 'slide' // a letter added by sliding your finger (rises with each letter)
+  | 'good' // a word found
+  | 'great' // a long word
+  | 'bad' // not a word
+  | 'dup' // already found
+  | 'roll' // the dice landing on a new board
+  | 'warn30' // 30 seconds left
+  | 'warn10' // 10 seconds left
+  | 'end' // time's up
+  // Round reveals, bowling-alley style:
+  | 'marquee' // a player steps up: ta-da!
+  | 'bowl' // a ball rolls in and knocks a word over like a pin
+  | 'bomb' // a cartoon bomb whistles down and goes boom
+  | 'mallet' // a mallet bonks a word flat
+  | 'ufo' // a flying saucer beams a word up
+  | 'gutter' // they had none of your words: sad trombone
+  | 'standing' // your words still standing
+  | 'lit' // a word that scores lights up
+  | 'win'; // game won
+
+export function soundOn(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setSoundOn(on: boolean) {
+  try {
+    localStorage.setItem(KEY, on ? 'on' : 'off');
+  } catch {
+    // not saved
+  }
+  if (on) sound('good'); // so you can hear it's on
+}
+
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+
+function audio(): { c: AudioContext; out: GainNode } | null {
+  try {
+    if (!ctx) {
+      const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!C) return null;
+      ctx = new C();
+      master = ctx.createGain();
+      master.gain.value = 0.55;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') void ctx.resume();
+    return { c: ctx, out: master! };
+  } catch {
+    return null;
+  }
+}
+
+interface ToneOpts {
+  type?: OscillatorType;
+  gain?: number;
+  /** Glide to this frequency over the note. */
+  to?: number;
+  attack?: number;
+}
+
+function tone(a: { c: AudioContext; out: GainNode }, freq: number, at: number, dur: number, o: ToneOpts = {}) {
+  const { c, out } = a;
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = o.type ?? 'sine';
+  osc.frequency.setValueAtTime(freq, at);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, at + dur);
+  const peak = o.gain ?? 0.2;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(peak, at + (o.attack ?? 0.006));
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  osc.connect(g).connect(out);
+  osc.start(at);
+  osc.stop(at + dur + 0.02);
+}
+
+let noiseBuf: AudioBuffer | null = null;
+function noise(a: { c: AudioContext; out: GainNode }, at: number, dur: number, freq: number, gain: number, sweepTo?: number) {
+  const { c, out } = a;
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = c.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = c.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.setValueAtTime(freq, at);
+  if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, at + dur);
+  f.Q.value = 1.2;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(gain, at + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(f).connect(g).connect(out);
+  src.start(at, Math.random() * 0.5);
+  src.stop(at + dur + 0.02);
+}
+
+// A major pentatonic run for sliding: every letter is a step up and it always sounds nice.
+const PENTA = [0, 2, 4, 7, 9];
+const step = (n: number) => 392 * Math.pow(2, (PENTA[n % 5] + 12 * Math.floor(n / 5)) / 12);
+
+/** Plays a sound. `n` is the letter count for 'slide'. */
+export function sound(kind: SoundKind, n = 0) {
+  if (!soundOn()) return;
+  const a = audio();
+  if (!a) return;
+  const t = a.c.currentTime + 0.005;
+  switch (kind) {
+    case 'tap':
+      noise(a, t, 0.025, 2400, 0.22);
+      tone(a, 700, t, 0.05, { gain: 0.05, type: 'triangle' });
+      break;
+    case 'slide':
+      tone(a, step(Math.max(0, n - 1)), t, 0.09, { gain: 0.09, type: 'triangle' });
+      break;
+    case 'good':
+      tone(a, 784, t, 0.12, { gain: 0.12, type: 'triangle' });
+      tone(a, 1175, t + 0.08, 0.18, { gain: 0.12, type: 'triangle' });
+      break;
+    case 'great':
+      [784, 988, 1175, 1568].forEach((f, i) => tone(a, f, t + i * 0.07, 0.2, { gain: 0.11, type: 'triangle' }));
+      break;
+    case 'bad':
+      tone(a, 180, t, 0.2, { gain: 0.09, type: 'square', to: 120 });
+      break;
+    case 'dup':
+      tone(a, 520, t, 0.07, { gain: 0.08 });
+      tone(a, 520, t + 0.11, 0.07, { gain: 0.08 });
+      break;
+    case 'roll':
+      for (let i = 0; i < 7; i++) noise(a, t + i * 0.06 + Math.random() * 0.03, 0.04, 900 + Math.random() * 900, 0.25);
+      noise(a, t + 0.5, 0.08, 500, 0.3);
+      break;
+    case 'warn30':
+      // a calm two-note chime
+      tone(a, 880, t, 0.35, { gain: 0.14 });
+      tone(a, 660, t + 0.22, 0.45, { gain: 0.14 });
+      break;
+    case 'warn10':
+      // three quick, sharper beeps: hurry!
+      [0, 0.14, 0.28].forEach((d) => tone(a, 1245, t + d, 0.09, { gain: 0.1, type: 'square' }));
+      break;
+    case 'end':
+      tone(a, 523, t, 0.9, { gain: 0.16, to: 262 });
+      tone(a, 392, t + 0.05, 0.9, { gain: 0.08, type: 'triangle', to: 196 });
+      break;
+    case 'marquee':
+      // ta-da!
+      tone(a, 523, t, 0.12, { gain: 0.12, type: 'square' });
+      tone(a, 659, t + 0.12, 0.12, { gain: 0.12, type: 'square' });
+      [523, 659, 784].forEach((f) => tone(a, f, t + 0.26, 0.45, { gain: 0.07, type: 'square' }));
+      break;
+    case 'bowl':
+      // the ball rumbles down the lane... then the pins clatter
+      noise(a, t, 0.36, 160, 0.4, 260);
+      for (let i = 0; i < 6; i++) noise(a, t + 0.36 + i * 0.035 + Math.random() * 0.02, 0.06, 1800 + Math.random() * 1800, 0.35);
+      tone(a, 220, t + 0.36, 0.12, { gain: 0.12, type: 'triangle', to: 140 });
+      break;
+    case 'bomb':
+      // whistle down... BOOM
+      tone(a, 1700, t, 0.36, { gain: 0.06, to: 420 });
+      noise(a, t + 0.38, 0.5, 220, 0.6, 80);
+      tone(a, 90, t + 0.38, 0.4, { gain: 0.25, to: 40 });
+      break;
+    case 'mallet':
+      // boing... BONK
+      tone(a, 260, t, 0.3, { gain: 0.12, to: 620 });
+      tone(a, 120, t + 0.34, 0.14, { gain: 0.3, to: 60 });
+      noise(a, t + 0.34, 0.05, 900, 0.3);
+      break;
+    case 'ufo':
+      // a wobbly saucer, then ZAP
+      for (let i = 0; i < 6; i++) tone(a, i % 2 ? 620 : 760, t + i * 0.06, 0.07, { gain: 0.06 });
+      tone(a, 1400, t + 0.4, 0.22, { gain: 0.1, type: 'square', to: 180 });
+      break;
+    case 'gutter':
+      // wah, wah, wah, waaah
+      [392, 370, 349].forEach((f, i) => tone(a, f, t + i * 0.28, 0.26, { gain: 0.1, type: 'sawtooth', to: f * 0.97 }));
+      tone(a, 330, t + 0.84, 0.7, { gain: 0.1, type: 'sawtooth', to: 300 });
+      break;
+    case 'standing':
+      [659, 784, 988, 1319].forEach((f, i) => tone(a, f, t + i * 0.08, 0.22, { gain: 0.1, type: 'triangle' }));
+      break;
+    case 'lit':
+      tone(a, step(n + 5), t, 0.12, { gain: 0.07, type: 'triangle' });
+      break;
+    case 'win':
+      [523, 659, 784, 1047].forEach((f, i) => tone(a, f, t + i * 0.12, 0.35, { gain: 0.12, type: 'triangle' }));
+      break;
+  }
+}

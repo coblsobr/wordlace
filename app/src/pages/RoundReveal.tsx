@@ -6,18 +6,33 @@ import { useMe } from '../auth';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
 import { ChipFlow, WordDetail } from '../components/WordDetail';
-import { Avatar, Confetti, ErrorBox, PageHeader, Spinner } from '../components/ui';
+import { Avatar, AvatarStack, Confetti, ErrorBox, PageHeader, Spinner } from '../components/ui';
 import { useBadgeCheck } from '../badges';
 import { useApi, useCountUp } from '../hooks';
 import { plural, upper } from '../util';
 import { haptic } from '../haptics';
+import { sound } from '../sound';
+
+/** How a player knocks your shared words out, old-bowling-alley-cartoon style: each player in
+    a round gets a different one, and the mix changes from round to round. */
+const STYLES = ['bowl', 'bomb', 'mallet', 'ufo'] as const;
+type Style = (typeof STYLES)[number];
+
+/** What flashes up on the screen with each hit. */
+const SHOUTS: Record<Style, string[]> = {
+  bowl: ['STRIKE!', 'BONK!', 'PIN POW!', 'KER-PLUNK!'],
+  bomb: ['KA-BOOM!', 'KABLAM!', 'BOOM!'],
+  mallet: ['WHAM!', 'SPLAT!', 'THWACK!', 'BOINK!'],
+  ufo: ['ZAP!', 'YOINK!', 'ZWOOP!', 'BEAM ME UP!'],
+};
 
 type Frame =
   | { t: 'intro'; dur: number }
-  | { t: 'hit'; words: string[]; dur: number }
-  | { t: 'cross'; words: string[]; dur: number }
-  | { t: 'tally'; dur: number }
-  | { t: 'lit'; n: number; dur: number }
+  | { t: 'enter'; o: number; dur: number } // a player steps up
+  | { t: 'strike'; o: number; words: string[]; dur: number } // and knocks out words you both found
+  | { t: 'clear'; o: number; dur: number } // they had none of yours (left)
+  | { t: 'sweep'; dur: number } // words the others shared between themselves go too
+  | { t: 'lit'; n: number; dur: number } // your words that score light up
   | { t: 'totals'; dur: number };
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -26,29 +41,65 @@ function sortedWords(p: RevealPlayer) {
   return [...p.words].sort((a, b) => b.word.length - a.word.length || a.word.localeCompare(b.word));
 }
 
-/** Builds the reveal timeline: cross off shared words one by one, then count up what's left. */
-function buildFrames(data: RoundReveal): { frames: Frame[]; shared: string[]; finders: Map<string, number> } {
-  const finders = new Map<string, number>();
-  for (const p of data.players) for (const w of p.words) if (w.sharedWith.length) finders.set(w.word, w.sharedWith.length + 1);
-  const shared = [...finders.keys()].sort((a, b) => finders.get(b)! - finders.get(a)! || b.length - a.length || a.localeCompare(b));
+interface Plan {
+  frames: Frame[];
+  focus: RevealPlayer;
+  /** The other players who played, in the order they step up. */
+  opps: RevealPlayer[];
+  styles: Style[];
+  /** How many of the focus player's words each opponent also found. */
+  sharedCount: number[];
+}
+
+/**
+ * The reveal timeline. It's told from one sheet (yours, or the leader's if you didn't play):
+ * your words go up, then each other player steps up in turn and knocks out the words you
+ * both found, then what's left scores.
+ */
+function buildPlan(data: RoundReveal, meId: number): Plan {
+  const played = data.players.filter((p) => !p.missed && p.words.length);
+  const mine = played.find((p) => p.user.id === meId);
+  const focus = mine ?? [...played].sort((a, b) => b.totalAfter - a.totalAfter)[0] ?? data.players[0];
+  const sharedWith = (o: RevealPlayer) =>
+    sortedWords(focus).filter((w) => w.sharedWith.includes(o.user.id)).map((w) => w.word);
+  const opps = played
+    .filter((p) => p.user.id !== focus.user.id)
+    .sort((a, b) => sharedWith(b).length - sharedWith(a).length || a.user.username.localeCompare(b.user.username));
+  const styles = opps.map((_, i) => STYLES[(data.id + i) % STYLES.length]);
 
   const frames: Frame[] = [{ t: 'intro', dur: 1300 }];
-  // Cross words off one at a time, or in small batches when lots were shared,
-  // so this part never drags on for more than ~6 seconds.
-  const steps = Math.min(shared.length, 16);
-  const batches: string[][] = Array.from({ length: steps }, () => []);
-  shared.forEach((w, i) => batches[Math.floor((i * steps) / shared.length)].push(w));
-  const per = steps ? 5600 / steps : 0;
-  for (const words of batches) {
-    frames.push({ t: 'hit', words, dur: clamp(per * 0.58, 200, 650) });
-    frames.push({ t: 'cross', words, dur: clamp(per * 0.42, 150, 420) });
-  }
-  frames.push({ t: 'tally', dur: 700 });
-  const maxUnique = Math.max(0, ...data.players.map((p) => p.words.filter((w) => !w.sharedWith.length).length));
-  const litDur = maxUnique ? clamp(4200 / maxUnique, 120, 420) : 0;
-  for (let n = 1; n <= maxUnique; n++) frames.push({ t: 'lit', n, dur: litDur });
+  const gone = new Set<string>();
+  const totalHits = focus.words.filter((w) => w.sharedWith.length).length;
+  const strikeDur = totalHits ? clamp(7000 / totalHits, 640, 950) : 0;
+  opps.forEach((o, i) => {
+    const fresh = sharedWith(o).filter((w) => !gone.has(w));
+    frames.push({ t: 'enter', o: i, dur: 1250 });
+    if (!fresh.length) {
+      frames.push({ t: 'clear', o: i, dur: 1500 });
+      return;
+    }
+    // One word at a time, or in small batches when lots were shared.
+    const steps = Math.min(fresh.length, 8);
+    const batches: string[][] = Array.from({ length: steps }, () => []);
+    fresh.forEach((w, k) => batches[Math.floor((k * steps) / fresh.length)].push(w));
+    for (const words of batches) {
+      frames.push({ t: 'strike', o: i, words, dur: strikeDur * (words.length > 1 ? 1.2 : 1) });
+      words.forEach((w) => gone.add(w));
+    }
+  });
+  const othersShared = data.players.some((p) => p.user.id !== focus.user.id && p.words.some((w) => w.sharedWith.some((id) => id !== focus.user.id)));
+  if (othersShared) frames.push({ t: 'sweep', dur: 1100 });
+  const unique = focus.words.filter((w) => !w.sharedWith.length).length;
+  const litDur = unique ? clamp(3600 / unique, 160, 400) : 0;
+  for (let n = 1; n <= unique; n++) frames.push({ t: 'lit', n, dur: litDur });
   frames.push({ t: 'totals', dur: 0 });
-  return { frames, shared, finders };
+  return { frames, focus, opps, styles, sharedCount: opps.map((o) => sharedWith(o).length) };
+}
+
+/** "you", "Sam" and "you, Sam and Jo". */
+function nameList(names: string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 function StandingRow({ p, target, run, rank, isMe, winner }: { p: RevealPlayer; target: number; run: boolean; rank: number; isMe: boolean; winner: boolean }) {
@@ -93,7 +144,7 @@ export function RoundRevealPage() {
   const [picked, setPicked] = useState<{ word: string; player: number } | null>(null);
   const traced = picked?.word ?? null;
 
-  const plan = useMemo(() => (data && data.status === 'resolved' ? buildFrames(data) : null), [data]);
+  const plan = useMemo(() => (data && data.status === 'resolved' ? buildPlan(data, me.id) : null), [data, me.id]);
 
   // Mark as watched.
   useEffect(() => {
@@ -109,10 +160,20 @@ export function RoundRevealPage() {
 
   useEffect(() => setIdx(0), [id]);
 
-  // A tick as each shared word is crossed off.
+  // A sound and a tick for each step.
   useEffect(() => {
-    if (plan?.frames[idx]?.t === 'cross') haptic('cross');
-  }, [plan, idx]);
+    const f = plan?.frames[idx];
+    if (!f) return;
+    if (f.t === 'enter') sound('marquee');
+    if (f.t === 'clear' && plan.sharedCount[f.o] === 0) sound('gutter');
+    if (f.t === 'lit' && f.n === 1) sound('standing');
+    if (f.t === 'strike') {
+      sound(plan.styles[f.o]);
+      haptic('cross');
+    }
+    if (f.t === 'lit' && f.n > 1) sound('lit', f.n);
+    if (f.t === 'totals' && data?.match.status === 'finished') sound('win');
+  }, [plan, idx, data?.match.status]);
 
   // Once the standings are in, announce any badge this round earned (a first win, say).
   const checkBadges = useBadgeCheck();
@@ -139,53 +200,98 @@ export function RoundRevealPage() {
               ))}
             </div>
           )}
-          <Link className="btn" to={`/groups/${data.groupId}`}>Back to group</Link>
+          <Link className="btn" to={`/groups/${data.groupId}`}>Back to the match</Link>
         </div>
       </div>
     );
   }
 
-  const { frames, shared, finders } = plan;
+  const { frames, focus, opps, styles, sharedCount } = plan;
   const frame = frames[idx];
-  const crossed = new Set<string>();
+  // Which of the focus player's words have been knocked out so far, and by whom.
+  const outBy = new Map<string, number>();
   let lit = 0;
+  let swept = false;
+  let active = -1;
   for (let i = 0; i <= idx; i++) {
     const f = frames[i];
-    if (f.t === 'cross') for (const w of f.words) crossed.add(w);
+    if (f.t === 'strike') for (const w of f.words) outBy.set(w, f.o);
+    if (f.t === 'enter') active = f.o;
     if (f.t === 'lit') lit = f.n;
+    if (f.t === 'sweep') swept = true;
   }
-  const hitWords = frame.t === 'hit' || frame.t === 'cross' ? frame.words : [];
-  const hitSet = new Set(hitWords);
-  const hitWord = hitWords[0] ?? null;
-  const phase = frame.t === 'intro' ? 'intro' : frame.t === 'hit' || frame.t === 'cross' ? 'cross' : frame.t === 'totals' ? 'totals' : 'tally';
   const done = frame.t === 'totals';
+  if (frame.t === 'sweep' || frame.t === 'lit' || done) active = -1;
+  const phase = frame.t === 'intro' ? 'intro' : frame.t === 'lit' ? 'tally' : done ? 'totals' : 'cross';
+  const striking = frame.t === 'strike' ? new Set(frame.words) : new Set<string>();
+  const hitWord = frame.t === 'strike' ? frame.words[0] : null;
+  const isMe = focus.user.id === me.id;
+  const nameOf = (p: RevealPlayer) => (p.user.id === me.id ? 'You' : p.user.username);
+  const focusWords = sortedWords(focus);
+  const focusUnique = focusWords.filter((w) => !w.sharedWith.length);
+  const litWords = new Set(focusUnique.slice(0, done ? focusUnique.length : lit).map((w) => w.word));
+  const running = focusUnique.slice(0, done ? focusUnique.length : lit).reduce((n, w) => n + w.points, 0);
   const ranked = [...data.players].sort((a, b) => b.totalAfter - a.totalAfter || b.score - a.score);
   const iWon = data.match.winnerId === me.id;
   const winner = data.players.find((p) => p.user.id === data.match.winnerId);
   const amPlaying = data.players.some((p) => p.user.id === me.id);
-  const names = (word: string) =>
-    data.players.filter((p) => p.words.some((w) => w.word === word)).map((p) => (p.user.id === me.id ? 'you' : p.user.username));
 
   let caption: ReactNode;
-  if (phase === 'intro') caption = <>Here's what everyone found…</>;
-  else if (phase === 'cross' && hitWord) {
+  if (frame.t === 'intro') caption = <>{isMe ? 'Your words…' : `${focus.user.username}'s words…`}</>;
+  else if (frame.t === 'enter' || frame.t === 'clear') {
+    const o = opps[frame.o];
+    const n = sharedCount[frame.o];
     caption = (
       <>
-        <span className={`caption-word ${frame.t === 'cross' ? 'struck' : ''}`}>{upper(hitWord)}</span>
+        <span className="caption-name" style={{ color: o.user.color }}>{nameOf(o)}</span>
         <span className="caption-sub">
-          {hitWords.length > 1
-            ? `+ ${plural(hitWords.length - 1, 'more shared word')}: crossed off`
-            : `found by ${names(hitWord).join(' & ')}: crossed off`}
+          {frame.t === 'clear'
+            ? n
+              ? `also had ${n === 1 ? 'one' : n} of ${isMe ? 'yours' : 'theirs'}, already crossed off`
+              : `didn't find any of ${isMe ? 'your' : 'their'} words`
+            : n
+              ? `found ${plural(n, 'word')} ${isMe ? 'you' : focus.user.username} found too`
+              : 'steps up…'}
         </span>
       </>
     );
-  } else if (phase === 'tally') caption = shared.length ? <>Unique words score!</> : <>No shared words this round. Everything counts!</>;
+  } else if (frame.t === 'strike' && hitWord) {
+    const o = opps[frame.o];
+    caption = (
+      <>
+        <span className="caption-word struck">{upper(hitWord)}</span>
+        <span className="caption-sub">
+          {frame.words.length > 1 ? `+ ${plural(frame.words.length - 1, 'more')}: ` : ''}
+          {nameOf(o)} had {frame.words.length > 1 ? 'them' : 'it'} too
+        </span>
+      </>
+    );
+  } else if (frame.t === 'sweep') caption = <>Words the others shared go too</>;
+  else if (frame.t === 'lit')
+    caption = focusUnique.length ? <>{isMe ? 'Your' : `${focus.user.username}'s`} unique words score!</> : <>Nothing left to score</>;
   else caption = data.match.status === 'finished' ? <>Final standings</> : <>Standings after round {data.number}</>;
+
+  // The big goofy shout for this moment, bowling-alley scoreboard style.
+  let shout: { kind: string; text: string; small?: string; color?: string } | null = null;
+  if (frame.t === 'enter') shout = { kind: 'marquee', small: 'Here comes', text: `${nameOf(opps[frame.o]).toUpperCase()}!`, color: opps[frame.o].user.color };
+  else if (frame.t === 'strike') {
+    const list = SHOUTS[styles[frame.o]];
+    shout = { kind: 'pow', text: list[idx % list.length], color: opps[frame.o].user.color };
+  } else if (frame.t === 'clear') shout = { kind: 'pow', text: sharedCount[frame.o] ? 'TOO LATE!' : 'GUTTER BALL!', color: opps[frame.o].user.color };
+  else if (frame.t === 'lit' && frame.n === 1) shout = { kind: 'pow', text: 'STILL STANDING!', color: '#2fa36b' };
+
+  // Words more than one person tried, for the section under the standings.
+  const finders = new Map<string, number[]>();
+  for (const p of data.players) for (const w of p.words) finders.set(w.word, [...(finders.get(w.word) ?? []), p.user.id]);
+  const realShared = [...finders].filter(([, by]) => by.length > 1).sort(([a, x], [b, y]) => y.length - x.length || b.length - a.length);
+  const who = (ids: number[]) =>
+    nameList([...ids].sort((a, b) => (a === me.id ? -1 : b === me.id ? 1 : 0)).map((uid) => (uid === me.id ? 'you' : data.players.find((p) => p.user.id === uid)?.user.username ?? '?')));
+  const usersOf = (ids: number[]) => ids.map((uid) => data.players.find((p) => p.user.id === uid)!.user);
 
   return (
     <div className={`reveal phase-${phase}`}>
       <div className="reveal-top">
-        <button className="icon-btn" aria-label="Back to group" onClick={() => nav(`/groups/${data.groupId}`)}>
+        <button className="icon-btn" aria-label="Back to the match" onClick={() => nav(`/groups/${data.groupId}`)}>
           <Icon name="back" />
         </button>
         <div className="grow">
@@ -203,12 +309,92 @@ export function RoundRevealPage() {
         )}
       </div>
 
-      <div className="reveal-stage">
-        <MiniBoard tiles={data.board.tiles} size={data.board.size} word={traced ?? hitWord} className="reveal-board" />
-        <div className="reveal-caption" key={`${phase}-${hitWord ?? ''}`}>
-          {caption}
+      <section className="reveal-stage showdown">
+        <div className="showdown-top">
+          <MiniBoard tiles={data.board.tiles} size={data.board.size} word={traced ?? hitWord} className="reveal-board" />
+          <div className="reveal-caption" key={`${idx}-${frame.t}`}>
+            {caption}
+          </div>
+          {shout && shout.kind === 'pow' && (
+            <div key={idx} className="bam bam-pow" style={{ animationDuration: `${frame.dur}ms`, ['--c' as string]: shout.color }} aria-hidden>
+              <span>{shout.text}</span>
+            </div>
+          )}
         </div>
-      </div>
+
+        {opps.length > 0 && (
+          <div className="attackers">
+            {shout && shout.kind === 'marquee' && (
+              <div key={idx} className="bam bam-marquee" style={{ animationDuration: `${frame.dur}ms`, ['--c' as string]: shout.color }} aria-hidden>
+                <small>{shout.small}</small>
+                <span>{shout.text}</span>
+              </div>
+            )}
+            {opps.map((o, i) => (
+              <div
+                key={`${o.user.id}-${frame.t === 'strike' && frame.o === i ? idx : 'x'}`}
+                className={`attacker ${active === i ? 'on' : ''} ${frame.t === 'strike' && frame.o === i ? 'lunge' : ''} ${active > i || (active === -1 && idx > 0) ? 'been' : ''}`}
+                style={{ ['--c' as string]: o.user.color }}
+              >
+                <Avatar user={o.user} size={34} />
+                <span className="attacker-name">{nameOf(o)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {frame.t === 'clear' && sharedCount[frame.o] === 0 && <span key={`g${idx}`} className="gutter-ball" style={{ animationDuration: `${frame.dur}ms` }} aria-hidden />}
+
+        <div className={`sheet showdown-sheet ${isMe ? 'me' : ''}`} style={{ borderTopColor: focus.user.color }}>
+          <div className="sheet-head">
+            <Avatar user={focus.user} size={26} />
+            <span className="sheet-name">{isMe ? 'Your words' : `${focus.user.username}'s words`}</span>
+            <span className={`sheet-score ${phase === 'tally' || done ? 'on' : ''}`}>+{done ? focus.score : running}</span>
+          </div>
+          {focusWords.length === 0 ? (
+            <div className="sheet-empty">No words this round</div>
+          ) : (
+            <ChipFlow
+              className="sheet-words big"
+              selectedIndex={picked?.player === focus.user.id ? focusWords.findIndex((w) => w.word === picked.word) : -1}
+              detail={picked?.player === focus.user.id && <WordDetail compact word={picked.word} tiles={data.board.tiles} size={data.board.size} />}
+            >
+              {focusWords.map((w) => {
+                const by = outBy.get(w.word);
+                const out = by !== undefined || (done && w.sharedWith.length > 0);
+                const o = by !== undefined ? opps[by] : opps.find((x) => w.sharedWith.includes(x.user.id));
+                const style = by !== undefined ? styles[by] : 'bowl';
+                const also = w.sharedWith.filter((uid) => uid !== o?.user.id);
+                return (
+                  <button
+                    key={w.word}
+                    className={['rchip', out ? `out out-${style}` : '', striking.has(w.word) ? 'striking' : '', litWords.has(w.word) ? 'lit' : ''].join(' ')}
+                    style={o ? { ['--c' as string]: o.user.color } : undefined}
+                    aria-expanded={picked?.player === focus.user.id && picked.word === w.word}
+                    onClick={() => setPicked((cur) => (cur?.word === w.word && cur.player === focus.user.id ? null : { word: w.word, player: focus.user.id }))}
+                  >
+                    {upper(w.word)}
+                    {striking.has(w.word) && (
+                      <>
+                        <i className="fx" aria-hidden />
+                        <i className="fx2" aria-hidden />
+                      </>
+                    )}
+                    {out && also.length > 0 && (
+                      <span className="also" aria-label={`also ${who(also)}`}>
+                        {usersOf(also).map((u) => (
+                          <span key={u.id} style={{ background: u.color }} />
+                        ))}
+                      </span>
+                    )}
+                    {litWords.has(w.word) && <small>+{w.points}</small>}
+                  </button>
+                );
+              })}
+            </ChipFlow>
+          )}
+        </div>
+      </section>
 
       {done && (
         <section className="card reveal-standings">
@@ -233,69 +419,92 @@ export function RoundRevealPage() {
               </button>
             )}
             <Link className="btn ghost" to={`/groups/${data.groupId}`}>
-              Back to group
+              Back to the match
             </Link>
           </div>
         </section>
       )}
 
-      <div className={`sheets n${Math.min(data.players.length, 8)}`}>
-        {data.players.map((p, pi) => {
-          const words = sortedWords(p);
-          const unique = words.filter((w) => !w.sharedWith.length);
-          const litWords = new Set(unique.slice(0, lit).map((w) => w.word));
-          const roundSoFar = unique.slice(0, lit).reduce((s, w) => s + w.points, 0);
-          return (
-            <div key={p.user.id} className={`sheet ${p.user.id === me.id ? 'me' : ''}`} style={{ animationDelay: `${pi * 110}ms`, borderTopColor: p.user.color }}>
-              <div className="sheet-head">
-                <Avatar user={p.user} size={24} />
-                <span className="sheet-name">{p.user.id === me.id ? 'You' : p.user.username}</span>
-                <span className={`sheet-score ${phase === 'tally' || done ? 'on' : ''}`}>+{done ? p.score : roundSoFar}</span>
-              </div>
-              {p.missed ? (
-                <div className="sheet-empty">Didn't play this round</div>
-              ) : words.length === 0 ? (
-                <div className="sheet-empty">No words</div>
-              ) : (
-                <ChipFlow
-                  className="sheet-words"
-                  selectedIndex={picked?.player === p.user.id ? words.findIndex((w) => w.word === picked.word) : -1}
-                  detail={picked?.player === p.user.id && <WordDetail compact word={picked.word} tiles={data.board.tiles} size={data.board.size} />}
-                >
-                  {words.map((w) => {
-                    const isShared = w.sharedWith.length > 0;
-                    const cls = [
-                      'rchip',
-                      isShared && hitSet.has(w.word) && !crossed.has(w.word) ? 'hit' : '',
-                      isShared && crossed.has(w.word) ? 'crossed' : '',
-                      litWords.has(w.word) ? 'lit' : '',
-                      done && !isShared ? 'lit' : '',
-                    ].join(' ');
-                    return (
-                      <button
-                        key={w.word}
-                        className={cls}
-                        aria-expanded={picked?.player === p.user.id && picked.word === w.word}
-                        onClick={() =>
-                          setPicked((cur) => (cur?.word === w.word && cur.player === p.user.id ? null : { word: w.word, player: p.user.id }))
-                        }
-                      >
-                        {upper(w.word)}
-                        {isShared && crossed.has(w.word) && <sup>×{finders.get(w.word)}</sup>}
-                        {(litWords.has(w.word) || (done && !isShared)) && <small>+{w.points}</small>}
-                      </button>
-                    );
-                  })}
-                </ChipFlow>
-              )}
-              <div className="sheet-foot muted small">
-                {plural(words.length, 'word')} found
-                {done && p.rawScore !== p.score && ` · ${p.rawScore - p.score} pts crossed off`}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {done && (realShared.length > 0 || data.sharedTries.length > 0) && (
+        <section className="card tried-together">
+          <h3 className="card-title">Tried by more than one of you</h3>
+          {realShared.length > 0 && (
+            <>
+              <div className="tt-label">Words, crossed off</div>
+              {realShared.map(([word, by]) => (
+                <div key={word} className="tt-row">
+                  <span className="tt-word">{upper(word)}</span>
+                  <span className="tt-who">{who(by)}</span>
+                  <AvatarStack users={usersOf(by)} max={4} size={20} />
+                </div>
+              ))}
+            </>
+          )}
+          {data.sharedTries.length > 0 && (
+            <>
+              <div className="tt-label">Not words</div>
+              {data.sharedTries.map(({ word, by }) => (
+                <div key={word} className="tt-row nope">
+                  <span className="tt-word">{upper(word)}</span>
+                  <span className="tt-who">tried by {who(by)}</span>
+                  <AvatarStack users={usersOf(by)} max={4} size={20} />
+                </div>
+              ))}
+            </>
+          )}
+        </section>
+      )}
+
+      {data.players.length > 1 && (
+        <div className={`sheets n${Math.min(data.players.length - 1, 8)}`}>
+          {data.players
+            .filter((p) => p.user.id !== focus.user.id)
+            .map((p, pi) => {
+              const words = sortedWords(p);
+              return (
+                <div key={p.user.id} className={`sheet ${p.user.id === me.id ? 'me' : ''}`} style={{ animationDelay: `${pi * 110}ms`, borderTopColor: p.user.color }}>
+                  <div className="sheet-head">
+                    <Avatar user={p.user} size={24} />
+                    <span className="sheet-name">{nameOf(p)}</span>
+                    <span className={`sheet-score ${done ? 'on' : ''}`}>+{done ? p.score : 0}</span>
+                  </div>
+                  {p.missed ? (
+                    <div className="sheet-empty">Didn't play this round</div>
+                  ) : words.length === 0 ? (
+                    <div className="sheet-empty">No words</div>
+                  ) : (
+                    <ChipFlow
+                      className="sheet-words"
+                      selectedIndex={picked?.player === p.user.id ? words.findIndex((w) => w.word === picked.word) : -1}
+                      detail={picked?.player === p.user.id && <WordDetail compact word={picked.word} tiles={data.board.tiles} size={data.board.size} />}
+                    >
+                      {words.map((w) => {
+                        // Crossed once the focus sheet loses it, or once the others' shared words go.
+                        const out = w.sharedWith.length > 0 && (outBy.has(w.word) || swept || done);
+                        return (
+                          <button
+                            key={w.word}
+                            className={['rchip', out ? 'crossed' : '', done && !w.sharedWith.length ? 'lit' : ''].join(' ')}
+                            aria-expanded={picked?.player === p.user.id && picked.word === w.word}
+                            onClick={() => setPicked((cur) => (cur?.word === w.word && cur.player === p.user.id ? null : { word: w.word, player: p.user.id }))}
+                          >
+                            {upper(w.word)}
+                            {out && <sup>×{w.sharedWith.length + 1}</sup>}
+                            {done && !w.sharedWith.length && <small>+{w.points}</small>}
+                          </button>
+                        );
+                      })}
+                    </ChipFlow>
+                  )}
+                  <div className="sheet-foot muted small">
+                    {plural(words.length, 'word')} found
+                    {done && p.rawScore !== p.score && ` · ${p.rawScore - p.score} pts crossed off`}
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+      )}
 
       {done && data.match.status === 'finished' && <Confetti key={idx} />}
     </div>

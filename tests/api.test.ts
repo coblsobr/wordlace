@@ -271,7 +271,21 @@ test('group match: shared words are crossed off, rounds advance, someone wins', 
 
   // a: x1 x2 x3   b: x1 x4   c: x2 x5 x6
   // shared: x1 (a,b), x2 (a,c). a keeps x3, b keeps x4, c keeps x5 x6.
-  await ok(a.token, 'POST', `/rounds/${round1}/finish`, { words: [x1, x2, x3] });
+  // Non-words traced on the board: n1 tried by a and b, n2 by a only. "zzzq" isn't on the board.
+  const nonWords: string[] = [];
+  const tl = sa.board.tiles.map((t) => t.toLowerCase());
+  for (let i = 0; i < 16 && nonWords.length < 2; i++) {
+    for (const j of [i + 1, i + 4, i + 5]) {
+      for (const k of [j + 1, j + 4, j - 1]) {
+        if (j >= 16 || k >= 16 || k < 0 || k === i) continue;
+        const w = tl[i] + tl[j] + tl[k];
+        if (w.length === 3 && !dict.has(w) && findPath(sa.board.tiles, 4, w) && !nonWords.includes(w)) nonWords.push(w);
+      }
+    }
+  }
+  const [n1, n2] = nonWords;
+  assert.ok(n1 && n2, 'found two non-words on the board');
+  await ok(a.token, 'POST', `/rounds/${round1}/finish`, { words: [x1, x2, x3], tries: [n1, n2, 'zzzq', x4] });
   let list = await ok<{ groups: GroupSummary[] }>(a.token, 'GET', '/groups');
   assert.equal(list.groups[0].match?.myState, 'waiting');
   assert.equal(list.groups[0].match?.waitingOn, 2);
@@ -284,6 +298,8 @@ test('group match: shared words are crossed off, rounds advance, someone wins', 
   assert.equal(early.players.find((p) => p.user.id === a.user.id)!.words.length, 0);
 
   await ok(b.token, 'POST', `/rounds/${round1}/start`);
+  await ok(b.token, 'POST', `/rounds/${round1}/words`, { words: [x1], tries: [n1] });
+  assert.deepEqual((await ok<RoundReveal>(b.token, 'GET', `/rounds/${round1}`)).sharedTries, [], 'tries stay hidden until the round is scored');
   await ok(b.token, 'POST', `/rounds/${round1}/finish`, { words: [x1, x4] });
   await ok(c.token, 'POST', `/rounds/${round1}/start`);
   await ok(c.token, 'POST', `/rounds/${round1}/finish`, { words: [x2, x5, x6] });
@@ -298,6 +314,8 @@ test('group match: shared words are crossed off, rounds advance, someone wins', 
   assert.equal(pa.score, wordScore(x3));
   assert.equal(pb.score, wordScore(x4));
   assert.equal(pc.score, wordScore(x5) + wordScore(x6));
+  // Only the non-word both a and b tried shows up, with who tried it (real words and words off the board don't).
+  assert.deepEqual(rev.sharedTries, [{ word: n1, by: [a.user.id, b.user.id].sort((p, q) => rev.players.findIndex((x) => x.user.id === p) - rev.players.findIndex((x) => x.user.id === q)) }]);
   assert.equal(pa.rawScore, wordScore(x1) + wordScore(x2) + wordScore(x3));
   assert.equal(pa.totalBefore, 0);
   assert.equal(pa.totalAfter, pa.score);

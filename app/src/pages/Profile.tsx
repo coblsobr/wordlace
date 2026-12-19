@@ -11,6 +11,7 @@ import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/u
 import { useApi } from '../hooks';
 import { ThemeSheet } from '../components/ThemeSheet';
 import { hapticsOn, setHapticsOn } from '../haptics';
+import { setSoundOn, soundOn } from '../sound';
 import { applyTheme, currentTheme, THEMES } from '../theme';
 import { formatDay, formatPct, upper } from '../util';
 import { randomBest } from './RandomMode';
@@ -90,6 +91,11 @@ export function Profile() {
   };
   const closeTheme = useCallback(() => setOpen(null), []);
   const [haptics, setHaptics] = useState(hapticsOn);
+  const [sounds, setSounds] = useState(soundOn);
+  const toggleSounds = () => {
+    setSoundOn(!sounds);
+    setSounds(!sounds);
+  };
   const toggleHaptics = () => {
     setHapticsOn(!haptics);
     setHaptics(!haptics);
@@ -136,6 +142,13 @@ export function Profile() {
           <Icon name="chevron" size={16} className={open === 'theme' ? 'turned' : ''} />
         </button>
         {open === 'theme' && <ThemeSheet current={theme} onPick={pickTheme} onClose={closeTheme} />}
+        <button className="list-row" role="switch" aria-checked={sounds} onClick={toggleSounds}>
+          <Icon name="sound" />
+          <span className="grow row-title">Sound effects</span>
+          <span className={`switch ${sounds ? 'on' : ''}`} aria-hidden>
+            <i />
+          </span>
+        </button>
         <button className="list-row" role="switch" aria-checked={haptics} onClick={toggleHaptics}>
           <Icon name="phone" />
           <span className="grow row-title">Haptic feedback</span>

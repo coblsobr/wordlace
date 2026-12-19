@@ -4,6 +4,7 @@ import { findPath, hashWord, pathWord, wordScore } from '../../../shared/game';
 import { Board, type FlashKind } from '../components/Board';
 import { Icon } from '../components/icons';
 import { haptic } from '../haptics';
+import { sound } from '../sound';
 import { formatClock, upper } from '../util';
 
 /** Everything the game screen needs, whether the board came from the server or was made on the phone. */
@@ -41,9 +42,10 @@ interface Props {
   title: string;
   /** Unique key for this game, used to keep words safe on the phone if the app closes. */
   storageKey?: string;
-  /** Sends progress to the server now and then (for resuming on another device or after a crash). */
-  onSave?: (words: string[]) => Promise<unknown>;
-  onFinish: (words: string[]) => Promise<unknown> | void;
+  /** Sends progress to the server now and then (for resuming on another device or after a crash).
+      `tries` are the non-words traced on the board (private matches show the ones several players tried). */
+  onSave?: (words: string[], tries: string[]) => Promise<unknown>;
+  onFinish: (words: string[], tries: string[]) => Promise<unknown> | void;
   onDone: () => void;
 }
 
@@ -69,6 +71,11 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
     for (const w of saved) if (!merged.includes(w) && game.isWord(w)) merged.push(w);
     return merged;
   });
+  // Non-words traced on the board, kept with the words so a resumed game still has them.
+  const triesKey = storageKey ? `${storageKey}:tries` : null;
+  const [tries, setTries] = useState<string[]>(() => (triesKey ? JSON.parse(localStorage.getItem(triesKey) ?? '[]') : []));
+  const triesRef = useRef(tries);
+  triesRef.current = tries;
   const [now, setNow] = useState(() => Date.now());
   const [trace, setTrace] = useState('');
   const [typed, setTyped] = useState('');
@@ -99,14 +106,15 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
   // Keep a copy on the phone, and send progress to the server at most every few seconds.
   useEffect(() => {
     if (storageKey) localStorage.setItem(storageKey, JSON.stringify(found));
-    if (!onSave || phase !== 'playing' || found.length === game.words.length) return;
+    if (triesKey) localStorage.setItem(triesKey, JSON.stringify(tries));
+    if (!onSave || phase !== 'playing' || (found.length === game.words.length && !tries.length)) return;
     const wait = Math.max(800, lastSave.current + SAVE_EVERY_MS - Date.now());
     const t = setTimeout(() => {
       lastSave.current = Date.now();
-      onSave(foundRef.current).catch(() => {});
+      onSave(foundRef.current, triesRef.current).catch(() => {});
     }, wait);
     return () => clearTimeout(t);
-  }, [found, storageKey, phase, onSave, game.words.length]);
+  }, [found, tries, storageKey, triesKey, phase, onSave, game.words.length]);
 
   const finish = useCallback(
     async (reason: 'time' | 'manual') => {
@@ -114,8 +122,9 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
       setPhase('ending');
       for (let attempt = 0; attempt < 4; attempt++) {
         try {
-          await onFinish(foundRef.current);
+          await onFinish(foundRef.current, triesRef.current);
           if (storageKey) localStorage.removeItem(storageKey);
+          if (triesKey) localStorage.removeItem(triesKey);
           onDone();
           return;
         } catch {
@@ -124,15 +133,26 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
       }
       setPhase('error');
     },
-    [onFinish, onDone, storageKey],
+    [onFinish, onDone, storageKey, triesKey],
   );
 
   useEffect(() => {
     if (phase === 'playing' && remaining <= 0) {
       haptic('end');
+      sound('end');
       finish('time');
     }
   }, [remaining, phase, finish]);
+
+  // A chime at 30 seconds left and quicker beeps at 10 (only as the clock crosses them).
+  const lastLeft = useRef(remaining);
+  useEffect(() => {
+    const before = lastLeft.current;
+    lastLeft.current = remaining;
+    if (phase !== 'playing' || !timed) return;
+    if (before > 30_000 && remaining <= 30_000 && remaining > 10_000) sound('warn30');
+    if (before > 10_000 && remaining <= 10_000 && remaining > 0) sound('warn10');
+  }, [remaining, phase, timed]);
 
   useEffect(() => {
     if (game.finished) finish('time');
@@ -155,10 +175,15 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
       if (kind === 'good') {
         setFound((f) => [word, ...f]);
         haptic(word.length >= 6 ? 'great' : 'good');
+        sound(word.length >= 6 ? 'great' : 'good');
       } else if (kind === 'bad') {
         haptic('bad');
+        sound('bad');
+        // Only words traced on the board count as tries (not typed letters that aren't there).
+        if (path.length) setTries((t) => (t.includes(word) || t.length >= 60 ? t : [...t, word]));
       } else if (kind === 'dup') {
         haptic('dup');
+        sound('dup');
       }
       setFeedback({ kind, word, points: wordScore(word), key });
       setFlash({ kind: kind === 'short' ? 'bad' : kind, path, key, points: kind === 'good' ? wordScore(word) : undefined });

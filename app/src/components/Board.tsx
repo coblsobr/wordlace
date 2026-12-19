@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { areAdjacent, tileLabel } from '../../../shared/game';
 import { haptic } from '../haptics';
+import { sound } from '../sound';
 
 export type FlashKind = 'good' | 'dup' | 'bad';
 
@@ -50,6 +51,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, p
   useEffect(() => {
     if (!rolling) return;
     haptic('roll');
+    sound('roll');
     const tick = setInterval(() => setRollTick((t) => t + 1), 70);
     const done = setTimeout(() => setRolling(false), ROLL_MS);
     return () => {
@@ -105,6 +107,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, p
     if (at >= 0) return onPendingChange(p.slice(0, at + 1)); // back up to an earlier letter
     if (areAdjacent(size, last, t)) {
       haptic('tick');
+      sound('tap');
       return onPendingChange([...p, t]);
     }
     onPendingChange([t]); // doesn't touch the word: start a new one here
@@ -141,6 +144,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, p
     press.current = { tile: t, moved: false };
     setPressed(t);
     haptic('tick');
+    sound('tap');
   };
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -158,6 +162,7 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, p
     } else if (!p.includes(t) && areAdjacent(size, last, t)) {
       haptic('tick');
       p = [...p, t];
+      sound('slide', p.length); // a note that climbs with each letter you slide onto
     } else {
       return;
     }

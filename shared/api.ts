@@ -272,6 +272,8 @@ export interface RoundReveal {
   totalWords: number;
   maxScore: number;
   players: RevealPlayer[];
+  /** Once the round is scored: non-words that two or more players tried, and who tried them. */
+  sharedTries: { word: string; by: number[] }[];
   match: {
     status: MatchStatus;
     targetScore: number;

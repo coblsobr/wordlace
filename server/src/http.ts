@@ -44,6 +44,13 @@ export function wordsField(body: unknown): string[] {
   return v.filter((w): w is string => typeof w === 'string').map((w) => w.toLowerCase().replace(/[^a-z]/g, ''));
 }
 
+/** Optional list of non-words a player tried (`tries`), lower-cased letters only. */
+export function triesField(body: unknown): string[] {
+  const v = (body as Record<string, unknown> | undefined)?.tries;
+  if (!Array.isArray(v)) return [];
+  return v.slice(0, 500).filter((w): w is string => typeof w === 'string').map((w) => w.toLowerCase().replace(/[^a-z]/g, ''));
+}
+
 /** Simple fixed-window rate limiter keyed by IP. `now` is the server's clock (tests move it). */
 export function rateLimit(max: number, windowMs: number, now: () => number = Date.now): RequestHandler {
   const hits = new Map<string, { n: number; reset: number }>();

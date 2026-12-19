@@ -2208,6 +2208,586 @@ section {
   40% { transform: scale(1.2) rotate(2deg); }
 }
 
+/* ---------------------------------------------- the showdown: your words vs everyone */
+
+.reveal-stage.showdown {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.showdown-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.caption-name {
+  font-size: 1.6rem;
+}
+
+/* the other players, waiting their turn to step up */
+.attackers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 14px;
+  padding: 2px 0;
+}
+
+.attacker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  opacity: 0.6;
+  transform: scale(0.9);
+  transition: opacity 0.3s, transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.attacker.been {
+  opacity: 0.4;
+}
+
+.attacker.on {
+  opacity: 1;
+  transform: scale(1.18) translateY(-2px);
+}
+
+.attacker.on .avatar {
+  box-shadow: 0 0 0 3px var(--c), 0 0 16px var(--c);
+}
+
+.attacker.lunge {
+  animation: lunge 0.34s ease-out;
+}
+
+@keyframes lunge {
+  45% { transform: scale(1.28) translateY(8px); }
+}
+
+.attacker-name {
+  max-width: 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.attacker.on .attacker-name {
+  color: var(--ink);
+}
+
+.showdown-sheet {
+  animation: none;
+  box-shadow: none;
+}
+
+.sheet-words.big {
+  gap: 6px;
+}
+
+.sheet-words.big .rchip {
+  font-size: 1rem;
+  padding: 3px 8px;
+}
+
+/* Knocked out, old-bowling-alley-cartoon style: each player has their own goofy way of
+   doing it, in their colour. The props (.fx, .fx2) only exist while a word is being hit;
+   what's left afterwards is the word's own knocked-out look. */
+.reveal-stage.showdown {
+  position: relative;
+}
+
+.rchip.out {
+  color: var(--ink-2);
+  background: transparent;
+}
+
+.rchip.out::after {
+  width: calc(100% - 4px);
+  background: var(--c, var(--red));
+}
+
+.rchip .fx,
+.rchip .fx2 {
+  position: absolute;
+  pointer-events: none;
+  font-style: normal;
+}
+
+.rchip.striking {
+  z-index: 3;
+}
+
+/* bowling ball: rolls in, the word gets knocked over like a pin and stays tipped */
+.rchip.out-bowl {
+  opacity: 0.6;
+  transform: rotate(-9deg) translateY(2px);
+}
+
+.rchip.out-bowl.striking {
+  animation: pin-hit 0.8s both;
+}
+
+.rchip.out-bowl .fx {
+  left: -8px;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 30%, #111 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 60% 32%, #111 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 50% 52%, #111 0 1.8px, transparent 2.4px),
+    radial-gradient(circle at 35% 30%, #fff 0 0, var(--c) 0 100%);
+  box-shadow: inset -3px -4px 0 rgba(0, 0, 0, 0.3), 0 2px 3px rgba(0, 0, 0, 0.35);
+  animation: ball-roll 0.8s linear both;
+}
+
+@keyframes ball-roll {
+  0% { transform: translateX(-150px) rotate(-600deg); }
+  42% { transform: translateX(0) rotate(0); }
+  100% { transform: translate(70px, -40px) rotate(260deg); opacity: 0; }
+}
+
+@keyframes pin-hit {
+  0%, 40% { transform: none; opacity: 1; }
+  52% { transform: translateX(8px) rotate(32deg); }
+  66% { transform: translateX(3px) rotate(-16deg); }
+  80% { transform: rotate(6deg); }
+  100% { transform: rotate(-9deg) translateY(2px); opacity: 0.6; }
+}
+
+/* cartoon bomb: drops with its fuse fizzing, goes KA-BOOM, leaves the word sooty */
+.rchip.out-bomb {
+  background: #3b3431;
+  color: #b9aea4;
+}
+
+.rchip.out-bomb.striking {
+  animation: blast 0.85s both;
+}
+
+.rchip.out-bomb .fx {
+  left: 50%;
+  top: -6px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #666, #111 65%);
+  animation: bomb-drop 0.85s ease-in both;
+}
+
+/* the fuse, with a spark on the end */
+.rchip.out-bomb .fx::before {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -6px;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid #8a6a3a;
+  border-right: 2px solid #8a6a3a;
+  border-radius: 0 6px 0 0;
+}
+
+.rchip.out-bomb .fx::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: -10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffd23f;
+  box-shadow: 0 0 6px 2px #ff8a1f;
+  animation: fizz 0.12s steps(2) infinite;
+}
+
+.rchip.out-bomb .fx2 {
+  left: 50%;
+  top: 50%;
+  width: 70px;
+  height: 70px;
+  margin: -35px 0 0 -35px;
+  background: radial-gradient(circle, #fff7b0 0 22%, #ffd23f 23% 45%, #ff6a1f 46% 70%, transparent 71%);
+  clip-path: polygon(50% 0, 61% 30%, 95% 18%, 72% 45%, 100% 62%, 66% 64%, 74% 98%, 50% 74%, 24% 98%, 34% 64%, 0 62%, 28% 45%, 5% 18%, 39% 30%);
+  animation: kaboom 0.85s ease-out both;
+}
+
+@keyframes bomb-drop {
+  0% { transform: translateY(-80px) rotate(-30deg); }
+  45% { transform: translateY(6px) rotate(0); }
+  50%, 100% { transform: translateY(6px) scale(0); }
+}
+
+@keyframes fizz {
+  50% { transform: scale(1.6); opacity: 0.6; }
+}
+
+@keyframes kaboom {
+  0%, 46% { transform: scale(0); opacity: 1; }
+  62% { transform: scale(1.4) rotate(12deg); opacity: 1; }
+  100% { transform: scale(1.8) rotate(25deg); opacity: 0; }
+}
+
+@keyframes blast {
+  0%, 46% { transform: none; background: transparent; color: var(--ink); }
+  56% { transform: scale(1.4) rotate(-8deg); }
+  72% { transform: scale(0.9) rotate(5deg); }
+  100% { transform: none; }
+}
+
+/* mallet: BONK, squashed flat as a pancake, with dizzy stars */
+.rchip.out-mallet {
+  opacity: 0.6;
+  transform: scaleY(0.74) scaleX(1.1);
+}
+
+.rchip.out-mallet.striking {
+  animation: squash 0.8s both;
+}
+
+.rchip.out-mallet .fx {
+  left: 50%;
+  top: -38px;
+  width: 36px;
+  height: 19px;
+  margin-left: -18px;
+  border-radius: 6px;
+  background: var(--c);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), inset 0 3px 0 rgba(255, 255, 255, 0.35);
+  transform-origin: 50% 300%;
+  animation: bonk 0.8s both;
+}
+
+/* the handle */
+.rchip.out-mallet .fx::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 6px;
+  height: 26px;
+  margin-left: -3px;
+  border-radius: 3px 3px 0 0;
+  background: #a8743f;
+}
+
+.rchip.out-mallet .fx2 {
+  left: 50%;
+  top: -18px;
+  width: 0;
+  height: 0;
+  animation: stars-in 0.8s both;
+}
+
+.rchip.out-mallet .fx2::before {
+  content: '★  ★  ★';
+  position: absolute;
+  left: -24px;
+  top: 0;
+  width: 48px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1;
+  color: #ffd23f;
+  text-shadow: 0 0 2px #7a4a00;
+  white-space: pre;
+  animation: dizzy 0.5s linear infinite;
+}
+
+@keyframes bonk {
+  0% { transform: translateY(-30px) rotate(-70deg); opacity: 0; }
+  20% { opacity: 1; }
+  42% { transform: translateY(6px) rotate(0); }
+  60% { transform: translateY(-8px) rotate(-25deg); opacity: 1; }
+  100% { transform: translateY(-22px) rotate(-60deg); opacity: 0; }
+}
+
+@keyframes squash {
+  0%, 40% { transform: none; opacity: 1; }
+  48% { transform: scaleY(0.28) scaleX(1.4); }
+  64% { transform: scaleY(0.8) scaleX(1.04); }
+  80% { transform: scaleY(0.55) scaleX(1.18); }
+  100% { transform: scaleY(0.74) scaleX(1.1); opacity: 0.6; }
+}
+
+@keyframes stars-in {
+  0%, 45% { opacity: 0; }
+  55%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes dizzy {
+  to { transform: rotate(360deg) scaleY(0.5); }
+}
+
+/* UFO: a little saucer hovers over, beams the word up, then drops it like a ghost */
+.rchip.out-ufo {
+  opacity: 0.4;
+  outline: 1.5px dashed var(--c);
+  outline-offset: 1px;
+}
+
+.rchip.out-ufo::after {
+  display: none;
+}
+
+.rchip.out-ufo.striking {
+  animation: abduct 0.9s both;
+}
+
+.rchip.out-ufo .fx {
+  left: 50%;
+  top: -34px;
+  width: 46px;
+  height: 14px;
+  margin-left: -23px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3), 0 0 8px var(--c);
+  animation: saucer 0.9s ease-in-out both;
+}
+
+/* the glass dome */
+.rchip.out-ufo .fx::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 20px;
+  height: 12px;
+  margin-left: -10px;
+  border-radius: 12px 12px 2px 2px;
+  background: rgba(190, 240, 255, 0.85);
+}
+
+.rchip.out-ufo .fx2 {
+  left: 50%;
+  top: -22px;
+  width: 64px;
+  height: 50px;
+  margin-left: -32px;
+  background: linear-gradient(180deg, rgba(255, 250, 150, 0.95), rgba(255, 250, 150, 0.3));
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  animation: beam 0.9s both;
+}
+
+@keyframes saucer {
+  0% { transform: translateX(-130px) translateY(-10px) rotate(-12deg); }
+  28% { transform: translateX(0) rotate(4deg); }
+  40% { transform: translateX(-4px) rotate(-4deg); }
+  52% { transform: translateX(4px) rotate(4deg); }
+  70% { transform: translateX(0) rotate(0); }
+  100% { transform: translateX(140px) translateY(-30px) rotate(14deg); }
+}
+
+@keyframes beam {
+  0%, 26% { opacity: 0; transform: scaleY(0.2); transform-origin: top; }
+  34%, 66% { opacity: 1; transform: scaleY(1); }
+  76%, 100% { opacity: 0; }
+}
+
+@keyframes abduct {
+  0%, 32% { transform: none; opacity: 1; outline-color: transparent; }
+  55% { transform: translateY(-14px) rotate(-8deg) scale(0.9); }
+  68% { transform: translateY(-18px) rotate(8deg) scale(0.75); opacity: 0.7; }
+  100% { transform: none; opacity: 0.4; }
+}
+
+/* The big comic shout with each hit, and the light-bulb marquee when a player steps up. */
+.showdown-top,
+.attackers {
+  position: relative;
+}
+
+.bam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 6;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 24px;
+  font-family: 'Bangers', Impact, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation-name: bam-pop;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
+.showdown-top .bam {
+  left: 31%;
+}
+
+.bam span {
+  position: relative;
+  font-size: 2.2rem;
+  color: #fff6a8;
+  text-shadow: 2px 2px 0 #1b1b1b, -2px -2px 0 #1b1b1b, 2px -2px 0 #1b1b1b, -2px 2px 0 #1b1b1b, 5px 5px 0 #1b1b1b;
+}
+
+.bam small {
+  position: relative;
+  font-size: 1.05rem;
+  color: #fff;
+  text-shadow: 1px 1px 0 #1b1b1b, -1px -1px 0 #1b1b1b, 3px 3px 0 #1b1b1b;
+}
+
+/* jagged starburst in the hitter's colour */
+.bam-pow::before {
+  content: '';
+  position: absolute;
+  inset: -14px -22px;
+  background: radial-gradient(circle, #ffd23f 0 38%, var(--c, #e8222b) 39%);
+  clip-path: polygon(50% 0, 58% 24%, 80% 4%, 74% 30%, 100% 22%, 82% 44%, 100% 56%, 78% 62%, 92% 88%, 66% 74%, 56% 100%, 46% 76%, 24% 96%, 30% 70%, 2% 80%, 20% 58%, 0 42%, 22% 36%, 8% 10%, 34% 24%);
+  filter: drop-shadow(3px 4px 0 #1b1b1b);
+}
+
+/* the alley's light-up marquee */
+.bam-marquee {
+  padding: 10px 24px 12px;
+  border-radius: 14px;
+  background: #24124a;
+  box-shadow: 0 0 0 4px var(--c, #ffd23f), 0 0 22px var(--c, #ffd23f), 0 6px 0 4px #1b1b1b;
+  animation-name: marquee-in;
+}
+
+.bam-marquee::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 10px;
+  border: 4px dotted #fff3b0;
+  animation: bulbs 0.25s steps(2) infinite;
+}
+
+.bam-marquee span {
+  font-size: 2.2rem;
+}
+
+@keyframes bam-pop {
+  0% { transform: translate(-50%, -50%) scale(0) rotate(-25deg); opacity: 1; }
+  22% { transform: translate(-50%, -50%) scale(1.25) rotate(8deg); }
+  36% { transform: translate(-50%, -50%) scale(0.92) rotate(-4deg); }
+  50% { transform: translate(-50%, -50%) scale(1.05) rotate(3deg); }
+  64% { transform: translate(-50%, -50%) scale(1) rotate(-2deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(0.7) rotate(-6deg); opacity: 0; }
+}
+
+@keyframes marquee-in {
+  0% { transform: translate(120%, -50%) rotate(8deg); }
+  22% { transform: translate(-58%, -50%) rotate(-4deg); }
+  32% { transform: translate(-48%, -50%) rotate(2deg); }
+  40%, 80% { transform: translate(-50%, -50%) rotate(0); opacity: 1; }
+  100% { transform: translate(-240%, -50%) rotate(-10deg); opacity: 1; }
+}
+
+@keyframes bulbs {
+  50% { border-color: #ffb13f; }
+}
+
+/* gutter ball: rolls along the bottom of your sheet and drops off the end */
+.gutter-ball {
+  position: absolute;
+  left: 0;
+  bottom: 12px;
+  z-index: 5;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 38% 30%, #111 0 2px, transparent 2.6px),
+    radial-gradient(circle at 60% 32%, #111 0 2px, transparent 2.6px),
+    radial-gradient(circle at 50% 52%, #111 0 2.2px, transparent 2.8px),
+    radial-gradient(circle at 35% 30%, #6a6a6a, #1b1b1b 70%);
+  animation: gutter 1.5s ease-in both;
+}
+
+@keyframes gutter {
+  0% { transform: translateX(-30px) rotate(0); }
+  70% { transform: translateX(min(80vw, 330px)) rotate(900deg); }
+  100% { transform: translateX(min(86vw, 350px)) translateY(40px) rotate(1080deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bam, .gutter-ball, .rchip .fx, .rchip .fx2 {
+    display: none;
+  }
+}
+
+/* everyone else who had it too: little dots in their colours */
+.rchip .also {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.rchip .also span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+/* words more than one person tried */
+.tt-label {
+  margin: 12px 0 2px;
+  font-family: var(--ui);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.tt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tt-row:last-child {
+  border-bottom: none;
+}
+
+.tt-word {
+  min-width: 84px;
+  font-family: var(--ui);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.tt-row.nope .tt-word {
+  color: var(--red);
+  text-decoration: line-through;
+}
+
+.tt-who {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--ui);
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
 .reveal-standings {
   animation: deal 0.4s ease-out;
 }

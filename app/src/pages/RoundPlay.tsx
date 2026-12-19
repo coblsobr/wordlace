@@ -30,8 +30,8 @@ export function RoundPlay() {
     };
   }, [id]);
 
-  const onSave = useCallback((words: string[]) => post(`/rounds/${id}/words`, { words }), [id]);
-  const onFinish = useCallback((words: string[]) => post(`/rounds/${id}/finish`, { words }), [id]);
+  const onSave = useCallback((words: string[], tries: string[]) => post(`/rounds/${id}/words`, { words, tries }), [id]);
+  const onFinish = useCallback((words: string[], tries: string[]) => post(`/rounds/${id}/finish`, { words, tries }), [id]);
   const onDone = useCallback(async () => {
     // If we were the last one to play, the round is scored right away: go watch it.
     try {

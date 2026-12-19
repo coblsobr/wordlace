@@ -138,6 +138,8 @@ CREATE TABLE IF NOT EXISTS round_plays (
   started_at INTEGER,
   finished_at INTEGER,
   words TEXT NOT NULL DEFAULT '[]',
+  -- words tried that weren't words (shown after the round when two or more players tried one)
+  tries TEXT NOT NULL DEFAULT '[]',
   raw_score INTEGER NOT NULL DEFAULT 0,
   score INTEGER NOT NULL DEFAULT 0,
   seen INTEGER NOT NULL DEFAULT 0,
@@ -172,6 +174,11 @@ export class Db {
     const hasTable = (name: string) => !!this.raw.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`).get(name);
     const hasColumn = (table: string, col: string) =>
       (this.raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === col);
+
+    // v5: private match rounds remember the non-words each player tried.
+    if (hasTable('round_plays') && !hasColumn('round_plays', 'tries')) {
+      this.raw.exec(`ALTER TABLE round_plays ADD COLUMN tries TEXT NOT NULL DEFAULT '[]'`);
+    }
 
     // v4: badges are counted (how many times each was earned).
     if (hasTable('user_badges') && !hasColumn('user_badges', 'count')) {
