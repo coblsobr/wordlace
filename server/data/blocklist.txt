@@ -1,5 +1,6 @@
-# Words listed here are never accepted and never shown in "all words" lists.
-# (Real words the swear lists catch but that are fine on the board go in real-words.txt.)
+# Words listed here are never accepted and never shown in "all words" lists: brand names,
+# a few interjections, and slurs. Swear words and rude words are fine on the board
+# (rude-words.txt keeps them out of usernames).
 # One word per line, lowercase. Run `npm run dict` after editing.
 
 # Brand names (proper nouns)
@@ -95,38 +96,36 @@ wogs
 limey
 limeys
 whitey
-
-# Harsh swearing, insults and crude slang the profanity list misses
-bullshitted
-bullshitter
-bullshitters
-bullshitting
-chickenshit
-chickenshits
-cocksucker
-cocksuckers
-dickhead
-dickheads
+coon
+coons
+darkie
+darkies
+fag
+fags
+fagging
+faggot
+faggots
+kike
+kikes
+nigger
+niggers
+spic
+spastic
+spastics
+tranny
+wetback
+wetbacks
+bulldyke
+bulldykes
 dyke
 dykes
-fagging
-goddam
-goddamn
-goddamned
-horseshit
-kickass
-motherfucking
+poof
+poofs
 poofter
 poofters
-shithead
-shitheads
-shitless
-shitload
-skank
-sluttier
-sluttiest
-sluttish
-slutty
-whorehouse
-whorehouses
-wiseass
+negress
+mulatto
+mulattos
+mongoloid
+golliwog
+golliwogs

@@ -9,15 +9,14 @@
 //    of 6 learner's dictionaries, with no proper nouns, no abbreviations and no
 //    obscure Scrabble-only words. We skip its brand-new words (marked "!") and
 //    British-only spellings (marked "&").
-//  - Swear words, slurs and sexual terms are removed using the
-//    "List of Dirty, Naughty, Obscene and Otherwise Bad Words" (npm
-//    "naughty-words"), the Letterpress game list (npm "word-list", which leaves
-//    such words out) and server/data/blocklist.txt.
-//  - server/data/real-words.txt lets real words those lists catch back onto the board
-//    (ass, shit, penis, rape, balls, prick...): words that name real things or have an
-//    everyday meaning, as opposed to harsh swears, insults and slurs. They stay out of
-//    usernames (build-dictionary.mjs adds them to the name blocklist).
-//  - server/data/extra-words.txt adds harmless words (like SELFIE) back in.
+//  - Only slurs, brand names and a few interjections are removed
+//    (server/data/blocklist.txt). Swear words and rude words all count.
+//  - server/data/extra-words.txt adds words the source is missing (like SELFIE).
+//
+// Rude words (rudeWords() below) still matter in two places: they're never allowed in
+// usernames, and they never count as "everyday" when picking boards. They're the words on
+// the "List of Dirty, Naughty, Obscene and Otherwise Bad Words" (npm "naughty-words"),
+// their forms, and server/data/rude-words.txt.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -38,8 +37,6 @@ const playable = (w) => /^[a-z]{3,16}$/.test(w) && !/q(?!u)/.test(w);
 export function candidateWords() {
   const block = new Set(readList(path.join(dataDir, 'blocklist.txt')));
   const extra = readList(path.join(dataDir, 'extra-words.txt'));
-  const real = new Set(readList(path.join(dataDir, 'real-words.txt')));
-  for (const w of real) if (block.has(w)) throw new Error(`"${w}" is in both real-words.txt and blocklist.txt`);
 
   // The game list. Lines look like "abaci$": the word, then markers.
   const game = [];
@@ -49,23 +46,28 @@ export function candidateWords() {
     if (playable(m[1])) game.push(m[1]);
   }
 
-  // Profanity filters.
+  const all = new Set(game);
+  for (const w of extra) if (playable(w)) all.add(w);
+  for (const w of block) all.delete(w);
+  return [...all].sort();
+}
+
+/** The rude words among the candidates: swears, insults, crude slang and sexual words. */
+export function rudeWords() {
   const naughty = new Set(
     JSON.parse(fs.readFileSync(mod('naughty-words', 'en.json'), 'utf8'))
       .map((w) => String(w).toLowerCase())
       .filter((w) => /^[a-z]+$/.test(w)),
   );
+  // Forms like "fuckers" count as rude unless the Letterpress list (npm "word-list", which
+  // leaves rude words out) has them, so "butter", "spicy" and "cocky" aren't caught.
   const clean = new Set(fs.readFileSync(mod('word-list', 'words.txt'), 'utf8').split('\n'));
   const SUFFIXES = ['s', 'es', 'ed', 'd', 'ing', 'er', 'ers', 'y', 'ier', 'iest', 'iness'];
   const formOfNaughty = (w) => SUFFIXES.some((s) => w.endsWith(s) && naughty.has(w.slice(0, -s.length)));
-  const isBad = (w) =>
-    naughty.has(w) ||
-    // Forms like "fucker" only count as bad if the (filtered) Letterpress list
-    // also leaves them out, so "butter", "spicy" and "cocky" are safe.
-    (!clean.has(w) && formOfNaughty(w));
-
-  const all = new Set(game.filter((w) => real.has(w) || !isBad(w)));
-  for (const w of extra) if (playable(w)) all.add(w);
-  for (const w of block) all.delete(w);
-  return [...all].sort();
+  // Harmless words the naughty list catches (escort, snatch) are in extra-words.txt.
+  const harmless = new Set(readList(path.join(dataDir, 'extra-words.txt')));
+  const listed = new Set(readList(path.join(dataDir, 'rude-words.txt')));
+  return new Set(
+    candidateWords().filter((w) => !harmless.has(w) && (listed.has(w) || naughty.has(w) || (!clean.has(w) && formOfNaughty(w)))),
+  );
 }

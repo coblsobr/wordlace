@@ -2610,6 +2610,8 @@ arroyo	n:a stream or brook
 arroyos	=arroyo:n
 arse	n:the fleshy part of the human body that you sit on|~v:arse about: be lazy or idle
 arsed	=arse:v
+arsehole	n:British for asshole
+arseholes	=arsehole:n
 arsenal	n:all the weapons and equipment that a country has
 arsenals	=arsenal:n
 arsenic	n:a white powdered poisonous trioxide of arsenic
@@ -2820,6 +2822,8 @@ assessor	n:an official who evaluates property for the purpose of taxing it
 assessors	=assessor:n
 asset	n:a useful or valuable quality
 assets	=asset:n|n:anything of material value or usefulness that is owned by a person or company
+asshole	n:a rude word for an obnoxious person, or for the anus
+assholes	=asshole:n
 assiduity	n:great and constant diligence and attention
 assiduous	a:marked by care and persistent effort
 assiduously	r:with care and persistence
@@ -4867,6 +4871,7 @@ billy	n:male goat
 biltong	n:meat that is salted and cut into strips and dried in the sun
 bimbo	n:a young woman indulged by rich and powerful older men
 bimboes	=bimbo:n
+bimbos	=bimbo:n
 bimonthly	n:a periodical that is published twice a month or every two months
 bin	n:a container|~v:store in bins
 binary	a:of or pertaining to a number system have 2 as its base
@@ -6689,6 +6694,12 @@ bullpens	=bullpen:n
 bullring	n:a stadium where bullfights take place
 bullrings	=bullring:n
 bulls	=bull:n
+bullshit	v:speak insincerely or without regard for facts or truths
+bullshits	=bullshit:v
+bullshitted	=bullshit:v
+bullshitter	n:someone who talks nonsense or lies to impress
+bullshitters	=bullshitter:n
+bullshitting	=bullshit:v
 bully	n:a cruel and brutal fellow|~v:be bossy towards
 bullyboy	n:a swaggering tough
 bullyboys	=bullyboy:n
@@ -8651,6 +8662,8 @@ chickenfeed	n:a trifling sum of money
 chickening	=chicken:v
 chickenpox	n:an acute contagious disease caused by herpes varicella zoster virus
 chickens	=chicken:n
+chickenshit	n:a false statement that is considered to indicate timidity or fear
+chickenshits	=chickenshit:n
 chickpea	n:Asiatic herb cultivated for its short pods with one or two edible seeds
 chickpeas	=chickpea:n
 chicks	=chick:n
@@ -9685,6 +9698,8 @@ cockroaches	=cockroach:n
 cocks	=cock:v
 cockscomb	n:garden annual with featherlike spikes of red or yellow flowers
 cockscombs	=cockscomb:n
+cocksucker	n:a person who performs fellatio
+cocksuckers	=cocksucker:n
 cocksure	a:marked by excessive confidence
 cocktail	n:a short mixed drink
 cocktails	=cocktail:n
@@ -12712,6 +12727,7 @@ cultures	=culture:n
 culturing	=culture:v
 culvert	n:a transverse and totally enclosed drain under a road or railway
 culverts	=culvert:n
+cum	n:the thick white fluid containing spermatozoa that is ejaculated by the male genital tract
 cumbersome	a:difficult to handle or use especially because of size or weight
 cumin	n:dwarf Mediterranean annual long cultivated for its aromatic seeds
 cummerbund	n:a broad pleated sash worn as formal dress with a tuxedo
@@ -12727,6 +12743,8 @@ cuneiform	n:an ancient wedge-shaped script used in Mesopotamia and Persia
 cunnilingus	n:oral stimulation of the vulva or clitoris
 cunning	a:attractive especially by means of smallness or prettiness or quaintness
 cunningly	r:in an attractive manner
+cunt	n:a person who is thoroughly disliked
+cunts	=cunt:n
 cup	n:a small open container usually used for drinking|~v:form into the shape of a cup
 cupboard	n:a small room or cabinet used for storage space
 cupboards	=cupboard:n
@@ -14799,6 +14817,8 @@ dickering	=dicker:v
 dickers	=dicker:v
 dickey	n:a small third seat in the back of an old-fashioned two-seater
 dickeys	=dickey:n
+dickhead	n:a stupid or obnoxious person
+dickheads	=dickhead:n
 dickie	n:a small third seat in the back of an old-fashioned two-seater
 dickies	=dickie:n
 dicks	=dick:n
@@ -22019,6 +22039,12 @@ fryers	=fryer:n
 frying	=fry:v|n:cooking in fat or oil in a pan or griddle
 fuchsia	n:any of various tropical shrubs widely cultivated for their showy drooping purplish or reddish
 fuchsias	=fuchsia:n
+fuck	v:to have sex with|~n:a strong swear word, as in “I don't give a fuck”
+fucked	=fuck:v|a:Severly damaged, in disarray or incorrect
+fucker	n:a stupid despised man
+fuckers	=fucker:n
+fucking	=fuck:v|r:intensifier, very colloquial
+fucks	=fuck:n
 fuddle	n:a confused multitude of things|~v:make stupid with alcohol
 fuddled	a:very drunk|=fuddle:v
 fudge	n:soft creamy candy|~v:tamper, with the purpose of deception
@@ -23311,6 +23337,9 @@ gobsmacked	a:utterly astounded
 god	n:any supernatural being worshipped as controlling some part of the world or some aspect of life
 godchild	n:an infant who is sponsored by an adult at baptism
 godchildren	=godchild:n
+goddam	a:expletives used informally as intensifiers
+goddamn	a:used as expletives
+goddamned	a:expletives used informally as intensifiers
 goddaughter	n:a female godchild
 goddaughters	=goddaughter:n
 goddess	n:a female deity
@@ -23373,8 +23402,6 @@ golfers	=golfer:n
 golfing	n:playing golf|=golf:v
 goliath	n:someone that is abnormally large and powerful
 goliaths	=goliath:n
-golliwog	n:a grotesque black doll
-golliwogs	=golliwog:n
 gonad	n:a gland in which gametes are produced
 gonads	=gonad:n
 gondola	n:long narrow flat-bottomed boat propelled by sculling
@@ -24538,6 +24565,8 @@ handily	r:in a convenient manner
 handiness	n:skillfulness with the hands
 handing	=hand:v
 handiwork	n:a work produced by hand labor
+handjob	n:sexual stimulation of a man's penis with the hand
+handjobs	=handjob:n
 handkerchief	n:a square piece of cloth used for wiping the eyes or nose or as a costume accessory
 handkerchiefs	=handkerchief:n
 handkerchieves	=handkerchief:n
@@ -25966,6 +25995,7 @@ horsepower	n:a unit of power equal to 746 watts
 horseradish	n:coarse Eurasian plant cultivated for its thick white pungent root
 horseradishes	=horseradish:n
 horses	=horse:n
+horseshit	n:nonsense
 horseshoe	n:U-shaped plate nailed to underside of horse's hoof
 horseshoes	n:a game in which iron rings are thrown at a stake in the ground in the hope of encircling it|=horseshoe:n
 horsewhip	n:a whip for controlling horses|~v:whip with a whip intended for horses
@@ -29625,6 +29655,7 @@ kibitzes	=kibitz:v
 kibitzing	=kibitz:v
 kibosh	v:stop from happening or developing
 kick	v:drive or propel with the foot
+kickass	a:informal for impressive or forceful
 kickback	n:a commercial bribe paid by a seller to a purchasing agent
 kickbacks	=kickback:n
 kicked	=kick:v
@@ -34456,6 +34487,9 @@ mothballing	=mothball:v
 mothballs	=mothball:n
 mother	n:a woman who has given birth to a child|~v:care for like a mother
 mothered	=mother:v
+motherfucker	n:a vulgar word for a despicable person, or for something very hard
+motherfuckers	=motherfucker:n
+motherfucking	a:a vulgar intensifier
 motherhood	n:the kinship relation between an offspring and the mother
 mothering	=mother:v
 motherland	n:the country where you were born
@@ -34682,7 +34716,6 @@ mugshots	=mugshot:n
 mujahedin	n:a military force of Muslim guerilla warriors engaged in a jihad
 mulatto	n:an offspring of a black and a white parent
 mulattoes	=mulatto:n
-mulattos	=mulatto:n
 mulberries	=mulberry:n
 mulberry	n:any of several trees of the genus Morus having edible fruit that resembles the blackberry
 mulch	n:a protective covering of rotting vegetable matter spread to reduce evaporation and soil erosion|~v:cover with mulch
@@ -45693,6 +45726,7 @@ rim	n:the shape of a raised edge of a more or less circular object|~v:run around
 rime	n:ice crystals forming a white deposit
 rimless	a:lacking a rim or frame
 rimmed	=rim:v|a:having a rim or a rim of a specified kind
+rimming	=rim:v
 rims	=rim:n
 rind	n:the natural outer covering of food
 rinds	=rind:n
@@ -48549,6 +48583,10 @@ shirty	a:ill-tempered or annoyed
 shit	n:a coarse term for defecation|~v:give away information about somebody
 shite	n:British for shit
 shites	=shit:n
+shithead	n:a stupid person
+shitheads	=shithead:n
+shitless	a:to the utmost degree
+shitload	n:a vulgar word for a large amount
 shits	=shit:n
 shitted	=shit:v
 shittier	=shitty:a
@@ -49784,6 +49822,12 @@ slushes	=slush:n
 slushier	=slushy:a
 slushiest	=slushy:a
 slushy	a:being or resembling melting snow
+slut	n:a dirty untidy woman
+sluts	=slut:n
+sluttier	=slutty:a
+sluttiest	=slutty:a
+sluttish	a:characteristic of or befitting a slut or slattern
+slutty	a:dressing or behaving in a sexually provocative way
 sly	a:marked by skill in deception
 slyer	=sly:a
 slyest	=sly:a
@@ -55471,6 +55515,8 @@ titter	v:laugh nervously
 tittered	=titter:v
 tittering	=titter:v|a:being or sounding of nervous or suppressed laughter
 titters	=titter:v
+titties	=titty:n
+titty	n:either of two soft fleshy milk-secreting glandular organs on the chest of a woman
 titular	a:of or relating to a legal title to something
 tizzy	n:an excited state of agitation
 toad	n:any of various tailless stout-bodied amphibians with long hind limbs for leaping
@@ -56862,6 +56908,8 @@ twang	n:a sharp vibrating sound|~v:twitch or throb with pain
 twanged	=twang:v
 twanging	=twang:v
 twangs	=twang:n
+twat	n:a man who is a stupid incompetent fool
+twats	=twat:n
 tweak	v:pinch or squeeze sharply|~n:a squeeze with the fingers
 tweaked	=tweak:v
 tweaking	=tweak:v
@@ -59496,6 +59544,12 @@ wangled	=wangle:v
 wangles	=wangle:v
 wangling	=wangle:v|n:an instance of accomplishing something by scheming or trickery
 waning	n:a gradual decrease in magnitude or extent|=wane:v
+wank	n:slang for masturbation|~v:get sexual gratification through self-stimulation
+wanked	=wank:v
+wanker	n:terms of abuse for a masturbator
+wankers	=wanker:n
+wanking	=wank:v
+wanks	=wank:n
 wanly	r:in a weak or pale or languid manner
 wanna	v:informal for “want to”
 wannabe	n:an ambitious and aspiring young person
@@ -60252,6 +60306,9 @@ whopper	n:a gross untruth
 whoppers	=whopper:n
 whopping	r:to a great extent|=whop:v
 whore	n:a woman who engages in sexual intercourse for money|~v:work as a prostitute
+whorehouse	n:a building where prostitutes are available
+whorehouses	=whorehouse:n
+whores	=whore:n
 whoring	=whore:v
 whorl	n:a round shape formed by a series of concentric circles
 whorls	=whorl:n
@@ -60491,6 +60548,8 @@ wisdom	n:accumulated knowledge or erudition or enlightenment
 wise	a:having or prompted by wisdom or discernment|~v:wise up: get wise to|~n:a way of doing or being
 wiseacre	n:an upstart who makes conceited, sardonic, insolent comments
 wiseacres	=wiseacre:n
+wiseass	n:a smart aleck
+wiseasses	=wiseass:n
 wisecrack	v:make a comment, usually ironic
 wisecracked	=wisecrack:v
 wisecracking	=wisecrack:v

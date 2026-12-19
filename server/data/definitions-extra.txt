@@ -440,3 +440,19 @@ lapdancing	n:dancing close to a seated customer, erotically
 ballsed	v:made a mess of something, as in “ballsed it up” (British)
 ballsing	v:making a mess of something, as in “ballsing it up” (British)
 clitorides	n:a plural of clitoris
+
+# Swears and insults (they count on the board, never in usernames: rude-words.txt)
+fuck	v:to have sex with; also a strong swear word
++fuck	n:a strong swear word, as in “I don't give a fuck”
+arsehole	n:British for asshole
+asshole	n:a rude word for an obnoxious person, or for the anus
+dickhead	n:a stupid or obnoxious person
+motherfucker	n:a vulgar word for a despicable person, or for something very hard
+motherfucking	a:a vulgar intensifier
+horseshit	n:nonsense
+bullshitter	n:someone who talks nonsense or lies to impress
+handjob	n:sexual stimulation of a man's penis with the hand
+kickass	a:informal for impressive or forceful
+shitload	n:a vulgar word for a large amount
+slutty	a:dressing or behaving in a sexually provocative way
+wiseass	n:a smart aleck

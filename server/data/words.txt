@@ -2589,6 +2589,8 @@ arroyo
 arroyos
 arse
 arsed
+arsehole
+arseholes
 arsenal
 arsenals
 arsenic
@@ -2798,6 +2800,8 @@ assessor
 assessors
 asset
 assets
+asshole
+assholes
 assiduity
 assiduous
 assiduously
@@ -4809,6 +4813,7 @@ billy
 biltong
 bimbo
 bimboes
+bimbos
 bimonthly
 bin
 binary
@@ -6607,6 +6612,12 @@ bullpens
 bullring
 bullrings
 bulls
+bullshit
+bullshits
+bullshitted
+bullshitter
+bullshitters
+bullshitting
 bully
 bullyboy
 bullyboys
@@ -8544,6 +8555,8 @@ chickenfeed
 chickening
 chickenpox
 chickens
+chickenshit
+chickenshits
 chickpea
 chickpeas
 chicks
@@ -9566,6 +9579,8 @@ cockroaches
 cocks
 cockscomb
 cockscombs
+cocksucker
+cocksuckers
 cocksure
 cocktail
 cocktails
@@ -12559,6 +12574,7 @@ cultures
 culturing
 culvert
 culverts
+cum
 cumbersome
 cumin
 cummerbund
@@ -12574,6 +12590,8 @@ cuneiform
 cunnilingus
 cunning
 cunningly
+cunt
+cunts
 cup
 cupboard
 cupboards
@@ -14620,6 +14638,8 @@ dickering
 dickers
 dickey
 dickeys
+dickhead
+dickheads
 dickies
 dicks
 dicky
@@ -21763,6 +21783,12 @@ fryers
 frying
 fuchsia
 fuchsias
+fuck
+fucked
+fucker
+fuckers
+fucking
+fucks
 fuddled
 fudge
 fudged
@@ -23016,6 +23042,9 @@ gobsmacked
 god
 godchild
 godchildren
+goddam
+goddamn
+goddamned
 goddaughter
 goddaughters
 goddess
@@ -23076,8 +23105,6 @@ golfers
 golfing
 goliath
 goliaths
-golliwog
-golliwogs
 gonad
 gonads
 gondola
@@ -24223,6 +24250,8 @@ handily
 handiness
 handing
 handiwork
+handjob
+handjobs
 handkerchief
 handkerchiefs
 handkerchieves
@@ -25638,6 +25667,7 @@ horsepower
 horseradish
 horseradishes
 horses
+horseshit
 horseshoe
 horseshoes
 horsewhip
@@ -29255,6 +29285,7 @@ kibitzes
 kibitzing
 kibosh
 kick
+kickass
 kickback
 kickbacks
 kicked
@@ -33738,7 +33769,6 @@ moneymakers
 moneymaking
 moneys
 mongolism
-mongoloid
 mongoloids
 mongoose
 mongooses
@@ -34013,6 +34043,9 @@ mothballing
 mothballs
 mother
 mothered
+motherfucker
+motherfuckers
+motherfucking
 motherhood
 mothering
 motherland
@@ -34233,9 +34266,7 @@ mugs
 mugshot
 mugshots
 mujahedin
-mulatto
 mulattoes
-mulattos
 mulberries
 mulberry
 mulch
@@ -35561,6 +35592,7 @@ nylons
 nymph
 nymphet
 nymphets
+nympho
 nymphomania
 nymphomaniac
 nymphomaniacs
@@ -45119,6 +45151,7 @@ rim
 rime
 rimless
 rimmed
+rimming
 rims
 rind
 rinds
@@ -47947,6 +47980,10 @@ shirttails
 shit
 shite
 shites
+shithead
+shitheads
+shitless
+shitload
 shits
 shitted
 shittier
@@ -48631,6 +48668,7 @@ sizzle
 sizzled
 sizzles
 sizzling
+skank
 skanks
 skanky
 skate
@@ -49167,6 +49205,12 @@ slushes
 slushier
 slushiest
 slushy
+slut
+sluts
+sluttier
+sluttiest
+sluttish
+slutty
 sly
 slyer
 slyest
@@ -54784,6 +54828,8 @@ titter
 tittered
 tittering
 titters
+titties
+titty
 titular
 tizzy
 toad
@@ -55066,6 +55112,7 @@ torturing
 torturous
 toss
 tossed
+tosser
 tossers
 tosses
 tossing
@@ -56155,6 +56202,8 @@ twang
 twanged
 twanging
 twangs
+twat
+twats
 tweak
 tweaked
 tweaking
@@ -58750,6 +58799,12 @@ wangled
 wangles
 wangling
 waning
+wank
+wanked
+wanker
+wankers
+wanking
+wanks
 wanly
 wanna
 wannabe
@@ -59497,6 +59552,10 @@ whooshing
 whopper
 whoppers
 whopping
+whore
+whorehouse
+whorehouses
+whores
 whoring
 whorl
 whorls
@@ -59731,6 +59790,8 @@ wisdom
 wise
 wiseacre
 wiseacres
+wiseass
+wiseasses
 wisecrack
 wisecracked
 wisecracking

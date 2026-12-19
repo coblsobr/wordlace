@@ -1,15 +1,13 @@
-# Real words the swear-word lists catch that are fine on the board: each one names a
-# real thing (a body part, a bodily function, sex, a crime) or has an everyday meaning
-# (balls, prick, screwing, snatch, pooped), or is a mild swear like damn or arse.
-# They are still never allowed in usernames.
+# Rude words: swears, insults, crude slang and sexual words. They all count on the board
+# (only slurs are left out, in blocklist.txt), but none of them is allowed in a username.
 #
-# Still left out (in the swear lists or blocklist.txt): the harsh swears (fuck, cunt,
-# motherfucker, cocksucker, twat, wank...), words that are only insults or expletives
-# (asshole, dickhead, shithead, bullshit, goddamn, slut, whore, skank...), crude sexual
-# slang (handjob, titty...) and slurs.
+# Usernames are checked against this file, the npm "naughty-words" list and the slurs in
+# blocklist.txt (see scripts/build-dictionary.mjs). Words on any of these never count as
+# "everyday" when picking boards, so a board is never chosen because of them.
 #
-# Only words already in the main dictionary come back, and each still needs a definition.
-# One word per line, lowercase. Run `npm run defs -- <WordNet folder>` and `npm run dict` after editing.
+# This file holds the rude words the naughty-words list misses. A word still needs a
+# definition to count. One word per line, lowercase.
+# Run `npm run defs -- <WordNet folder>` and `npm run dict` after editing.
 
 # Mild swears and their forms
 arse
@@ -253,3 +251,33 @@ sodomizing
 sodomy
 swastika
 swastikas
+
+# Insults, expletives and harsh swearing
+bullshitted
+bullshitter
+bullshitters
+bullshitting
+chickenshit
+chickenshits
+cocksucker
+cocksuckers
+dickhead
+dickheads
+goddam
+goddamn
+goddamned
+horseshit
+kickass
+motherfucking
+shithead
+shitheads
+shitless
+shitload
+skank
+sluttier
+sluttiest
+sluttish
+slutty
+whorehouse
+whorehouses
+wiseass
