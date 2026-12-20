@@ -410,7 +410,8 @@
   box-shadow: none;
 }
 
-[data-flat] .wg-word.on small { color: inherit; }
+[data-flat] .wg-word.on small,
+[data-flat] .wg-word.on small:is(.rare, .uncommon) { color: inherit; }
 
 [data-flat] :is(.daily-score strong, .big-score, .history-score strong, .game-score strong) {
   color: var(--score-fg);

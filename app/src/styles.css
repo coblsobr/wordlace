@@ -4709,14 +4709,19 @@ section {
   grid-auto-flow: row dense;
 }
 
+/* Sized to its word (and the % beside it), so a tapped word's highlight sits evenly round it
+   rather than stretching across the column. Capitals have no descenders, so the text sits half
+   a pixel low to look centred. */
 .wg-word {
-  display: flex;
+  justify-self: start;
+  max-width: 100%;
+  min-width: 0;
+  display: inline-flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 7px;
   border: none;
   background: none;
-  padding: 6px 6px;
+  padding: 6.5px 9px 5.5px;
   border-radius: 7px;
   text-align: left;
   color: var(--ink);
@@ -4743,7 +4748,7 @@ section {
 
 .wg-word.on {
   background: linear-gradient(180deg, #fff1bf, #ffd25a);
-  box-shadow: 0 1px 0 var(--mustard-dark);
+  box-shadow: inset 0 -1px 0 var(--mustard-dark);
 }
 
 /* ---------------------------------------------------------- word details */
