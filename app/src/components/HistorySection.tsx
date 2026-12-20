@@ -1,5 +1,6 @@
-// Past games, on the Settings page: daily boards from the server and random boards kept on
-// this phone. Each row opens that game's results (board, your words, missed words).
+// Past games, on the Matches tab: the daily boards you played (days you missed aren't listed)
+// and random boards kept on this phone. Each row opens that game's results (board, your words,
+// missed words).
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import type { HistoryDay } from '../../../shared/api';
@@ -22,6 +23,7 @@ export function playedAt(ms: number): string {
 export function HistorySection() {
   const today = localDay();
   const daily = useApi<{ days: HistoryDay[] }>(`/me/history?day=${today}`);
+  const played = useMemo(() => (daily.data?.days ?? []).filter((d) => d.score !== null), [daily.data]);
   const randoms = useMemo(() => randomGames(), []);
   const [tab, setTab] = useState<'daily' | 'random'>('daily');
   const [shown, setShown] = useState(PAGE);
@@ -29,7 +31,7 @@ export function HistorySection() {
     setTab(t);
     setShown(PAGE);
   };
-  const total = tab === 'daily' ? (daily.data?.days.length ?? 0) : randoms.length;
+  const total = tab === 'daily' ? played.length : randoms.length;
 
   return (
     <section id="history">
@@ -50,28 +52,24 @@ export function HistorySection() {
         <>
           {daily.error && <ErrorBox message={daily.error} onRetry={daily.reload} />}
           {!daily.data && !daily.error && <Spinner />}
-          {daily.data && (
+          {daily.data && played.length === 0 && (
+            <div className="card soft muted">
+              No daily boards yet. <Link to="/">Play today's</Link> and it'll show up here.
+            </div>
+          )}
+          {played.length > 0 && (
             <div className="list">
-              {daily.data.days.slice(0, shown).map((d) => {
-                const isToday = d.day === today;
-                const played = d.score !== null;
-                const to = isToday && !played ? `/play/daily/${d.day}` : `/results/${d.day}`;
-                return (
-                  <Link key={d.day} to={to} className={`list-row history-row ${played ? '' : 'missed'}`}>
-                    <div className="grow">
-                      <div className="row-title">{isToday ? 'Today' : formatDay(d.day)}</div>
-                    </div>
-                    {played ? (
-                      <div className="history-score">
-                        <strong>{d.score}</strong>
-                        <span className="muted small">{plural(d.wordCount ?? 0, 'word')}</span>
-                      </div>
-                    ) : (
-                      <span className={`badge ${isToday ? 'good' : ''}`}>{isToday ? 'Play' : 'Missed'}</span>
-                    )}
-                  </Link>
-                );
-              })}
+              {played.slice(0, shown).map((d) => (
+                <Link key={d.day} to={`/results/${d.day}`} className="list-row history-row">
+                  <div className="grow">
+                    <div className="row-title">{d.day === today ? 'Today' : formatDay(d.day)}</div>
+                  </div>
+                  <div className="history-score">
+                    <strong>{d.score}</strong>
+                    <span className="muted small">{plural(d.wordCount ?? 0, 'word')}</span>
+                  </div>
+                </Link>
+              ))}
             </div>
           )}
         </>

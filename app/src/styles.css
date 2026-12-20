@@ -206,6 +206,40 @@ input {
   color: var(--card);
 }
 
+/* a count on the Matches tab when private matches are waiting on you */
+.tab-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.tab-badge {
+  position: absolute;
+  top: -3px;
+  right: -1px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e0452b;
+  color: #fff;
+  font-family: var(--ui);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  animation: badge-in 0.35s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+
+@keyframes badge-in {
+  from { transform: scale(0); }
+}
+
 .tabbar a.on .icon {
   --c: 6px;
   border-radius: 0;

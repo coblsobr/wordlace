@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { GroupDetail, GroupSettings, GroupSummary } from '../../../shared/api';
 import { GROUP_SECONDS, GROUP_TARGETS, MAX_GROUP_MEMBERS } from '../../../shared/game';
 import { post } from '../api';
+import { HistorySection } from '../components/HistorySection';
 import { Icon } from '../components/icons';
 import { AvatarStack, Empty, ErrorBox, PageHeader, Segmented, Spinner, useToast } from '../components/ui';
 import { useBadgeCheck } from '../badges';
@@ -66,6 +67,15 @@ export function SettingsFields({ value, onChange }: { value: GroupSettings; onCh
 
 export function Groups() {
   const res = useApi<{ groups: GroupSummary[] }>('/groups', 30_000);
+  // Arriving from a "Past boards" link: go straight to History once the matches above it
+  // have loaded (before that the page would still grow and push it down).
+  const [search] = useSearchParams();
+  const jumped = useRef(false);
+  useEffect(() => {
+    if (jumped.current || !res.data || search.get('show') !== 'history') return;
+    jumped.current = true;
+    requestAnimationFrame(() => document.getElementById('history')?.scrollIntoView({ block: 'start' }));
+  }, [search, res.data]);
   const nav = useNavigate();
   const toast = useToast();
   const [creating, setCreating] = useState(false);
@@ -188,6 +198,8 @@ export function Groups() {
           </div>
         </label>
       </form>
+
+      <HistorySection />
     </div>
   );
 }

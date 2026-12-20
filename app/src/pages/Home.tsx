@@ -1,23 +1,20 @@
 import { Link, useNavigate } from 'react-router';
-import type { DailyStatus, GroupSummary, Leaderboard } from '../../../shared/api';
+import type { DailyStatus, Leaderboard } from '../../../shared/api';
 import { DAILY_SECONDS, localDay } from '../../../shared/game';
 import { useMe } from '../auth';
 import { Icon, Logo } from '../components/icons';
-import { Avatar, AvatarStack, ErrorBox, Spinner } from '../components/ui';
+import { Avatar, ErrorBox, Spinner } from '../components/ui';
 import { useApi, useNow } from '../hooks';
 import { formatDay, formatDuration, msUntilLocalMidnight, plural } from '../util';
-import { groupStatusText } from './Groups';
 
+/** The Today tab: the daily board, and how your friends did on it. */
 export function Home() {
   const me = useMe();
   const today = localDay();
   const status = useApi<DailyStatus>(`/daily/${today}`, 60_000);
-  const groups = useApi<{ groups: GroupSummary[] }>('/groups', 45_000);
   const board = useApi<Leaderboard>(`/leaderboard?scope=friends&period=today&day=${today}`, 60_000);
   const now = useNow(30_000);
   const nav = useNavigate();
-
-  const attention = (groups.data?.groups ?? []).filter((g) => g.match && ['play', 'playing', 'reveal'].includes(g.match.myState));
 
   return (
     <div className="home">
@@ -74,30 +71,6 @@ export function Home() {
         </section>
       )}
 
-      {attention.length > 0 && (
-        <section>
-          <h3 className="section-title">Your turn</h3>
-          <div className="list">
-            {attention.map((g) => (
-              <Link
-                key={g.id}
-                to={g.match?.myState === 'reveal' ? `/groups/${g.id}?reveal=1` : `/groups/${g.id}`}
-                className="list-row"
-              >
-                <AvatarStack users={g.members} max={4} size={26} />
-                <div className="grow">
-                  <div className="row-title">{g.name}</div>
-                  <div className="row-sub">{groupStatusText(g)}</div>
-                </div>
-                <span className={`badge ${g.match?.myState === 'reveal' ? 'accent' : 'good'}`}>
-                  {g.match?.myState === 'reveal' ? 'Results!' : 'Play'}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       <section>
         <h3 className="section-title">Friends today</h3>
         {board.data && board.data.rows.length > 0 ? (
@@ -124,16 +97,6 @@ export function Home() {
         )}
       </section>
 
-      <section className="home-links">
-        <Link to="/me?show=history" className="tile-link">
-          <Icon name="history" />
-          <span>Past boards</span>
-        </Link>
-        <Link to="/random" className="tile-link">
-          <Icon name="dice" />
-          <span>Random boards</span>
-        </Link>
-      </section>
     </div>
   );
 }

@@ -13,7 +13,7 @@ export function RandomGamePage() {
   if (!g) {
     return (
       <div>
-        <PageHeader title="Random board" back="/me?show=history" />
+        <PageHeader title="Random board" back="/groups?show=history" />
         <Empty icon="dice" title="Not on this phone">
           Random boards are only kept on the phone they were played on.
         </Empty>
@@ -23,7 +23,7 @@ export function RandomGamePage() {
   const played: Played = { seed: g.id, tiles: g.tiles, size: g.size, all: g.all, found: g.found, score: g.score, maxScore: g.maxScore, newBest: false };
   return (
     <div>
-      <PageHeader title={`Random ${g.size}×${g.size}`} sub={playedAt(g.at)} back="/me?show=history" />
+      <PageHeader title={`Random ${g.size}×${g.size}`} sub={playedAt(g.at)} back="/groups?show=history" />
       <Results played={played} replay onNext={() => nav('/random')} onSettings={() => nav('/random')} />
     </div>
   );

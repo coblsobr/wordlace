@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import type { Badge, PersonalBests, Stats } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
 import { useAuth, useMe } from '../auth';
 import { BadgeGrid, markSeen } from '../badges';
 import { Credits } from '../components/Credits';
-import { HistorySection } from '../components/HistorySection';
 import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi } from '../hooks';
@@ -68,16 +67,6 @@ export function Profile() {
   const toast = useToast();
   const stats = useApi<Stats>(`/me/stats?day=${localDay()}`);
   const badges = useApi<{ badges: Badge[] }>('/me/badges');
-  // Arriving from a "Past boards" link: go straight to History, once the page below it has
-  // loaded (before that there's nothing to scroll).
-  const [search] = useSearchParams();
-  const jumped = useRef(false);
-  const loaded = !!stats.data && !!badges.data;
-  useEffect(() => {
-    if (jumped.current || !loaded || search.get('show') !== 'history') return;
-    jumped.current = true;
-    document.getElementById('history')?.scrollIntoView({ block: 'start' });
-  }, [search, loaded]);
   // Badges you haven't seen yet get a "New" tag this once.
   const [freshBadges, setFreshBadges] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -174,7 +163,6 @@ export function Profile() {
         )}
       </div>
 
-      <HistorySection />
 
       <h3 className="section-title">Your stats</h3>
       {stats.error && <ErrorBox message={stats.error} onRetry={stats.reload} />}

@@ -1,7 +1,10 @@
+import { useEffect } from 'react';
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
+import type { GroupSummary } from '../../shared/api';
 import { AuthProvider, useAuth } from './auth';
 import { Icon } from './components/icons';
 import { Spinner, ToastProvider } from './components/ui';
+import { useApi } from './hooks';
 import { DailyPlay } from './pages/DailyPlay';
 import { DailyResults } from './pages/DailyResults';
 import { Friends } from './pages/Friends';
@@ -23,7 +26,20 @@ const TABS = [
   { to: '/me', icon: 'settings', label: 'Settings' },
 ];
 
+/** How many private matches are waiting on you: a round to play or finish, or results to see. */
+function useMatchesWaiting(): number {
+  const loc = useLocation();
+  const groups = useApi<{ groups: GroupSummary[] }>('/groups', 45_000);
+  // Check again whenever you move between screens (you may just have played your round).
+  const { reload } = groups;
+  useEffect(() => {
+    reload();
+  }, [loc.pathname, reload]);
+  return (groups.data?.groups ?? []).filter((g) => g.match && ['play', 'playing', 'reveal'].includes(g.match.myState)).length;
+}
+
 function TabBar() {
+  const waiting = useMatchesWaiting();
   return (
     <nav className="tabbar">
       {TABS.map((t) =>
@@ -37,7 +53,14 @@ function TabBar() {
           </NavLink>
         ) : (
           <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? 'on' : '')}>
-            <Icon name={t.icon} />
+            <span className="tab-icon">
+              <Icon name={t.icon} />
+              {t.to === '/groups' && waiting > 0 && (
+                <span className="tab-badge" aria-label={`${waiting} waiting on you`}>
+                  {waiting > 9 ? '9+' : waiting}
+                </span>
+              )}
+            </span>
             <span>{t.label}</span>
           </NavLink>
         ),
@@ -73,7 +96,7 @@ function Shell() {
           <Route path="/" element={<Home />} />
           <Route path="/play/daily/:day" element={<DailyPlay />} />
           <Route path="/results/:day" element={<DailyResults />} />
-          <Route path="/history" element={<Navigate to="/me?show=history" replace />} />
+          <Route path="/history" element={<Navigate to="/groups?show=history" replace />} />
           <Route path="/random/game/:id" element={<RandomGamePage />} />
           <Route path="/friends" element={<Friends />} />
           <Route path="/groups" element={<Groups />} />
