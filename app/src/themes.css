@@ -1795,9 +1795,10 @@
   background-image: repeating-conic-gradient(from 0deg at 76% 42%, rgba(17, 17, 17, 0.06) 0 4deg, transparent 4deg 10deg);
 }
 
-/* POW! the big Play button is a burst, inked round the edge */
+/* POW! the big Play button is a burst, inked round the edge (every point has a notch either
+   side, or two points side by side make a flat top that looks cut off) */
 [data-theme='comic'] .round-token {
-  --burst: polygon(50% 0%, 59% 18%, 78% 6%, 76% 27%, 98% 26%, 84% 43%, 100% 58%, 80% 64%, 88% 86%, 66% 79%, 58% 100%, 47% 82%, 30% 97%, 28% 76%, 6% 82%, 17% 62%, 0% 48%, 18% 38%, 6% 18%, 28% 22%, 33% 2%);
+  --burst: polygon(50% 0%, 59% 18%, 78% 6%, 76% 27%, 98% 26%, 84% 43%, 100% 58%, 80% 64%, 88% 86%, 66% 79%, 58% 100%, 47% 82%, 30% 97%, 28% 76%, 6% 82%, 17% 62%, 0% 48%, 18% 38%, 6% 18%, 28% 22%, 33% 2%, 42% 17%);
   position: relative;
   isolation: isolate;
   clip-path: var(--burst);
