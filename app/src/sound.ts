@@ -5,8 +5,7 @@
 const KEY = 'wl.sound';
 
 export type SoundKind =
-  | 'tap' // a letter tapped
-  | 'slide' // a letter added by sliding your finger (rises with each letter)
+  | 'slide' // a letter added, by sliding or tapping: a note that rises with each letter
   | 'good' // a word found
   | 'great' // a long word
   | 'bad' // not a word
@@ -222,10 +221,6 @@ export function sound(kind: SoundKind, n = 0) {
   if (!a) return;
   const t = a.c.currentTime + 0.005;
   switch (kind) {
-    case 'tap':
-      noise(a, t, 0.025, 2400, 0.22);
-      tone(a, 700, t, 0.05, { gain: 0.05, type: 'triangle' });
-      break;
     case 'slide':
       tone(a, step(Math.max(0, n - 1)), t, 0.09, { gain: 0.09, type: 'triangle' });
       break;

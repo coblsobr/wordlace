@@ -107,7 +107,6 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, p
     if (at >= 0) return onPendingChange(p.slice(0, at + 1)); // back up to an earlier letter
     if (areAdjacent(size, last, t)) {
       haptic('tick');
-      sound('tap');
       return onPendingChange([...p, t]);
     }
     onPendingChange([t]); // doesn't touch the word: start a new one here
@@ -144,7 +143,14 @@ export function Board({ tiles, size, rotation = 0, disabled, highlight, flash, p
     press.current = { tile: t, moved: false };
     setPressed(t);
     haptic('tick');
-    sound('tap');
+    // The same climbing note a slide plays, for the place this letter takes in the word:
+    // the first letter of a new word, the next one of a tapped word, or an earlier one when
+    // backing up. Pressing the last letter again (to play the word) stays quiet: the word's
+    // own sound follows.
+    const p = pending;
+    const last = p[p.length - 1];
+    const place = !p.length ? 0 : t === last ? -1 : p.includes(t) ? p.indexOf(t) : areAdjacent(size, last, t) ? p.length : 0;
+    if (place >= 0) sound('slide', place + 1);
   };
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
