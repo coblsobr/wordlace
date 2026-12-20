@@ -44,7 +44,6 @@ hey	interj:used to get attention or say hi
 him	pron:that man or boy
 himself	pron:his own self
 how	r:in what way
-huh	interj:used to ask “what?” or show surprise
 ifs	n:conditions or doubts, as in “no ifs or buts”
 into	prep:to the inside of
 its	det:belonging to it
@@ -56,7 +55,6 @@ nor	conj:and not, as in “neither this nor that”
 oneself	pron:one's own self
 onto	prep:to a position on top of
 others	pron:other people or things
-ouch	interj:a cry of sudden pain
 ought	v:should
 our	det:belonging to us
 ours	pron:the one belonging to us
@@ -84,7 +82,6 @@ those	det:the ones there
 thy	det:old word for “your”
 toward	prep:in the direction of
 towards	prep:in the direction of
-ugh	interj:a sound of disgust
 until	prep:up to the time of
 unto	prep:old word for “to”
 upon	prep:on
@@ -100,12 +97,10 @@ whereby	r:by which
 wherein	r:in which
 whereupon	conj:immediately after which
 whether	conj:used to show a choice between options
-whew	interj:a sound of relief
 which	pron:what one of a group
 whichever	pron:any one that
 whilst	conj:while
 who	pron:what person
-whoa	interj:used to say “slow down” or to show surprise
 whoever	pron:any person who
 whom	pron:what person, as the object of a verb
 whose	det:belonging to which person
@@ -113,7 +108,6 @@ with	prep:accompanied by, or using
 without	prep:not having
 wot	pron:informal for “what”
 would	v:used to talk about what might happen
-yuck	interj:a sound of disgust
 you	pron:the person being spoken to
 your	det:belonging to you
 yours	pron:the one belonging to you

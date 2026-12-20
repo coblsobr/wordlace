@@ -1,4 +1,3 @@
-aah
 aardvark
 aardvarks
 aback
@@ -1102,7 +1101,6 @@ agronomy
 aground
 ague
 ahead
-ahem
 ahoy
 aid
 aide
@@ -25873,7 +25871,6 @@ hugest
 hugged
 hugging
 hugs
-huh
 hula
 hulas
 hulk
@@ -36071,10 +36068,6 @@ onward
 onwards
 onyx
 oodles
-ooh
-oohed
-oohing
-oohs
 oomph
 ooze
 oozed
@@ -36435,7 +36428,6 @@ otter
 otters
 ottoman
 ottomans
-ouch
 ought
 ounce
 ounces
@@ -56178,7 +56170,6 @@ tussles
 tussling
 tussock
 tussocks
-tut
 tutelage
 tutor
 tutored
@@ -56186,7 +56177,6 @@ tutorial
 tutorials
 tutoring
 tutors
-tuts
 tutted
 tutting
 tutu
@@ -56366,7 +56356,6 @@ ubiquitously
 ubiquity
 udder
 udders
-ugh
 uglier
 ugliest
 ugliness
@@ -59396,7 +59385,6 @@ whetstone
 whetstones
 whetted
 whetting
-whew
 whey
 which
 whichever
@@ -59520,7 +59508,6 @@ whizzed
 whizzes
 whizzing
 who
-whoa
 whodunit
 whodunits
 whoever
@@ -60408,7 +60395,6 @@ yowls
 yuan
 yucca
 yuccas
-yuck
 yuckier
 yuckiest
 yucky

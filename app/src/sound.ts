@@ -256,10 +256,20 @@ export function sound(kind: SoundKind, n = 0) {
       // three quick, sharper beeps: hurry!
       [0, 0.14, 0.28].forEach((d) => tone(a, 1245, t + d, 0.09, { gain: 0.1, type: 'square' }));
       break;
-    case 'end':
-      tone(a, 523, t, 0.9, { gain: 0.16, to: 262 });
-      tone(a, 392, t + 0.05, 0.9, { gain: 0.08, type: 'triangle', to: 196 });
+    case 'end': {
+      // Time's up: a full stop, not a sad slide. A quick "ba-" on G, then a bright "DUM!" on
+      // C (the cadence that ends a song), with a thump as the clock stops and a bell ringing out.
+      [392, 494, 587].forEach((f) => tone(a, f, t, 0.12, { gain: 0.06, type: 'triangle' }));
+      const d = t + 0.14;
+      tone(a, 110, d, 0.2, { gain: 0.13, to: 75 });
+      noise(a, d, 0.05, 700, 0.22);
+      [523, 659, 784, 1047].forEach((f) => {
+        tone(a, f, d, 1.1, { gain: 0.06, type: 'triangle' });
+        tone(a, f, d, 0.4, { gain: 0.018, type: 'square' });
+      });
+      tone(a, 2093, d + 0.02, 1.4, { gain: 0.04 });
       break;
+    }
     case 'nowup': {
       // the flaps flutter, each letter clicks into place (in time with the tiles in the
       // reveal: the first at 150ms, the rest min(75, 650/n) ms apart), then a scoreboard bell

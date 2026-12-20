@@ -16007,7 +16007,6 @@ hugest
 hugged
 hugging
 hugs
-huh
 hulk
 hulking
 hulks
@@ -22506,7 +22505,6 @@ others
 otherwise
 otter
 otters
-ouch
 ought
 ounce
 ounces
@@ -34666,7 +34664,6 @@ tyrants
 ubiquitous
 udder
 udders
-ugh
 uglier
 ugliest
 ugliness
@@ -36367,7 +36364,6 @@ whether
 whets
 whetted
 whetting
-whew
 which
 whichever
 whiff
@@ -36449,7 +36445,6 @@ whizzed
 whizzes
 whizzing
 who
-whoa
 whoever
 whole
 wholehearted
@@ -37022,7 +37017,6 @@ yowl
 yowled
 yowling
 yowls
-yuck
 zanier
 zaniest
 zany

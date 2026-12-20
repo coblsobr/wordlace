@@ -1,4 +1,3 @@
-aah	v:express admiration and pleasure by uttering “ooh” or “aah”
 aardvark	n:nocturnal burrowing mammal of the grasslands of Africa that feeds on termites
 aardvarks	=aardvark:n
 ab	n:the muscles of the abdomen
@@ -1114,7 +1113,6 @@ agronomy	n:the application of soil and plant sciences to land management and cro
 aground	a:stuck in a place where a ship can no longer float
 ague	n:a fit of shivering or shaking
 ahead	r:at or in the front
-ahem	n:the utterance of a sound similar to clearing the throat
 ahoy	interj:a call used to hail a ship
 aid	v:give help or assistance
 aide	n:an officer who acts as military assistant to a more senior officer
@@ -26205,7 +26203,6 @@ hugest	=huge:a
 hugged	=hug:v
 hugging	=hug:v|n:affectionate play
 hugs	=hug:v
-huh	interj:used to ask “what?” or show surprise
 hula	n:a Polynesian rain dance performed by a woman
 hulas	=hula:n
 hulk	n:a ship that has been wrecked and abandoned|~v:appear very large or occupy a commanding position
@@ -36539,10 +36536,6 @@ onward	r:forward in time or order or degree
 onwards	r:in a forward direction
 onyx	n:a chalcedony with alternating black and white bands
 oodles	n:a large number or amount
-ooh	v:express admiration and pleasure by uttering “ooh” or “aah”
-oohed	=ooh:v
-oohing	=ooh:v
-oohs	=ooh:v
 oomph	n:attractiveness to the opposite sex
 ooze	n:any thick, viscous matter|~v:pass gradually or leak through or as if through small openings
 oozed	=ooze:v
@@ -36903,7 +36896,6 @@ otter	n:freshwater carnivorous mammal having webbed and clawed feet and dark bro
 otters	=otter:n
 ottoman	n:thick cushion used as a seat
 ottomans	=ottoman:n
-ouch	interj:a cry of sudden pain
 ought	v:should
 ounce	n:a unit of apothecary weight equal to 480 grains or one twelfth of a troy pound
 ounces	=ounce:n
@@ -56892,7 +56884,6 @@ tutorial	n:a session of intensive tuition given by a tutor to an individual or t
 tutorials	=tutorial:n
 tutoring	=tutor:v
 tutors	=tutor:n
-tuts	=tut:v
 tutted	=tut:v
 tutting	=tut:v
 tutu	n:very short skirt worn by ballerinas
@@ -57076,7 +57067,6 @@ ubiquitously	=ubiquitous:a
 ubiquity	n:the state of being everywhere at once
 udder	n:mammary gland of bovids
 udders	=udder:n
-ugh	interj:a sound of disgust
 uglier	=ugly:a
 ugliest	=ugly:a
 ugliness	n:qualities of appearance that do not give pleasure to the senses
@@ -60146,7 +60136,6 @@ whetstone	n:a flat stone for sharpening edged tools or knives
 whetstones	=whetstone:n
 whetted	=whet:v
 whetting	=whet:v
-whew	interj:a sound of relief
 whey	n:the serum or watery part of milk that is separated from the curd in making cheese
 which	pron:what one of a group
 whichever	pron:any one that
@@ -60272,7 +60261,6 @@ whizzed	=whiz:v
 whizzes	=whiz:v
 whizzing	=whiz:v
 who	pron:what person
-whoa	interj:used to say “slow down” or to show surprise
 whodunit	n:a story about a crime presented as a novel or play or movie
 whodunits	=whodunit:n
 whoever	pron:any person who
@@ -61178,7 +61166,6 @@ yowls	=yowl:n
 yuan	n:the basic unit of money in China
 yucca	n:any of several evergreen plants of the genus Yucca having usually tall stout stems
 yuccas	=yucca:n
-yuck	interj:a sound of disgust
 yuckier	=yucky:a
 yuckiest	=yucky:a
 yucky	a:highly offensive

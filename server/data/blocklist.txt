@@ -40,7 +40,26 @@ technicolor
 doberman
 dobermans
 
-# Interjections and spoken slang rather than words
+# Interjections and spoken slang rather than words, and exclamations that are just a
+# sound written down (ooh, ugh): those don't count, as in Boggle. Words that imitate a
+# sound but are ordinary nouns or verbs (moo, hiss, buzz, boom) are fine.
+ooh
+oohs
+oohed
+oohing
+aah
+aahs
+aahed
+aahing
+ahem
+ugh
+yuck
+whew
+ouch
+whoa
+huh
+tut
+tuts
 eww
 mhm
 yeow
