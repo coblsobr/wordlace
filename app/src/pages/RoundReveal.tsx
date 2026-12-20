@@ -146,6 +146,73 @@ function buildPlan(data: RoundReveal, meId: number): Plan {
   return { frames, focus, opps, sharedCount: opps.map((o) => sharedWith(o).length) };
 }
 
+/** When a split-flap tile settles: the first after `FLIP_START`, the rest `flipStep(n)` apart. */
+const FLIP_START = 150;
+const flipStep = (n: number) => Math.min(75, 650 / n);
+const FLAPS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+/**
+ * A long name goes on two rows, broken where it naturally splits ("Bartholomew_Jenkins9" ->
+ * BARTHOLOMEW / JENKINS9; "BigSamTheMan" -> BIGSAM / THEMAN), else in half. The underscore
+ * at a break is dropped.
+ */
+function nameRows(name: string): string[][] {
+  const chars = name.split('');
+  if (chars.length <= 10) return [chars];
+  let best = Math.ceil(chars.length / 2);
+  let bestCost = Infinity;
+  for (let k = 1; k < chars.length; k++) {
+    const a = chars[k - 1], b = chars[k];
+    const natural = b === '_' || a === '_' || (/[a-z]/.test(a) && /[A-Z]/.test(b)) || (/[A-Za-z]/.test(a) && /\d/.test(b));
+    if (!natural) continue;
+    const cost = Math.max(k, chars.length - k);
+    if (cost < bestCost) [best, bestCost] = [k, cost];
+  }
+  if (bestCost > 13) best = Math.ceil(chars.length / 2);
+  const rows = [chars.slice(0, best), chars.slice(best)].map((r) => r.filter((c, i, all) => !(c === '_' && (i === 0 || i === all.length - 1))));
+  return rows.filter((r) => r.length);
+}
+
+/**
+ * A player's name stepping up, old-scoreboard style: spelled in letter tiles that flutter
+ * through random letters and click into place one by one, left to right. `settled` shows
+ * it already in place.
+ */
+function NameFlip({ name, color, settled = false }: { name: string; color: string; settled?: boolean }) {
+  const rows = nameRows(name);
+  const chars = rows.flat();
+  const cols = Math.max(...rows.map((r) => r.length));
+  const step = flipStep(chars.length);
+  const end = FLIP_START + (chars.length - 1) * step;
+  const [t, setT] = useState(settled ? Infinity : 0);
+  useEffect(() => {
+    if (settled) return;
+    const t0 = performance.now();
+    const id = setInterval(() => {
+      const e = performance.now() - t0;
+      setT(e);
+      if (e > end) clearInterval(id);
+    }, 45);
+    return () => clearInterval(id);
+  }, [settled, end]);
+  return (
+    <span className="name-flip" style={{ ['--cols' as string]: cols, ['--c' as string]: color }} aria-label={name}>
+      {rows.map((row, r) =>
+        row.map((ch, j) => {
+          const i = r ? rows[0].length + j : j;
+          const set = t >= FLIP_START + i * step;
+          const shown = set ? ch.toUpperCase() : FLAPS[(Math.floor(t / 45) * 7 + i * 11) % FLAPS.length];
+          return (
+            <span key={i} className={`mini-tile flap ${set ? 'set' : 'spin'}`} style={j === 0 && r ? { gridColumnStart: 1 } : undefined} aria-hidden>
+              <b>{shown}</b>
+            </span>
+          );
+        }),
+      )}
+    </span>
+  );
+}
+
 /** "you", "Sam" and "you, Sam and Jo". */
 function nameList(names: string[]): string {
   if (names.length <= 1) return names.join('');
@@ -218,7 +285,7 @@ export function RoundRevealPage() {
   useEffect(() => {
     const f = plan?.frames[idx];
     if (!f) return;
-    if (f.t === 'enter') sound('marquee');
+    if (f.t === 'enter') sound('nowup', nameRows(plan.opps[f.o].user.username).flat().length);
     if (f.t === 'clear' && plan.sharedCount[f.o] === 0) sound('gutter');
     if (f.t === 'lit' && f.n === 1) sound('standing');
     if (f.t === 'lit' && f.n > 1) sound('lit', f.n);
@@ -341,7 +408,8 @@ export function RoundRevealPage() {
     const n = sharedCount[frame.o];
     caption = (
       <>
-        <span className="caption-name" style={{ color: o.user.color }}>{nameOf(o)}</span>
+        <span className="caption-up">{frame.t === 'enter' ? 'Now up' : 'Up'}</span>
+        <NameFlip name={nameOf(o)} color={o.user.color} settled={frame.t === 'clear'} />
         <span className="caption-sub">
           {frame.t === 'clear'
             ? n
@@ -372,9 +440,8 @@ export function RoundRevealPage() {
   else caption = data.match.status === 'finished' ? <>Final standings</> : <>Standings after round {data.number}</>;
 
   // The big goofy shout for this moment, bowling-alley scoreboard style.
-  let shout: { kind: string; text: string; small?: string; color?: string } | null = null;
-  if (frame.t === 'enter') shout = { kind: 'marquee', small: 'Here comes', text: `${nameOf(opps[frame.o]).toUpperCase()}!`, color: opps[frame.o].user.color };
-  else if (frame.t === 'strike') {
+  let shout: { kind: string; text: string; color?: string } | null = null;
+  if (frame.t === 'strike') {
     const list = SHOUTS[frame.style];
     shout = { kind: 'pow', text: list[idx % list.length], color: opps[frame.o].user.color };
   } else if (frame.t === 'clear') shout = { kind: 'pow', text: sharedCount[frame.o] ? 'TOO LATE!' : 'GUTTER BALL!', color: opps[frame.o].user.color };
@@ -433,12 +500,6 @@ export function RoundRevealPage() {
 
         {opps.length > 0 && (
           <div className="attackers">
-            {shout && shout.kind === 'marquee' && (
-              <div key={idx} className="bam bam-marquee" style={{ animationDuration: `${frame.dur}ms`, ['--c' as string]: shout.color }} aria-hidden>
-                <small>{shout.small}</small>
-                <span style={{ fontSize: `${clamp(19 / shout.text.length, 1.15, 2.2)}rem` }}>{shout.text}</span>
-              </div>
-            )}
             {opps.map((o, i) => (
               <div
                 key={`${o.user.id}-${frame.t === 'strike' && frame.o === i ? idx : 'x'}`}

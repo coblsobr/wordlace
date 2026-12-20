@@ -16,7 +16,7 @@ export type SoundKind =
   | 'warn10' // 10 seconds left
   | 'end' // time's up
   // Round reveals, bowling-alley style:
-  | 'marquee' // a player steps up: ta-da!
+  | 'nowup' // a player steps up: their name clatters onto the scoreboard (n = letters), ding ding
   | 'bowl' // a ball rolls in and knocks a word over like a pin
   | 'bomb' // a cartoon bomb whistles down and goes boom
   | 'mallet' // a mallet bonks a word flat
@@ -260,12 +260,18 @@ export function sound(kind: SoundKind, n = 0) {
       tone(a, 523, t, 0.9, { gain: 0.16, to: 262 });
       tone(a, 392, t + 0.05, 0.9, { gain: 0.08, type: 'triangle', to: 196 });
       break;
-    case 'marquee':
-      // ta-da!
-      tone(a, 523, t, 0.12, { gain: 0.12, type: 'square' });
-      tone(a, 659, t + 0.12, 0.12, { gain: 0.12, type: 'square' });
-      [523, 659, 784].forEach((f) => tone(a, f, t + 0.26, 0.45, { gain: 0.07, type: 'square' }));
+    case 'nowup': {
+      // the flaps flutter, each letter clicks into place (in time with the tiles in the
+      // reveal: the first at 150ms, the rest min(75, 650/n) ms apart), then a scoreboard bell
+      const letters = Math.max(1, n);
+      const step = Math.min(0.075, 0.65 / letters);
+      const end = 0.15 + (letters - 1) * step;
+      for (let k = 0; k * 0.03 < end; k++) noise(a, t + k * 0.03, 0.012, 4200, 0.07);
+      for (let i = 0; i < letters; i++) noise(a, t + 0.15 + i * step, 0.02, 2200, 0.3);
+      tone(a, 1319, t + end + 0.1, 0.55, { gain: 0.1 });
+      tone(a, 1760, t + end + 0.22, 0.7, { gain: 0.08 });
       break;
+    }
     case 'bowl':
       // the ball rumbles down the lane... then the pins clatter
       noise(a, t, 0.36, 160, 0.4, 260);
