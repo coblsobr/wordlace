@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { installUiSounds } from './sound';
 import '@fontsource-variable/fraunces/full.css';
 import '@fontsource-variable/rubik';
 // Theme fonts. The browser only downloads the ones the chosen theme uses.
@@ -42,6 +43,8 @@ import { isNativeApp } from './api';
 import { applyTheme, currentTheme } from './theme';
 
 applyTheme(currentTheme());
+
+installUiSounds();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

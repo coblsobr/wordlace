@@ -6,6 +6,7 @@ const KEY = 'wl.sound';
 
 export type SoundKind =
   | 'slide' // a letter added, by sliding or tapping: a note that rises with each letter
+  | 'ui' // a tap on a button, link, tab or switch around the app (n: 0 plain, 1 switch on, 2 switch off, 3 back)
   | 'good' // a word found
   | 'great' // a long word
   | 'bad' // not a word
@@ -221,6 +222,20 @@ export function sound(kind: SoundKind, n = 0) {
   if (!a) return;
   const t = a.c.currentTime + 0.005;
   switch (kind) {
+    case 'ui':
+      // a soft pop; switches pop up when turned on and down when turned off, Back pops lower
+      if (n === 1) {
+        tone(a, 660, t, 0.05, { gain: 0.06, attack: 0.003 });
+        tone(a, 990, t + 0.045, 0.07, { gain: 0.06, attack: 0.003 });
+      } else if (n === 2) {
+        tone(a, 990, t, 0.05, { gain: 0.06, attack: 0.003 });
+        tone(a, 660, t + 0.045, 0.07, { gain: 0.06, attack: 0.003 });
+      } else if (n === 3) {
+        tone(a, 640, t, 0.07, { gain: 0.07, to: 440, attack: 0.003 });
+      } else {
+        tone(a, 900, t, 0.06, { gain: 0.07, to: 620, attack: 0.003 });
+      }
+      break;
     case 'slide':
       tone(a, step(Math.max(0, n - 1)), t, 0.09, { gain: 0.09, type: 'triangle' });
       break;
@@ -232,7 +247,9 @@ export function sound(kind: SoundKind, n = 0) {
       [784, 988, 1175, 1568].forEach((f, i) => tone(a, f, t + i * 0.07, 0.2, { gain: 0.11, type: 'triangle' }));
       break;
     case 'bad':
-      tone(a, 180, t, 0.2, { gain: 0.09, type: 'square', to: 120 });
+      // not a word: a soft, rounded "bwop" that eases in and fades away (no buzz)
+      tone(a, 330, t, 0.13, { gain: 0.08, type: 'triangle', to: 300, attack: 0.018 });
+      tone(a, 247, t + 0.08, 0.22, { gain: 0.08, type: 'triangle', to: 220, attack: 0.025 });
       break;
     case 'dup':
       tone(a, 520, t, 0.07, { gain: 0.08 });
@@ -315,4 +332,29 @@ export function sound(kind: SoundKind, n = 0) {
       [523, 659, 784, 1047].forEach((f, i) => tone(a, f, t + i * 0.12, 0.35, { gain: 0.12, type: 'triangle' }));
       break;
   }
+}
+
+/**
+ * Soft pops for taps on buttons, links, tabs and switches anywhere in the app, while sounds are
+ * on. The board has its own notes, so taps there (and on anything marked data-nosound, like a
+ * button whose own sound follows straight away) stay out of it.
+ */
+export function installUiSounds() {
+  document.addEventListener(
+    'click',
+    (e) => {
+      const el = (e.target as Element | null)?.closest?.('button, a[href], [role="switch"], [role="tab"], summary, select');
+      if (!el || el.closest('.board, [data-nosound]') || (el as HTMLButtonElement).disabled) return;
+      const variant =
+        el.getAttribute('role') === 'switch'
+          ? el.getAttribute('aria-checked') === 'true'
+            ? 2
+            : 1
+          : el.getAttribute('aria-label') === 'Back'
+            ? 3
+            : 0;
+      sound('ui', variant);
+    },
+    true,
+  );
 }

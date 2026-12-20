@@ -62,7 +62,7 @@ export function Home() {
                   <span>{Math.round(DAILY_SECONDS / 60)} min</span>
                 </div>
               </div>
-              <button className="round-token pulse" onClick={() => nav(`/play/daily/${today}`)}>
+              <button className="round-token pulse" onClick={() => nav(`/play/daily/${today}`)} data-nosound>
                 <Icon name="play" size={30} />
                 <span>{status.data.state === 'playing' ? 'Resume' : 'Play'}</span>
               </button>

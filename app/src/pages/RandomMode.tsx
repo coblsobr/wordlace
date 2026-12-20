@@ -141,7 +141,7 @@ export function Results({
 
       {!replay && (
         <div className="roll-area">
-          <button className="round-token big pulse" onClick={onNext}>
+          <button className="round-token big pulse" onClick={onNext} data-nosound>
             <Icon name="dice" size={34} />
             <span>Next</span>
           </button>
@@ -334,7 +334,7 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
 
       {error && <ErrorBox message={error} />}
       <div className="roll-area">
-        <button className="round-token big pulse" onClick={start} disabled={!dict}>
+        <button className="round-token big pulse" onClick={start} disabled={!dict} data-nosound>
           <Icon name="dice" size={36} />
           <span>{dict ? 'Roll' : '…'}</span>
         </button>
