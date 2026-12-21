@@ -1,5 +1,6 @@
 import type { Request } from 'express';
-import type { UserSummary } from '../../shared/api.ts';
+import type { PlayerCard, UserSummary } from '../../shared/api.ts';
+import { DEFAULT_CARD, titleText } from './achievements.ts';
 import type { Db } from './db.ts';
 import type { Dictionary } from './dictionary.ts';
 import { HttpError } from './http.ts';
@@ -30,8 +31,24 @@ export function currentUser(req: Request): UserSummary {
   return u;
 }
 
-export function toUser(row: { id: number; username: string; color: string }): UserSummary {
-  return { id: row.id, username: row.username, color: row.color };
+/** A users row as read for other players (always select USER_COLUMNS). */
+export interface UserRow {
+  id: number;
+  username: string;
+  color: string;
+  card: string | null;
+}
+export const USER_COLUMNS = 'id, username, color, card';
+
+/** A saved player card with its title spelled out; null if they never made one. */
+export function readCard(json: string | null): PlayerCard | null {
+  if (!json) return null;
+  const c = { ...DEFAULT_CARD, ...JSON.parse(json) };
+  return { title: titleText(c.title), emblem: c.emblem, style: c.style };
+}
+
+export function toUser(row: UserRow): UserSummary {
+  return { id: row.id, username: row.username, color: row.color, card: readCard(row.card) };
 }
 
 export function usersById(db: Db, ids: number[]): Map<number, UserSummary> {
@@ -39,8 +56,8 @@ export function usersById(db: Db, ids: number[]): Map<number, UserSummary> {
   const unique = [...new Set(ids)];
   for (let i = 0; i < unique.length; i += 500) {
     const chunk = unique.slice(i, i + 500);
-    const rows = db.all<{ id: number; username: string; color: string }>(
-      `SELECT id, username, color FROM users WHERE id IN (${chunk.map(() => '?').join(',')})`,
+    const rows = db.all<UserRow>(
+      `SELECT ${USER_COLUMNS} FROM users WHERE id IN (${chunk.map(() => '?').join(',')})`,
       ...chunk,
     );
     for (const r of rows) out.set(r.id, toUser(r));

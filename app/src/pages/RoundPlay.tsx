@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 import type { PlaySession, RoundReveal } from '../../../shared/api';
 import { get, post } from '../api';
 import { ErrorBox, PageHeader, Spinner } from '../components/ui';
-import { GameScreen, setupFromSession } from '../game/GameScreen';
+import { GameScreen, setupFromSession, type Times } from '../game/GameScreen';
 
 export function RoundPlay() {
   const { id } = useParams();
@@ -30,8 +30,8 @@ export function RoundPlay() {
     };
   }, [id]);
 
-  const onSave = useCallback((words: string[], tries: string[]) => post(`/rounds/${id}/words`, { words, tries }), [id]);
-  const onFinish = useCallback((words: string[], tries: string[]) => post(`/rounds/${id}/finish`, { words, tries }), [id]);
+  const onSave = useCallback((words: string[], tries: string[], times: Times) => post(`/rounds/${id}/words`, { words, tries, times }), [id]);
+  const onFinish = useCallback((words: string[], tries: string[], times: Times) => post(`/rounds/${id}/finish`, { words, tries, times }), [id]);
   const onDone = useCallback(async () => {
     // If we were the last one to play, the round is scored right away: go watch it.
     try {

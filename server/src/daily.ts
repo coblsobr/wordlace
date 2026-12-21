@@ -6,8 +6,8 @@ import {
 import { generateBoard } from './boards.ts';
 import { type Ctx, currentUser, friendIds, usersById } from './context.ts';
 import { maxScoreOf } from './dictionary.ts';
-import { badRequest, conflict, forbidden, json, wordsField } from './http.ts';
-import { boardWordSet, cleanWords, makeSession, parseBoardRow, scoreOf, type StoredBoard } from './play.ts';
+import { badRequest, conflict, forbidden, json, timesField, triesField, wordsField } from './http.ts';
+import { boardWordSet, cleanTries, cleanWords, makeSession, parseBoardRow, scoreOf, type StoredBoard, timesJson } from './play.ts';
 
 interface PlayRow {
   user_id: number;
@@ -15,6 +15,8 @@ interface PlayRow {
   started_at: number;
   finished_at: number | null;
   words: string;
+  tries: string;
+  times: string | null;
   score: number;
 }
 
@@ -115,14 +117,16 @@ function session(ctx: Ctx, day: string, play: PlayRow): PlaySession {
   });
 }
 
-function saveWords(ctx: Ctx, userId: number, day: string, sent: string[]): PlayRow {
+function saveWords(ctx: Ctx, userId: number, day: string, body: unknown): PlayRow {
   const play = freshPlay(ctx, userId, day);
   if (!play) throw conflict('Start the game first');
   if (play.finished_at) return play;
   const board = dailyBoard(ctx, day);
-  const words = cleanWords(sent, boardWordSet(`daily:${day}`, board), JSON.parse(play.words));
-  ctx.db.run('UPDATE daily_plays SET words = ? WHERE user_id = ? AND day = ?', JSON.stringify(words), userId, day);
-  return { ...play, words: JSON.stringify(words) };
+  const words = cleanWords(wordsField(body), boardWordSet(`daily:${day}`, board), JSON.parse(play.words));
+  const tries = cleanTries(triesField(body), board, JSON.parse(play.tries));
+  const saved = { words: JSON.stringify(words), tries: JSON.stringify(tries), times: timesJson(timesField(body), play.times, [...words, ...tries], DAILY_SECONDS) };
+  ctx.db.run('UPDATE daily_plays SET words = ?, tries = ?, times = ? WHERE user_id = ? AND day = ?', saved.words, saved.tries, saved.times, userId, day);
+  return { ...play, ...saved };
 }
 
 export function dailyRoutes(ctx: Ctx): Router {
@@ -163,7 +167,7 @@ export function dailyRoutes(ctx: Ctx): Router {
     const user = currentUser(req);
     const day = req.params.day as string;
     checkDay(ctx, day);
-    const play = saveWords(ctx, user.id, day, wordsField(req.body));
+    const play = saveWords(ctx, user.id, day, req.body);
     return { words: JSON.parse(play.words) as string[], finished: !!play.finished_at };
   }));
 
@@ -171,7 +175,7 @@ export function dailyRoutes(ctx: Ctx): Router {
     const user = currentUser(req);
     const day = req.params.day as string;
     checkDay(ctx, day);
-    const play = saveWords(ctx, user.id, day, wordsField(req.body));
+    const play = saveWords(ctx, user.id, day, req.body);
     finalizePlay(ctx, play);
     return { ok: true };
   }));

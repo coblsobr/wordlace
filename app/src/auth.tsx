@@ -10,6 +10,8 @@ interface AuthState {
   ready: boolean;
   register: (username: string) => Promise<void>;
   rename: (username: string) => Promise<void>;
+  /** After changing your card: the new you. */
+  keepUser: (user: UserSummary) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -57,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       ready,
       register: async (username) => apply(await post<AuthResponse>('/auth/register', { username })),
+      keepUser,
       rename: async (username) => keepUser((await post<{ user: UserSummary }>('/auth/username', { username })).user),
     }),
     [user, ready, apply, keepUser],

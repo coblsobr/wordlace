@@ -4,6 +4,7 @@ import type { DailyResults as Results, FriendScore, Stats, WordStat } from '../.
 import { localDay } from '../../../shared/game';
 import { useMe } from '../auth';
 import { NewBadges } from '../badges';
+import { TitleLine } from '../cards/PlayerCard';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
 import { ChipFlow, WordDetail } from '../components/WordDetail';
@@ -168,9 +169,10 @@ export function DailyResults() {
                   onClick={() => setOpenFriend(openFriend === f.user.id ? null : f.user.id)}
                 >
                   <span className="rank">{i + 1}</span>
-                  <Avatar user={f.user} size={30} />
+                  <Avatar user={f.user} size={36} />
                   <div className="grow">
                     <div className="row-title">{f.user.id === me.id ? 'You' : f.user.username}</div>
+                    <TitleLine user={f.user} />
                     <div className="row-sub">{plural(f.wordCount, 'word')}</div>
                   </div>
                   <strong>{f.score}</strong>

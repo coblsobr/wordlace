@@ -5,13 +5,13 @@ import type {
   RevealPlayer, RoundReveal, RoundSummary,
 } from '../../shared/api.ts';
 import {
-  findPath, GROUP_SECONDS, GROUP_SIZES, GROUP_TARGETS, MAX_GROUP_MEMBERS, minWordLength, wordScore,
+  GROUP_SECONDS, GROUP_SIZES, GROUP_TARGETS, MAX_GROUP_MEMBERS, minWordLength, wordScore,
 } from '../../shared/game.ts';
 import { generateBoard } from './boards.ts';
 import { areFriends, type Ctx, currentUser, usersById } from './context.ts';
 import { maxScoreOf } from './dictionary.ts';
-import { badRequest, conflict, forbidden, intParam, json, notFound, strField, triesField, wordsField } from './http.ts';
-import { boardWordSet, cleanWords, makeSession, parseBoardRow, scoreOf, type StoredBoard } from './play.ts';
+import { badRequest, conflict, forbidden, intParam, json, notFound, strField, timesField, triesField, wordsField } from './http.ts';
+import { boardWordSet, cleanTries, cleanWords, makeSession, parseBoardRow, scoreOf, type StoredBoard, timesJson } from './play.ts';
 
 interface GroupRow {
   id: number;
@@ -57,6 +57,7 @@ interface PlayRow {
   finished_at: number | null;
   words: string;
   tries: string;
+  times: string | null;
   raw_score: number;
   score: number;
   seen: number;
@@ -429,30 +430,17 @@ function roundSession(ctx: Ctx, round: RoundRow, match: MatchRow, play: PlayRow)
   });
 }
 
-/** Non-words a player tried: traceable on the board, long enough, not real words; at most 60 kept. */
-function cleanTries(sent: string[], board: StoredBoard, already: string[]): string[] {
-  const valid = new Set(board.words);
-  const min = minWordLength(board.size);
-  const out = [...already];
-  const seen = new Set(already);
-  for (const w of sent) {
-    if (out.length >= 60) break;
-    if (seen.has(w) || valid.has(w) || w.length < min || w.length > 16 || !findPath(board.tiles, board.size, w)) continue;
-    seen.add(w);
-    out.push(w);
-  }
-  return out;
-}
-
-function saveRoundWords(ctx: Ctx, round: RoundRow, userId: number, sent: string[], sentTries: string[] = []): PlayRow {
+function saveRoundWords(ctx: Ctx, round: RoundRow, userId: number, body: unknown): PlayRow {
   const play = getPlay(ctx, round.id, userId);
   if (!play || !play.started_at) throw conflict('Start the round first');
   if (play.finished_at || round.status !== 'open') return play;
   const board = roundBoard(round);
-  const words = cleanWords(sent, boardWordSet(`round:${round.id}`, board), JSON.parse(play.words));
-  const tries = cleanTries(sentTries, board, JSON.parse(play.tries ?? '[]'));
-  ctx.db.run('UPDATE round_plays SET words = ?, tries = ? WHERE round_id = ? AND user_id = ?', JSON.stringify(words), JSON.stringify(tries), round.id, userId);
-  return { ...play, words: JSON.stringify(words), tries: JSON.stringify(tries) };
+  const words = cleanWords(wordsField(body), boardWordSet(`round:${round.id}`, board), JSON.parse(play.words));
+  const tries = cleanTries(triesField(body), board, JSON.parse(play.tries));
+  const seconds = ctx.db.one<{ round_seconds: number }>('SELECT round_seconds FROM matches WHERE id = ?', round.match_id)!.round_seconds;
+  const saved = { words: JSON.stringify(words), tries: JSON.stringify(tries), times: timesJson(timesField(body), play.times, [...words, ...tries], seconds) };
+  ctx.db.run('UPDATE round_plays SET words = ?, tries = ?, times = ? WHERE round_id = ? AND user_id = ?', saved.words, saved.tries, saved.times, round.id, userId);
+  return { ...play, ...saved };
 }
 
 export function groupRoutes(ctx: Ctx): Router {
@@ -589,14 +577,14 @@ export function roundRoutes(ctx: Ctx): Router {
   r.post('/:id/words', json((req) => {
     const me = currentUser(req);
     const { round } = roundForPlayer(ctx, intParam(req, 'id'), me.id);
-    const play = saveRoundWords(ctx, round, me.id, wordsField(req.body), triesField(req.body));
+    const play = saveRoundWords(ctx, round, me.id, req.body);
     return { words: JSON.parse(play.words) as string[], finished: !!play.finished_at };
   }));
 
   r.post('/:id/finish', json((req) => {
     const me = currentUser(req);
     const { round } = roundForPlayer(ctx, intParam(req, 'id'), me.id);
-    const play = saveRoundWords(ctx, round, me.id, wordsField(req.body), triesField(req.body));
+    const play = saveRoundWords(ctx, round, me.id, req.body);
     finalizePlay(ctx, play);
     refreshRound(ctx, ctx.db.one<RoundRow>('SELECT * FROM rounds WHERE id = ?', round.id)!);
     return { ok: true };

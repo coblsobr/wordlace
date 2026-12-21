@@ -1,17 +1,20 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { UserSummary } from '../../../shared/api';
+import { Emblem, hasEmblem } from '../cards/art';
 import { Icon } from './icons';
 
+/** A player's round counter in their colour, with their card's emblem on it (or their initial). */
 export function Avatar({ user, size = 36, ring }: { user: UserSummary; size?: number; ring?: boolean }) {
+  const emblem = hasEmblem(user);
   return (
     <span
-      className={`avatar ${ring ? 'ring' : ''}`}
+      className={`avatar ${ring ? 'ring' : ''} ${emblem ? 'with-emblem' : ''}`}
       style={{ width: size, height: size, ['--c' as string]: user.color, fontSize: size * 0.42 }}
       title={user.username}
       aria-hidden
     >
-      {user.username.slice(0, 1).toUpperCase()}
+      {emblem ? <Emblem id={user.card!.emblem} user={user} /> : user.username.slice(0, 1).toUpperCase()}
     </span>
   );
 }

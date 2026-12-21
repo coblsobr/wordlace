@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import crypto from 'node:crypto';
 import type { AuthResponse, MeResponse } from '../../shared/api.ts';
-import { type AuthedRequest, type Ctx, currentUser, toUser } from './context.ts';
+import { type AuthedRequest, type Ctx, currentUser, toUser, type UserRow } from './context.ts';
 import { badRequest, HttpError, json, rateLimit, strField } from './http.ts';
 import { isOffensiveName } from './names.ts';
 
@@ -39,8 +39,8 @@ export function authenticate(ctx: Ctx): RequestHandler {
     const header = req.headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     if (token) {
-      const row = ctx.db.one<{ id: number; username: string; color: string; last_seen: number }>(
-        `SELECT u.id, u.username, u.color, s.last_seen FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`,
+      const row = ctx.db.one<UserRow & { last_seen: number }>(
+        `SELECT u.id, u.username, u.color, u.card, s.last_seen FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`,
         token,
       );
       const now = ctx.now();
@@ -69,7 +69,7 @@ export function authRoutes(ctx: Ctx): Router {
     const next = ctx.db.one<{ n: number }>('SELECT COALESCE(MAX(id), 0) + 1 AS n FROM users')!.n;
     const color = AVATAR_COLORS[next % AVATAR_COLORS.length];
     const { lastId } = ctx.db.run('INSERT INTO users (username, color, created_at) VALUES (?, ?, ?)', username, color, ctx.now());
-    return { token: newSession(ctx, lastId), user: { id: lastId, username, color } };
+    return { token: newSession(ctx, lastId), user: { id: lastId, username, color, card: null } };
   }));
 
   r.get('/me', json((req): MeResponse => ({ user: currentUser(req) })));

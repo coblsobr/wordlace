@@ -38,6 +38,7 @@ import '@fontsource-variable/playfair-display';
 import '@fontsource-variable/playfair-display/wght-italic.css';
 import './styles.css';
 import './themes.css';
+import './cards/cards.css';
 import { App } from './App';
 import { isNativeApp } from './api';
 import { applyTheme, currentTheme } from './theme';

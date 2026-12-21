@@ -1,5 +1,5 @@
 import type { PlaySession } from '../../shared/api.ts';
-import { cyrb53, hashWord, minWordLength, totalScore } from '../../shared/game.ts';
+import { cyrb53, findPath, hashWord, minWordLength, totalScore } from '../../shared/game.ts';
 
 /** A board as stored in the database (daily_boards or rounds). */
 export interface StoredBoard {
@@ -32,6 +32,43 @@ export function cleanWords(sent: string[], valid: Set<string>, already: string[]
     }
   }
   return out;
+}
+
+/** Non-words a player tried: traceable on the board, long enough, not real words; at most 60 kept. */
+export function cleanTries(sent: string[], board: StoredBoard, already: string[]): string[] {
+  const valid = new Set(board.words);
+  const min = minWordLength(board.size);
+  const out = [...already];
+  const seen = new Set(already);
+  for (const w of sent) {
+    if (out.length >= 60) break;
+    if (seen.has(w) || valid.has(w) || w.length < min || w.length > 16 || !findPath(board.tiles, board.size, w)) continue;
+    seen.add(w);
+    out.push(w);
+  }
+  return out;
+}
+
+/** Seconds into the game for each word and try, merged with what was saved before; null if never sent. */
+export function cleanTimes(
+  sent: Record<string, unknown> | null,
+  already: Record<string, number> | null,
+  words: string[],
+  seconds: number,
+): Record<string, number> | null {
+  if (!sent) return already;
+  const out: Record<string, number> = {};
+  for (const w of words) {
+    const t = already?.[w] ?? Number(sent[w] ?? NaN);
+    if (Number.isFinite(t) && t >= 0 && t <= seconds + 5) out[w] = Math.round(t * 10) / 10;
+  }
+  return out;
+}
+
+/** cleanTimes for a database row's `times` column. */
+export function timesJson(sent: Record<string, unknown> | null, saved: string | null, words: string[], seconds: number): string | null {
+  const t = cleanTimes(sent, saved ? JSON.parse(saved) : null, words, seconds);
+  return t && JSON.stringify(t);
 }
 
 export function scoreOf(words: string[]): number {

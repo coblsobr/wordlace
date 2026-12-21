@@ -2,6 +2,8 @@ import { Link, useNavigate } from 'react-router';
 import type { DailyStatus, Leaderboard } from '../../../shared/api';
 import { DAILY_SECONDS, localDay } from '../../../shared/game';
 import { useMe } from '../auth';
+import { useShowCard } from '../cards/CardSheet';
+import { TitleLine } from '../cards/PlayerCard';
 import { Icon, Logo } from '../components/icons';
 import { Avatar, ErrorBox, Spinner } from '../components/ui';
 import { useApi, useNow } from '../hooks';
@@ -10,6 +12,7 @@ import { formatDay, formatDuration, msUntilLocalMidnight, plural } from '../util
 /** The Today tab: the daily board, and how your friends did on it. */
 export function Home() {
   const me = useMe();
+  const showCard = useShowCard();
   const today = localDay();
   const status = useApi<DailyStatus>(`/daily/${today}`, 60_000);
   const board = useApi<Leaderboard>(`/leaderboard?scope=friends&period=today&day=${today}`, 60_000);
@@ -76,12 +79,15 @@ export function Home() {
         {board.data && board.data.rows.length > 0 ? (
           <div className="list">
             {board.data.rows.map((r) => (
-              <div key={r.user.id} className={`list-row ${r.user.id === me.id ? 'me' : ''}`}>
+              <button key={r.user.id} className={`list-row ${r.user.id === me.id ? 'me' : ''}`} onClick={() => showCard(r.user)}>
                 <span className="rank">{r.rank}</span>
-                <Avatar user={r.user} size={30} />
-                <div className="grow row-title">{r.user.id === me.id ? 'You' : r.user.username}</div>
+                <Avatar user={r.user} size={34} />
+                <div className="grow">
+                  <div className="row-title">{r.user.id === me.id ? 'You' : r.user.username}</div>
+                  <TitleLine user={r.user} />
+                </div>
                 <strong>{r.score}</strong>
-              </div>
+              </button>
             ))}
           </div>
         ) : (

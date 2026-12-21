@@ -4,6 +4,8 @@ import type { FriendsList, GroupDetail, GroupSettings, MatchDetail, UserSummary 
 import { localDay, MAX_GROUP_MEMBERS } from '../../../shared/game';
 import { del, patch, post } from '../api';
 import { useMe } from '../auth';
+import { useShowCard } from '../cards/CardSheet';
+import { PlayerCard, TitleLine } from '../cards/PlayerCard';
 import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi, useNow } from '../hooks';
@@ -62,6 +64,7 @@ function MatchPanel({ group, match, onChanged }: { group: GroupDetail; match: Ma
           </div>
         </div>
       )}
+      {match.status === 'finished' && winner && <PlayerCard user={winner.user} />}
 
       <div className="standings">
         {players.map((p) => (
@@ -162,6 +165,7 @@ export function GroupDetailPage() {
   const [search] = useSearchParams();
   const me = useMe();
   const nav = useNavigate();
+  const showCard = useShowCard();
   const toast = useToast();
   // Check often only while you're waiting on others to finish a round.
   const [waiting, setWaiting] = useState(false);
@@ -296,22 +300,25 @@ export function GroupDetailPage() {
         <div className="list">
           {g.members.map((m) => (
             <div key={m.id} className="list-row">
-              <Avatar user={m} size={32} />
-              <div className="grow">
-                <div className="row-title">
-                  {m.id === me.id ? 'You' : m.username}
-                  {m.id === g.ownerId && <span className="badge tiny">host</span>}
+              <button className="who" onClick={() => showCard(m)} aria-label={`See ${m.username}'s card`}>
+                <Avatar user={m} size={38} />
+                <div className="grow">
+                  <div className="row-title">
+                    {m.id === me.id ? 'You' : m.username}
+                    {m.id === g.ownerId && <span className="badge tiny">host</span>}
+                  </div>
+                  <TitleLine user={m} />
+                  <div className="row-sub">
+                    {m.wins ? (
+                      <span className="wins">
+                        <Icon name="trophy" size={14} /> {plural(m.wins, 'win')}
+                      </span>
+                    ) : (
+                      'No wins yet'
+                    )}
+                  </div>
                 </div>
-                <div className="row-sub">
-                  {m.wins ? (
-                    <span className="wins">
-                      <Icon name="trophy" size={14} /> {plural(m.wins, 'win')}
-                    </span>
-                  ) : (
-                    'No wins yet'
-                  )}
-                </div>
-              </div>
+              </button>
               {isOwner && m.id !== me.id && (
                 <button
                   className="icon-btn subtle"

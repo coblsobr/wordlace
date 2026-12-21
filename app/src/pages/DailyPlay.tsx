@@ -5,7 +5,7 @@ import { minWordLength } from '../../../shared/game';
 import { post } from '../api';
 import { Icon } from '../components/icons';
 import { ErrorBox, PageHeader, Spinner } from '../components/ui';
-import { GameScreen, setupFromSession } from '../game/GameScreen';
+import { GameScreen, setupFromSession, type Times } from '../game/GameScreen';
 import { useApi } from '../hooks';
 import { formatDay } from '../util';
 
@@ -35,8 +35,8 @@ export function DailyPlay() {
     if (resumable) void start();
   }, [resumable, start]);
 
-  const onSave = useCallback((words: string[]) => post(`/daily/${day}/words`, { words }), [day]);
-  const onFinish = useCallback((words: string[]) => post(`/daily/${day}/finish`, { words }), [day]);
+  const onSave = useCallback((words: string[], tries: string[], times: Times) => post(`/daily/${day}/words`, { words, tries, times }), [day]);
+  const onFinish = useCallback((words: string[], tries: string[], times: Times) => post(`/daily/${day}/finish`, { words, tries, times }), [day]);
   const onDone = useCallback(() => nav(`/results/${day}`, { replace: true }), [nav, day]);
   const game = useMemo(() => (session ? setupFromSession(session) : null), [session]);
 

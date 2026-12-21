@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import type { RevealPlayer, RoundReveal } from '../../../shared/api';
+import type { RevealPlayer, RoundReveal, UserSummary } from '../../../shared/api';
 import { post } from '../api';
 import { useMe } from '../auth';
+import { PlayerCard } from '../cards/PlayerCard';
 import { Icon } from '../components/icons';
 import { MiniBoard } from '../components/MiniBoard';
 import { ChipFlow, WordDetail } from '../components/WordDetail';
@@ -218,6 +219,9 @@ function nameList(names: string[]): string {
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
+
+/** Stands in for the winner until it's known. */
+const FACE_DOWN: UserSummary = { id: 0, username: '?', color: '#6b7285', card: { title: null, emblem: 'letter', style: 'slate' } };
 
 function StandingRow({ p, target, run, rank, isMe, winner }: { p: RevealPlayer; target: number; run: boolean; rank: number; isMe: boolean; winner: boolean }) {
   // On screen from the start of the reveal with last round's totals; this round's points fill in
@@ -601,6 +605,12 @@ export function RoundRevealPage() {
               <strong>{done ? (iWon ? 'You win the game!' : `${winner.user.username} wins the game!`) : 'Final round…'}</strong>
               <div className="muted small">First to {data.match.targetScore}</div>
             </div>
+          </div>
+        )}
+        {/* The winner's card, face down (and the same size) until the scores are in. */}
+        {data.match.status === 'finished' && winner && (
+          <div key={done ? 'won' : 'waiting'} className={`winner-card ${done ? 'won' : ''}`}>
+            {done ? <PlayerCard user={winner.user} /> : <PlayerCard user={FACE_DOWN} title="Who takes it?" sub={`First to ${data.match.targetScore}`} />}
           </div>
         )}
         <div ref={board} className="reveal-board-rows">

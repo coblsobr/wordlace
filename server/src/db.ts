@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS users (
   username TEXT NOT NULL COLLATE NOCASE,
   recovery_hash TEXT,
   color TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  -- the player card they made (JSON: title, emblem, style ids); null until they do
+  card TEXT
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -50,6 +52,10 @@ CREATE TABLE IF NOT EXISTS daily_plays (
   started_at INTEGER NOT NULL,
   finished_at INTEGER,
   words TEXT NOT NULL DEFAULT '[]',
+  -- words tried that weren't words, and seconds into the game for each word and try
+  -- (times is null if the app that played it didn't send them)
+  tries TEXT NOT NULL DEFAULT '[]',
+  times TEXT,
   score INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, day)
 );
@@ -132,6 +138,12 @@ CREATE TABLE IF NOT EXISTS user_badges (
   PRIMARY KEY (user_id, badge)
 );
 
+-- Timed random boards aren't saved, only what they add up to (JSON; see badges.ts).
+CREATE TABLE IF NOT EXISTS random_tallies (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  data TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS round_plays (
   round_id INTEGER NOT NULL REFERENCES rounds(id) ON DELETE CASCADE,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -140,6 +152,7 @@ CREATE TABLE IF NOT EXISTS round_plays (
   words TEXT NOT NULL DEFAULT '[]',
   -- words tried that weren't words (shown after the round when two or more players tried one)
   tries TEXT NOT NULL DEFAULT '[]',
+  times TEXT,
   raw_score INTEGER NOT NULL DEFAULT 0,
   score INTEGER NOT NULL DEFAULT 0,
   seen INTEGER NOT NULL DEFAULT 0,
@@ -184,6 +197,12 @@ export class Db {
     if (hasTable('user_badges') && !hasColumn('user_badges', 'count')) {
       this.raw.exec('ALTER TABLE user_badges ADD COLUMN count INTEGER NOT NULL DEFAULT 1');
     }
+
+    // v6: wrong tries on daily boards, and when each word was found.
+    if (hasTable('daily_plays') && !hasColumn('daily_plays', 'tries')) {
+      this.raw.exec(`ALTER TABLE daily_plays ADD COLUMN tries TEXT NOT NULL DEFAULT '[]'`);
+    }
+    for (const t of ['daily_plays', 'round_plays']) if (hasTable(t) && !hasColumn(t, 'times')) this.raw.exec(`ALTER TABLE ${t} ADD COLUMN times TEXT`);
 
     // v2: passwords -> phone logins. Rebuild the users table without the
     // password column (foreign keys must be off while the table is swapped,
@@ -234,6 +253,9 @@ export class Db {
         this.raw.exec('PRAGMA foreign_keys = ON');
       }
     }
+
+    // v6: player cards (after the swaps above, which rebuild the table without it).
+    if (!hasColumn('users', 'card')) this.raw.exec('ALTER TABLE users ADD COLUMN card TEXT');
 
     this.tx(() => {
       // v1: per-player word rows -> per-day word counts.

@@ -51,6 +51,12 @@ export function triesField(body: unknown): string[] {
   return v.slice(0, 500).filter((w): w is string => typeof w === 'string').map((w) => w.toLowerCase().replace(/[^a-z]/g, ''));
 }
 
+/** Optional seconds into the game for each word and try (`times`); null when the app didn't send them. */
+export function timesField(body: unknown): Record<string, unknown> | null {
+  const v = (body as Record<string, unknown> | undefined)?.times;
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
 /** Simple fixed-window rate limiter keyed by IP. `now` is the server's clock (tests move it). */
 export function rateLimit(max: number, windowMs: number, now: () => number = Date.now): RequestHandler {
   const hits = new Map<string, { n: number; reset: number }>();

@@ -670,6 +670,7 @@ section {
   left: 50%;
   bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 18px);
   transform: translateX(-50%);
+  width: max-content;
   background-color: var(--card);
   background-image: var(--grain);
   color: var(--ink);
@@ -3574,6 +3575,11 @@ section {
   animation: deal 0.4s ease-out;
 }
 
+/* the rows' places are measured from this box (see RoundReveal) */
+.reveal-board-rows {
+  position: relative;
+}
+
 .reveal-standing {
   animation: sheet-in 0.45s both;
 }
@@ -3625,21 +3631,6 @@ section {
 }
 
 /* ----------------------------------------------------------------- profile */
-
-.profile-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.profile-name {
-  font-family: var(--display);
-  font-variation-settings: var(--display-feel);
-  font-weight: 800;
-  font-size: 1.7rem;
-  color: var(--card);
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-}
 
 .stat-grid {
   display: grid;
@@ -3763,21 +3754,6 @@ section {
 
 /* ------------------------------------------------------------------ badges */
 
-.medal-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 8px;
-}
-
-.medal-item {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 2px;
-}
-
 /* a gold coin once earned; an empty dashed ring until then */
 .medal {
   width: 54px;
@@ -3824,41 +3800,6 @@ section {
   background: rgba(120, 88, 48, 0.1);
   border: 2px dashed rgba(120, 88, 48, 0.4);
   box-shadow: none;
-}
-
-.medal-name {
-  font-family: var(--ui);
-  font-weight: 700;
-  font-size: 0.84rem;
-  line-height: 1.15;
-  color: var(--ink);
-}
-
-.medal-desc {
-  font-family: var(--ui);
-  font-size: 0.72rem;
-  line-height: 1.25;
-  color: var(--ink-2);
-}
-
-.medal-item.locked .medal-name {
-  color: var(--ink-2);
-}
-
-.medal-progress {
-  width: 64%;
-  height: 5px;
-  margin-top: 4px;
-  border-radius: 3px;
-  background: rgba(120, 88, 48, 0.18);
-  overflow: hidden;
-}
-
-.medal-progress i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--ink-2);
 }
 
 .medal-new {
@@ -4917,11 +4858,6 @@ section {
 }
 
 /* on the felt, not a card */
-.profile-name .name-tag {
-  font-size: 0.6em;
-  color: var(--fg-2);
-}
-
 /* ---------------------------------------------------------------- credits */
 
 .credits {

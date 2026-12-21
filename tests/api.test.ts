@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { createApp } from '../server/src/app.ts';
+import { ACHIEVEMENTS, boardHits, type PlayedBoard } from '../server/src/achievements.ts';
 import type { Ctx } from '../server/src/context.ts';
 import { Db } from '../server/src/db.ts';
 import { loadDictionary } from '../server/src/dictionary.ts';
 import { isOffensiveName } from '../server/src/names.ts';
 import type {
-  AuthResponse, Badge, MeResponse, DailyResults, DailyStatus, FriendsList, GroupDetail, GroupSummary, Leaderboard, PlaySession, RoundReveal, Stats,
+  AuthResponse, Badge, MeResponse, DailyResults, DailyStatus, FriendsList, GroupDetail, GroupSummary, Leaderboard, PlaySession, PlayerProfile, RoundReveal, Stats, Wardrobe,
 } from '../shared/api.ts';
 import { findPath, hashWord, wordScore } from '../shared/game.ts';
 
@@ -421,7 +422,7 @@ test('badges: counted every time, from saved games, never counted down', async (
   const b = await signup('badge_b');
 
   let mine = await get(a.token);
-  assert.equal(mine.size, 13);
+  assert.equal(mine.size, ACHIEVEMENTS.length);
   assert.ok(!mine.has('first-board'), 'no badge just for finishing a board');
   assert.ok([...mine.values()].every((x) => x.earnedAt === null && x.count === 0), 'a new player has none yet');
   assert.deepEqual(mine.get('week')!.progress, { have: 0, need: 7 });
@@ -485,4 +486,107 @@ test('badges: counted every time, from saved games, never counted down', async (
   assert.equal(st.bests.longest?.word.length, longestEver.length);
   assert.equal(st.bests.round?.groupName, 'Badge test');
   assert.equal(st.bests.round?.value, roundWords.reduce((n, w) => n + wordScore(w), 0), 'every word was only a');
+});
+
+test('achievements: ids, titles and card pieces are unique, and none asks for more than half a board', () => {
+  const unique = (xs: (string | undefined)[], what: string) => {
+    const got = xs.filter(Boolean);
+    assert.equal(new Set(got).size, got.length, what);
+  };
+  assert.ok(ACHIEVEMENTS.length >= 100);
+  unique(ACHIEVEMENTS.map((a) => a.id), 'ids');
+  unique(ACHIEVEMENTS.map((a) => a.title), 'titles');
+  unique(ACHIEVEMENTS.map((a) => a.emblem), 'emblems');
+  unique(ACHIEVEMENTS.map((a) => a.style), 'backgrounds');
+  for (const a of ACHIEVEMENTS) assert.equal([a.board, a.count, a.collect].filter(Boolean).length, 1, `${a.id} has one way to earn it`);
+});
+
+test('achievements: what one board earns', () => {
+  const board = (found: string[], more: Partial<PlayedBoard> = {}): PlayedBoard => ({
+    kind: 'random', size: 4, seconds: 180, tiles: Array(16).fill('A'), all: [...found, ...Array(200).fill('zzz')], found, tries: [],
+    times: Object.fromEntries(found.map((w, i) => [w, 10 + i * 10])), ...more,
+  });
+  const earns = (id: string, b: PlayedBoard) => boardHits(b).includes(id);
+  const ten = ['cat', 'dog', 'hen', 'ant', 'sun', 'moon', 'tap', 'pat', 'eat', 'tea'];
+
+  // No mistakes: a wrong try spoils it, and so does not knowing (older app versions).
+  assert.ok(earns('clean10', board(ten)));
+  assert.ok(!earns('clean10', board(ten, { tries: ['dgo'] })));
+  assert.ok(!earns('clean10', board(ten, { times: null })));
+  assert.ok(earns('clean-quarter', board(ten, { all: [...ten, ...Array(30).fill('zzz')] })), '10 of 40');
+  assert.ok(!earns('clean-quarter', board(ten, { all: [...ten, ...Array(31).fill('zzz')] })), '10 of 41');
+  assert.ok(!earns('clean-quarter', board(ten, { all: ten, tries: ['dgo'] })));
+  assert.ok(earns('row10', board([...ten, 'ate'], { tries: ['dgo'], times: { ...Object.fromEntries([...ten, 'ate'].map((w, i) => [w, i * 5])), dgo: 52 } })), 'ten, then a miss');
+  assert.ok(!earns('row10', board(ten, { tries: ['dgo'], times: { ...Object.fromEntries(ten.map((w, i) => [w, i * 5])), dgo: 22 } })), 'a miss in the middle');
+
+  assert.ok(earns('animals', board(ten)));
+  assert.ok(!earns('animals', board(ten.slice(1))));
+  assert.ok(earns('opposites', board(ten)), 'sun and moon');
+  assert.ok(earns('scramble3', board(['eat', 'tea', 'ate'])));
+  assert.ok(earns('growth', board(['art', 'tart', 'start', 'starts'])));
+  assert.ok(!earns('growth', board(['art', 'tart', 'starts'])));
+  assert.ok(earns('palindrome', board(['noon'])));
+  assert.ok(earns('novowel', board(['shy'])));
+  assert.ok(earns('inorder', board(['begin'])));
+  assert.ok(earns('ladder', board(['cat', 'cats', 'stare', 'stares', 'starers'])));
+  assert.ok(earns('speechless', board([])));
+  const tiles = [...'catsdoghwxyzlmno'].map((c) => c.toUpperCase());
+  assert.ok(earns('tiles', board(['cats', 'dogh', 'wxyz', 'lmno'], { tiles })));
+  assert.ok(!earns('tiles', board(['cats', 'dogh', 'wxyz'], { tiles })));
+
+  // Timing.
+  assert.ok(earns('quick', board(['cat'], { times: { cat: 5 } })));
+  assert.ok(!earns('quick', board(['cat'])));
+  assert.ok(earns('buzzer', board(['cat'], { times: { cat: 178 } })));
+  assert.ok(earns('rapid', board(['cat', 'dog', 'hen'], { times: { cat: 50, dog: 53, hen: 55.5 } })));
+  assert.ok(earns('steady', board(Array.from({ length: 9 }, (_, i) => `w${i}`), { times: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`w${i}`, 18 * (i + 1)])) })));
+  assert.ok(earns('opener', board(['starts', 'cat'], { times: { starts: 8, cat: 12 } })));
+  assert.ok(!earns('opener', board(['starts', 'cat'], { times: { starts: 12, cat: 8 } })));
+});
+
+test('player cards: unlocked by achievements, shown to other players', async () => {
+  const a = await signup('card_a');
+  const b = await signup('card_b');
+  const get = async () => new Map((await ok<{ badges: Badge[] }>(a.token, 'GET', '/me/badges')).badges.map((x) => [x.id, x]));
+  const w = await ok<Wardrobe>(a.token, 'GET', '/me/card');
+  assert.equal(w.titles.filter((t) => t.unlocked).length, 3, 'a few to start with');
+  assert.equal((await call(a.token, 'POST', '/me/card', { title: 'clean10' })).status, 400, 'still locked');
+  assert.equal((await call(a.token, 'POST', '/me/card', { emblem: 'soap' })).status, 400);
+  assert.equal((await call(a.token, 'POST', '/me/card', { style: 'nonsense' })).status, 400);
+
+  // A daily board with no wrong tries (and one word the server knows isn't a word).
+  const day = new Date(clock).toISOString().slice(0, 10);
+  const s = await ok<PlaySession>(a.token, 'POST', `/daily/${day}/start`);
+  const words = dict.solve(s.board.tiles, 4).slice(-12);
+  const times = Object.fromEntries(words.map((x, i) => [x, i * 4 + 3]));
+  await ok(a.token, 'POST', `/daily/${day}/words`, { words: words.slice(0, 5), tries: [], times });
+  await ok(a.token, 'POST', `/daily/${day}/finish`, { words, tries: [], times });
+  let mine = await get();
+  assert.equal(mine.get('clean10')!.count, 1);
+  assert.equal(mine.get('quick')!.count, 1);
+  assert.equal(mine.get('clean10')!.unlocks.title, 'Squeaky Clean');
+
+  const saved = await ok<{ user: { card: { title: string; emblem: string } } }>(a.token, 'POST', '/me/card', { title: 'clean10', emblem: 'soap' });
+  assert.deepEqual(saved.user.card, { title: 'Squeaky Clean', emblem: 'soap', style: 'felt' });
+  const seen = await ok<PlayerProfile>(b.token, 'GET', `/users/${a.user.id}/card`);
+  assert.equal(seen.user.card?.title, 'Squeaky Clean');
+  assert.equal(seen.stats.games, 1);
+  assert.equal(seen.stats.earned, [...mine.values()].filter((x) => x.count).length);
+  assert.equal((await ok<MeResponse>(a.token, 'GET', '/auth/me')).user.card?.emblem, 'soap');
+
+  // The same words from an app that doesn't send timings can't count as flawless.
+  await ok(b.token, 'POST', `/daily/${day}/start`);
+  await ok(b.token, 'POST', `/daily/${day}/finish`, { words });
+  assert.equal((await ok<{ badges: Badge[] }>(b.token, 'GET', '/me/badges')).badges.find((x) => x.id === 'clean10')!.count, 0);
+
+  // Timed random boards count too, once each, and only their real words do.
+  const board = { id: 'random-1', size: 4, seconds: 180, tiles: s.board.tiles, words: [...words, 'notaword'], tries: [], times };
+  await ok(a.token, 'POST', '/me/random', board);
+  await ok(a.token, 'POST', '/me/random', board);
+  mine = await get();
+  assert.equal(mine.get('clean10')!.count, 2, 'sent twice, counted once');
+  assert.equal(mine.get('random25')!.progress!.have, 1);
+  assert.equal(mine.get('words500')!.progress!.have, 24);
+  assert.equal((await call(a.token, 'POST', '/me/random', { ...board, id: 'random-2', seconds: 0 })).status, 400, 'untimed boards do not count');
+  assert.equal((await call(a.token, 'POST', '/me/random', { ...board, id: 'random-3', tiles: Array(16).fill('E') })).status, 400);
 });

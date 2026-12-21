@@ -58,7 +58,7 @@
 }
 
 /* titles that sat on the felt with a drop shadow */
-[data-flat] :is(.page-title h1, .section-title, .section-toggle, .home-hello strong, .profile-name, .reveal-title, .empty-title) {
+[data-flat] :is(.page-title h1, .section-title, .section-toggle, .home-hello strong, .reveal-title, .empty-title) {
   color: var(--title-fg);
   text-shadow: none;
   font-weight: var(--display-weight);
@@ -536,7 +536,6 @@
   box-shadow: none;
 }
 
-[data-flat] .medal-progress { background: var(--surface-2); }
 [data-flat] .pb-banner .trophy-badge { background: var(--hl-bg); color: var(--hl-fg); box-shadow: none; }
 [data-flat] .pb-banner-title { font-variation-settings: normal; }
 [data-flat] .medal-count { background: var(--ink); color: var(--surface-solid); font-family: var(--ui); }
@@ -1627,7 +1626,7 @@
 }
 
 /* chrome lettering on the big titles */
-[data-theme='synthwave'] :is(.page-title h1, .home-hello strong, .reveal-title, .profile-name) {
+[data-theme='synthwave'] :is(.page-title h1, .home-hello strong, .reveal-title) {
   background: linear-gradient(180deg, #ffffff 0%, #ffd1f0 46%, #ff3cac 54%, #a35cff 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -1769,7 +1768,7 @@
 [data-theme='comic'] body { font-weight: 700; }
 
 /* titles in outlined lettering, like a cover */
-[data-theme='comic'] :is(.page-title h1, .home-hello strong, .reveal-title, .profile-name) {
+[data-theme='comic'] :is(.page-title h1, .home-hello strong, .reveal-title) {
   color: #ffffff;
   -webkit-text-stroke: 1.5px #111111;
   paint-order: stroke fill;
@@ -2412,7 +2411,7 @@
   clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
 }
 
-[data-theme='deco'] :is(.page-title h1, .home-hello strong, .reveal-title, .profile-name) {
+[data-theme='deco'] :is(.page-title h1, .home-hello strong, .reveal-title) {
   background: linear-gradient(180deg, #fff3b0, #e2c15a 50%, #a8862a);
   -webkit-background-clip: text;
   background-clip: text;

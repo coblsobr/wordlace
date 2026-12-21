@@ -1,157 +1,297 @@
-// Badges: little goals to aim for, shown on the Settings page, each counted every time you
-// earn it. They're worked out from the games already saved (daily boards and private
-// matches) whenever someone asks for them. What's stored is a high-water mark: a badge is
-// never taken away or counted down (e.g. if someone else later finds your "only you" word).
-import type { Badge } from '../../shared/api.ts';
-import { addDays } from '../../shared/game.ts';
-import type { Ctx } from './context.ts';
+// Works out each player's achievements from the games already saved (daily boards and private
+// matches) whenever someone asks for them, plus a small running tally for timed random boards,
+// which aren't saved. What's stored is a high-water mark: an achievement is never taken away or
+// counted down (e.g. if someone else later finds your "only you" word).
+import type { Badge, PlayerCard, PlayerProfile, Wardrobe } from '../../shared/api.ts';
+import { addDays, totalScore } from '../../shared/game.ts';
+import {
+  ACHIEVEMENTS, BY_ID, boardHits, DEFAULT_CARD, type Facts, FREE_EMBLEMS, FREE_STYLES, FREE_TITLES, type MatchFact, type PlayedBoard,
+  type RoundFact, type SavedCard, SECTIONS,
+} from './achievements.ts';
+import { type Ctx, friendIds, readCard } from './context.ts';
+import { badRequest } from './http.ts';
 
-interface Facts {
+// ------------------------------------------------------------------ facts
+
+/** Timed random boards: how many, their totals, and how often each achievement was earned on one. */
+interface RandomTally {
   games: number;
-  /** Lengths of each run of daily boards played on consecutive days. */
-  runs: number[];
-  /** Daily scores. */
-  scores: number[];
-  /** Every finished board (daily and private match): the words you found and all its words. */
-  boards: { found: string[]; all: string[] }[];
-  /** Daily boards where you found a word nobody else did. */
-  onlyYouDays: number;
-  friends: number;
-  hosted: number;
-  wins: number;
+  words: number;
+  points: number;
+  letters: string;
+  hits: Record<string, number>;
+  /** Ids of the latest boards counted, so one sent twice only counts once. */
+  recent: string[];
 }
 
-type Def = Pick<Badge, 'id' | 'name' | 'description' | 'mark'> & {
-  /** How many times it's been earned. */
-  count: (f: Facts) => number;
-  /** While locked: how far along you are, for badges that take a while. */
-  progress?: (f: Facts) => { have: number; need: number };
-};
+function randomTally(ctx: Ctx, userId: number): RandomTally {
+  const row = ctx.db.one<{ data: string }>('SELECT data FROM random_tallies WHERE user_id = ?', userId);
+  return { games: 0, words: 0, points: 0, letters: '', hits: {}, recent: [], ...(row ? JSON.parse(row.data) : {}) };
+}
 
-const share = (b: { found: string[]; all: string[] }) => (b.all.length ? b.found.length / b.all.length : 0);
-const boardsWhere = (f: Facts, ok: (b: Facts['boards'][number]) => boolean) => f.boards.filter(ok).length;
-const best = (runs: number[]) => Math.max(0, ...runs);
+/** Counts a finished timed random board (already checked against its real words). */
+export function addRandomBoard(ctx: Ctx, userId: number, id: string, board: PlayedBoard) {
+  ctx.db.tx(() => {
+    const t = randomTally(ctx, userId);
+    if (t.recent.includes(id)) return;
+    t.games++;
+    t.words += board.found.length;
+    t.points += totalScore(board.found);
+    t.letters = [...new Set([...t.letters, ...board.found.map((w) => w[0])])].join('');
+    for (const h of boardHits(board)) t.hits[h] = (t.hits[h] ?? 0) + 1;
+    t.recent = [id, ...t.recent].slice(0, 100);
+    ctx.db.run('INSERT INTO random_tallies (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data', userId, JSON.stringify(t));
+  });
+}
 
-/** In the order they're shown. */
-export const BADGES: Def[] = [
-  { id: 'quarter', mark: '25%', name: 'Quarter hoard', description: 'Find a quarter of all the words on a board.', count: (f) => boardsWhere(f, (b) => share(b) >= 0.25) },
-  { id: 'half', mark: '50%', name: 'Half hoard', description: 'Find half of all the words on a board.', count: (f) => boardsWhere(f, (b) => share(b) >= 0.5) },
-  {
-    id: 'threes',
-    mark: 'ABC',
-    name: 'Three-letter sweep',
-    description: 'Find every 3-letter word on a board.',
-    count: (f) =>
-      boardsWhere(f, (b) => {
-        const threes = b.all.filter((w) => w.length === 3);
-        const mine = new Set(b.found);
-        return threes.length >= 5 && threes.every((w) => mine.has(w));
-      }),
-  },
-  { id: 'long', mark: '7+', name: 'Long word', description: 'Find a word with 7 or more letters.', count: (f) => boardsWhere(f, (b) => b.found.some((w) => w.length >= 7)) },
-  { id: 'only-you', mark: 'Solo', name: 'Only you', description: 'Find a word nobody else found on a daily board.', count: (f) => f.onlyYouDays },
-  { id: 'big-haul', mark: '50+', name: 'Big haul', description: 'Score 50 points or more on a daily board.', count: (f) => f.scores.filter((s) => s >= 50).length },
-  {
-    id: 'week',
-    mark: '7',
-    name: 'Week streak',
-    description: 'Play the daily board 7 days in a row.',
-    count: (f) => f.runs.reduce((n, r) => n + Math.floor(r / 7), 0),
-    progress: (f) => ({ have: Math.min(7, best(f.runs)), need: 7 }),
-  },
-  {
-    id: 'month',
-    mark: '30',
-    name: 'Month streak',
-    description: 'Play the daily board 30 days in a row.',
-    count: (f) => f.runs.reduce((n, r) => n + Math.floor(r / 30), 0),
-    progress: (f) => ({ have: Math.min(30, best(f.runs)), need: 30 }),
-  },
-  {
-    id: 'regular',
-    mark: '25',
-    name: 'Regular',
-    description: 'Finish 25 daily boards.',
-    count: (f) => Math.floor(f.games / 25),
-    progress: (f) => ({ have: Math.min(25, f.games), need: 25 }),
-  },
-  { id: 'friend', mark: '+1', name: 'Good company', description: 'Add a friend.', count: (f) => f.friends },
-  { id: 'host', mark: 'VS', name: 'Host', description: 'Start a private match.', count: (f) => f.hosted },
-  { id: 'first-win', mark: 'W', name: 'Winner', description: 'Win a private match game.', count: (f) => f.wins },
-  {
-    id: 'champion',
-    mark: '5W',
-    name: 'Champion',
-    description: 'Win 5 private match games.',
-    count: (f) => Math.floor(f.wins / 5),
-    progress: (f) => ({ have: Math.min(5, f.wins), need: 5 }),
-  },
-];
+// Finished boards never change, so what each one earned is worked out once per server run.
+const hitCache = new Map<string, string[]>();
+function cachedHits(ctx: Ctx, key: string, board: () => PlayedBoard): string[] {
+  const k = `${ctx.config.secret.slice(0, 8)}|${key}`;
+  let hits = hitCache.get(k);
+  if (!hits) {
+    hits = boardHits(board());
+    if (hitCache.size > 20_000) hitCache.clear();
+    hitCache.set(k, hits);
+  }
+  return hits;
+}
 
-function facts(ctx: Ctx, userId: number): Facts {
-  const plays = ctx.db.all<{ day: string; score: number; words: string; all_words: string }>(
-    `SELECT p.day, p.score, p.words, b.words AS all_words
+/** Everything the achievement checks need to know, and how often each per-board one was earned. */
+function gather(ctx: Ctx, userId: number): { facts: Facts; hits: Map<string, number> } {
+  const hits = new Map<string, number>();
+  const add = (ids: string[]) => ids.forEach((id) => hits.set(id, (hits.get(id) ?? 0) + 1));
+  const vocab = new Set<string>();
+  const random = randomTally(ctx, userId);
+  const letters = new Set(random.letters);
+  let words = random.words;
+  let points = random.points;
+  const tally = (found: string[]) => {
+    words += found.length;
+    points += totalScore(found);
+    for (const w of found) {
+      vocab.add(w);
+      letters.add(w[0]);
+    }
+  };
+  for (const [id, n] of Object.entries(random.hits)) hits.set(id, n);
+
+  // Daily boards.
+  const plays = ctx.db.all<{ day: string; score: number; words: string; tries: string; times: string | null; size: number; tiles: string; all_words: string }>(
+    `SELECT p.day, p.score, p.words, p.tries, p.times, b.size, b.tiles, b.words AS all_words
        FROM daily_plays p JOIN daily_boards b ON b.day = p.day
       WHERE p.user_id = ? AND p.finished_at IS NOT NULL ORDER BY p.day`,
     userId,
   );
   const runs: number[] = [];
   let prev: string | null = null;
-  const boards: Facts['boards'] = [];
   for (const p of plays) {
     if (prev && addDays(prev, 1) === p.day) runs[runs.length - 1]++;
     else runs.push(1);
     prev = p.day;
-    boards.push({ found: JSON.parse(p.words), all: JSON.parse(p.all_words) });
+    const found: string[] = JSON.parse(p.words);
+    tally(found);
+    add(cachedHits(ctx, `d|${userId}|${p.day}`, () => ({
+      kind: 'daily', size: p.size, seconds: 180, tiles: JSON.parse(p.tiles), all: JSON.parse(p.all_words), found,
+      tries: JSON.parse(p.tries), times: p.times ? JSON.parse(p.times) : null,
+    })));
   }
-  for (const r of ctx.db.all<{ words: string; all_words: string }>(
-    `SELECT rp.words, r.words AS all_words FROM round_plays rp JOIN rounds r ON r.id = rp.round_id
-      WHERE rp.user_id = ? AND rp.finished_at IS NOT NULL`,
+
+  // Private match rounds, with everyone's words so crossed-off ones can be counted.
+  const roundPlays = ctx.db.all<{
+    round_id: number; match_id: number; user_id: number; words: string; tries: string; times: string | null; score: number;
+    size: number; seconds: number; tiles: string; all_words: string; status: string; started_at: number | null; finished_at: number | null;
+  }>(
+    `SELECT rp.round_id, r.match_id, rp.user_id, rp.words, rp.tries, rp.times, rp.score, r.size, m.round_seconds AS seconds, r.tiles,
+            r.words AS all_words, r.status, rp.started_at, rp.finished_at
+       FROM round_plays rp JOIN rounds r ON r.id = rp.round_id JOIN matches m ON m.id = r.match_id
+      WHERE r.id IN (SELECT round_id FROM round_plays WHERE user_id = ? AND started_at IS NOT NULL AND finished_at IS NOT NULL)
+      ORDER BY r.match_id, r.number`,
     userId,
-  )) {
-    boards.push({ found: JSON.parse(r.words), all: JSON.parse(r.all_words) });
+  );
+  const byRound = new Map<number, typeof roundPlays>();
+  for (const p of roundPlays) byRound.set(p.round_id, [...(byRound.get(p.round_id) ?? []), p]);
+  const rounds: RoundFact[] = [];
+  for (const [id, all] of byRound) {
+    const mine = all.find((p) => p.user_id === userId)!;
+    const found: string[] = JSON.parse(mine.words);
+    const tries: string[] = JSON.parse(mine.tries);
+    tally(found);
+    add(cachedHits(ctx, `r|${userId}|${id}`, () => ({
+      kind: 'match', size: mine.size, seconds: mine.seconds, tiles: JSON.parse(mine.tiles), all: JSON.parse(mine.all_words), found, tries,
+      times: mine.times ? JSON.parse(mine.times) : null,
+    })));
+    if (mine.status !== 'resolved') continue;
+    const others = all.filter((p) => p.user_id !== userId).map((p) => ({ words: new Set(JSON.parse(p.words) as string[]), tries: new Set(JSON.parse(p.tries) as string[]) }));
+    rounds.push({
+      score: mine.score,
+      words: found.length,
+      crossed: found.filter((w) => others.some((o) => o.words.has(w))).length,
+      others: Math.max(0, ...others.map((o) => o.words.size)),
+      sharedTry: tries.some((w) => others.some((o) => o.tries.has(w))),
+    });
   }
-  // A word only you found, on a board someone else finished too.
-  const onlyYouDays = ctx.db.one<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM daily_plays p JOIN daily_boards b ON b.day = p.day
-      WHERE p.user_id = ? AND p.finished_at IS NOT NULL AND b.players >= 2
-        AND EXISTS (SELECT 1 FROM json_each(p.words) j
-                      JOIN daily_word_counts c ON c.day = p.day AND c.word = j.value AND c.n = 1)`,
+
+  // Finished games.
+  const mine = `SELECT match_id FROM match_players WHERE user_id = ? AND active = 1`;
+  const totals = ctx.db.all<{ match_id: number; user_id: number; total: number; winner_id: number | null; target: number }>(
+    `SELECT mp.match_id, mp.user_id, mp.total, m.winner_id, m.target_score AS target
+       FROM match_players mp JOIN matches m ON m.id = mp.match_id
+      WHERE m.status = 'finished' AND mp.match_id IN (${mine}) ORDER BY mp.match_id, mp.user_id = ? DESC, mp.user_id`,
+    userId, userId,
+  );
+  const scores = new Map(
+    ctx.db.all<{ match_id: number; number: number; user_id: number; score: number }>(
+      `SELECT r.match_id, r.number, rp.user_id, rp.score FROM round_plays rp JOIN rounds r ON r.id = rp.round_id
+        WHERE r.status = 'resolved' AND r.match_id IN (${mine})`,
+      userId,
+    ).map((s) => [`${s.match_id}|${s.number}|${s.user_id}`, s.score]),
+  );
+  const byMatch = new Map<number, typeof totals>();
+  for (const t of totals) byMatch.set(t.match_id, [...(byMatch.get(t.match_id) ?? []), t]);
+  const matches: MatchFact[] = [...byMatch].map(([id, players]) => {
+    const perRound: number[][] = [];
+    for (let n = 1; players.some((p) => scores.has(`${id}|${n}|${p.user_id}`)); n++) perRound.push(players.map((p) => scores.get(`${id}|${n}|${p.user_id}`) ?? 0));
+    return { won: players[0].winner_id === userId, totals: players.map((p) => p.total), target: players[0].target, rounds: perRound };
+  });
+
+  // Words only you found, on daily boards someone else finished too.
+  const only = ctx.db.all<{ n: number; players: number }>(
+    `SELECT COUNT(*) AS n, b.players FROM daily_plays p
+       JOIN daily_boards b ON b.day = p.day
+       JOIN json_each(p.words) j
+       JOIN daily_word_counts c ON c.day = p.day AND c.word = j.value AND c.n = 1
+      WHERE p.user_id = ? AND p.finished_at IS NOT NULL AND b.players >= 2 GROUP BY p.day`,
     userId,
-  )!.n;
+  );
+  const friends = friendIds(ctx.db, userId);
+  const topDays = friends.length
+    ? ctx.db.one<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM daily_plays p
+          WHERE p.user_id = ? AND p.finished_at IS NOT NULL
+            AND p.score > (SELECT MAX(q.score) FROM daily_plays q
+                            WHERE q.day = p.day AND q.finished_at IS NOT NULL AND q.user_id IN (SELECT value FROM json_each(?)))`,
+        userId, JSON.stringify(friends),
+      )!.n
+    : 0;
+
   return {
-    games: plays.length,
-    runs,
-    scores: plays.map((p) => p.score),
-    boards,
-    onlyYouDays,
-    friends: ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM friendships WHERE status = 'accepted' AND (a = ? OR b = ?)`, userId, userId)!.n,
-    hosted: ctx.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM game_groups WHERE owner_id = ?', userId)!.n,
-    wins: ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM matches WHERE winner_id = ? AND status = 'finished'`, userId)!.n,
+    hits,
+    facts: {
+      days: plays.map((p) => ({ day: p.day, score: p.score })),
+      runs,
+      onlyYouDays: only.length,
+      onlyFiveDays: only.filter((o) => o.n >= 5 && o.players >= 3).length,
+      topDays,
+      friends: friends.length,
+      hosted: ctx.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM game_groups WHERE owner_id = ?', userId)!.n,
+      wins: ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM matches WHERE winner_id = ? AND status = 'finished'`, userId)!.n,
+      matches,
+      rounds,
+      words,
+      points,
+      randoms: random.games,
+      vocab: vocab.size,
+      letters,
+    },
   };
 }
 
-/** Every badge, earned or not, with how many times; saves any new or higher counts. */
+/** Every achievement, earned or not, with how many times; saves any new or higher counts. */
 export function badgesFor(ctx: Ctx, userId: number): Badge[] {
   const stored = new Map(
     ctx.db.all<{ badge: string; earned_at: number; count: number }>('SELECT badge, earned_at, count FROM user_badges WHERE user_id = ?', userId)
       .map((r) => [r.badge, r]),
   );
-  const f = facts(ctx, userId);
+  const { facts, hits } = gather(ctx, userId);
   const now = ctx.now();
-  return BADGES.map((d) => {
-    const row = stored.get(d.id);
-    const counted = d.count(f);
-    let count = row?.count ?? 0;
-    let at = row?.earned_at ?? null;
-    if (counted > count) {
-      if (row) ctx.db.run('UPDATE user_badges SET count = ? WHERE user_id = ? AND badge = ?', counted, userId, d.id);
-      else ctx.db.run('INSERT OR IGNORE INTO user_badges (user_id, badge, earned_at, count) VALUES (?, ?, ?, ?)', userId, d.id, now, counted);
-      count = counted;
-      at ??= now;
+  let earned = 0;
+  const out: Badge[] = [];
+  ctx.db.tx(() => {
+    for (const a of ACHIEVEMENTS) {
+      const row = stored.get(a.id);
+      const counted = a.collect ? (earned >= a.collect ? 1 : 0) : a.count ? a.count(facts) : hits.get(a.id) ?? 0;
+      let count = row?.count ?? 0;
+      let at = row?.earned_at ?? null;
+      if (counted > count) {
+        if (row) ctx.db.run('UPDATE user_badges SET count = ? WHERE user_id = ? AND badge = ?', counted, userId, a.id);
+        else ctx.db.run('INSERT OR IGNORE INTO user_badges (user_id, badge, earned_at, count) VALUES (?, ?, ?, ?)', userId, a.id, now, counted);
+        count = counted;
+        at ??= now;
+      }
+      if (count > 0 && !a.collect) earned++;
+      const badge: Badge = {
+        id: a.id, section: a.section, name: a.name, description: a.description, mark: a.mark, earnedAt: count > 0 ? at : null, count,
+        unlocks: { title: a.title, ...(a.emblem && { emblem: a.emblem }), ...(a.style && { style: a.style }) },
+      };
+      if (count === 0) {
+        if (a.collect) badge.progress = { have: Math.min(earned, a.collect), need: a.collect };
+        else if (a.progress) badge.progress = a.progress(facts);
+      }
+      out.push(badge);
     }
-    const badge: Badge = { id: d.id, name: d.name, description: d.description, mark: d.mark, earnedAt: count > 0 ? at : null, count };
-    if (d.progress && count === 0) badge.progress = d.progress(f);
-    return badge;
   });
+  return out;
+}
+
+export const sectionList = SECTIONS;
+
+// ------------------------------------------------------------------ player cards
+
+function earnedIds(ctx: Ctx, userId: number): Set<string> {
+  return new Set(ctx.db.all<{ badge: string }>('SELECT badge FROM user_badges WHERE user_id = ? AND count > 0', userId).map((r) => r.badge));
+}
+
+function savedCard(ctx: Ctx, userId: number): SavedCard {
+  const row = ctx.db.one<{ card: string | null }>('SELECT card FROM users WHERE id = ?', userId);
+  return { ...DEFAULT_CARD, ...(row?.card ? JSON.parse(row.card) : {}) };
+}
+
+/** Every title, emblem and background, whether you have it, and how to get it. */
+export function wardrobe(ctx: Ctx, userId: number): Wardrobe {
+  badgesFor(ctx, userId); // anything just earned is ready to use
+  const mine = earnedIds(ctx, userId);
+  const from = (a: (typeof ACHIEVEMENTS)[number]) => ({ unlocked: mine.has(a.id), by: { name: a.name, description: a.description } });
+  const free = { unlocked: true, by: null };
+  return {
+    card: savedCard(ctx, userId),
+    titles: [...Object.entries(FREE_TITLES).map(([id, text]) => ({ id, text, ...free })), ...ACHIEVEMENTS.map((a) => ({ id: a.id, text: a.title, ...from(a) }))],
+    emblems: [...FREE_EMBLEMS.map((id) => ({ id, ...free })), ...ACHIEVEMENTS.filter((a) => a.emblem).map((a) => ({ id: a.emblem!, ...from(a) }))],
+    styles: [...FREE_STYLES.map((id) => ({ id, ...free })), ...ACHIEVEMENTS.filter((a) => a.style).map((a) => ({ id: a.style!, ...from(a) }))],
+  };
+}
+
+/** Saves a card made only of pieces this player has unlocked. */
+export function saveCard(ctx: Ctx, userId: number, body: unknown): PlayerCard {
+  const next = { ...savedCard(ctx, userId) };
+  const b = (body ?? {}) as Record<string, unknown>;
+  for (const k of ['title', 'emblem', 'style'] as const) if (typeof b[k] === 'string') next[k] = b[k];
+  const mine = earnedIds(ctx, userId);
+  const has = (ok: (a: (typeof ACHIEVEMENTS)[number]) => boolean) => ACHIEVEMENTS.some((a) => ok(a) && mine.has(a.id));
+  if (!(next.title in FREE_TITLES) && !(BY_ID.has(next.title) && mine.has(next.title))) throw badRequest("You haven't unlocked that title yet");
+  if (!FREE_EMBLEMS.includes(next.emblem) && !has((a) => a.emblem === next.emblem)) throw badRequest("You haven't unlocked that emblem yet");
+  if (!FREE_STYLES.includes(next.style) && !has((a) => a.style === next.style)) throw badRequest("You haven't unlocked that background yet");
+  const json = JSON.stringify({ title: next.title, emblem: next.emblem, style: next.style });
+  ctx.db.run('UPDATE users SET card = ? WHERE id = ?', json, userId);
+  return readCard(json)!;
+}
+
+/** The numbers along the bottom of a player's card. */
+export function profileStats(ctx: Ctx, userId: number): PlayerProfile['stats'] {
+  badgesFor(ctx, userId); // count anything earned since they last looked
+  const days = ctx.db.all<{ day: string; score: number }>('SELECT day, score FROM daily_plays WHERE user_id = ? AND finished_at IS NOT NULL ORDER BY day', userId);
+  let run = 0;
+  let streak = 0;
+  days.forEach((d, i) => {
+    run = i && addDays(days[i - 1].day, 1) === d.day ? run + 1 : 1;
+    streak = Math.max(streak, run);
+  });
+  return {
+    games: days.length,
+    best: Math.max(0, ...days.map((d) => d.score)),
+    streak,
+    wins: ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM matches WHERE winner_id = ? AND status = 'finished'`, userId)!.n,
+    earned: [...earnedIds(ctx, userId)].filter((id) => BY_ID.has(id)).length,
+    of: ACHIEVEMENTS.length,
+  };
 }

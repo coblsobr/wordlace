@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { Badge, PersonalBests, Stats } from '../../../shared/api';
+import type { PersonalBests, PlayerProfile, Stats } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
 import { useAuth, useMe } from '../auth';
-import { BadgeGrid, markSeen } from '../badges';
+import { PlayerCard } from '../cards/PlayerCard';
 import { Credits } from '../components/Credits';
 import { Icon } from '../components/icons';
-import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
+import { ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi } from '../hooks';
 import { ThemeSheet } from '../components/ThemeSheet';
 import { hapticsOn, setHapticsOn } from '../haptics';
@@ -66,12 +66,7 @@ export function Profile() {
   const { rename } = useAuth();
   const toast = useToast();
   const stats = useApi<Stats>(`/me/stats?day=${localDay()}`);
-  const badges = useApi<{ badges: Badge[] }>('/me/badges');
-  // Badges you haven't seen yet get a "New" tag this once.
-  const [freshBadges, setFreshBadges] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    if (badges.data) setFreshBadges(markSeen(badges.data.badges));
-  }, [badges.data]);
+  const profile = useApi<PlayerProfile>(`/users/${me.id}/card`);
   const [open, setOpen] = useState<'name' | 'theme' | null>(null);
   const [theme, setTheme] = useState(currentTheme);
   const pickTheme = (id: string) => {
@@ -111,16 +106,26 @@ export function Profile() {
   return (
     <div>
       <PageHeader title="Settings" />
-      <div className="profile-head">
-        <Avatar user={me} size={64} />
-        <div>
-          <div className="profile-name">
-            {me.username} <span className="name-tag">#{me.id}</span>
-          </div>
-          <div className="muted small">
-            Friends can find you as <b>{me.username}#{me.id}</b>
-          </div>
-        </div>
+      <Link to="/card" className="my-card" aria-label="Edit your player card">
+        <PlayerCard user={me} stats={profile.data?.stats ?? null} />
+      </Link>
+      <p className="muted small center">
+        Friends can find you as <b>{me.username}#{me.id}</b>
+      </p>
+
+      <div className="list">
+        <Link className="list-row" to="/card">
+          <Icon name="card" />
+          <span className="grow row-title">Player card</span>
+          <span className="row-sub">Title, emblem, background</span>
+          <Icon name="chevron" size={16} />
+        </Link>
+        <Link className="list-row" to="/achievements">
+          <Icon name="trophy" />
+          <span className="grow row-title">Achievements</span>
+          <span className="row-sub">{profile.data ? `${profile.data.stats.earned} of ${profile.data.stats.of}` : ''}</span>
+          <Icon name="chevron" size={16} />
+        </Link>
       </div>
 
       <div className="list">
@@ -163,7 +168,6 @@ export function Profile() {
         )}
       </div>
 
-
       <h3 className="section-title">Your stats</h3>
       {stats.error && <ErrorBox message={stats.error} onRetry={stats.reload} />}
       {!s && !stats.error && <Spinner />}
@@ -201,8 +205,6 @@ export function Profile() {
           <PersonalBestsCard bests={s.bests} />
         </>
       )}
-
-      {badges.data && <BadgeGrid badges={badges.data.badges} fresh={freshBadges} />}
 
       {s && s.games > 0 && (
         <section className="card">

@@ -5,6 +5,8 @@ import { del, get, post } from '../api';
 import { Icon } from '../components/icons';
 import { Avatar, Empty, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useBadgeCheck } from '../badges';
+import { useShowCard } from '../cards/CardSheet';
+import { TitleLine } from '../cards/PlayerCard';
 import { useApi } from '../hooks';
 
 /** A player's #tag (their id): names can repeat, tags can't. */
@@ -20,6 +22,7 @@ export function Friends() {
   const [hint, setHint] = useState('');
   const [busy, setBusy] = useState(false);
   const checkBadges = useBadgeCheck();
+  const showCard = useShowCard();
 
   useEffect(() => {
     setHint('');
@@ -165,11 +168,14 @@ export function Friends() {
             <div className="list">
               {data.friends.map((f) => (
                 <div key={f.id} className="list-row">
-                  <Avatar user={f} size={34} />
-                  <div className="grow">
-                    <div className="row-title">{f.username}</div>
-                    <div className="row-sub">{f.today ? `Today: ${f.today.score} pts · ${f.today.wordCount} words` : "Hasn't played today"}</div>
-                  </div>
+                  <button className="who" onClick={() => showCard(f)} aria-label={`See ${f.username}'s card`}>
+                    <Avatar user={f} size={38} />
+                    <div className="grow">
+                      <div className="row-title">{f.username}</div>
+                      <TitleLine user={f} />
+                      <div className="row-sub">{f.today ? `Today: ${f.today.score} pts · ${f.today.wordCount} words` : "Hasn't played today"}</div>
+                    </div>
+                  </button>
                   <button
                     className="icon-btn subtle"
                     aria-label={`Remove ${f.username}`}

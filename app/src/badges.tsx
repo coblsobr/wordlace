@@ -1,9 +1,12 @@
-// Badges (worked out by the server from your saved games, and counted each time). This
+// Achievements (worked out by the server from your games, and counted each time; the code calls
+// them badges, from before they unlocked parts of your player card). This
 // phone remembers the counts it has shown, so each new one is announced once.
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { Badge } from '../../shared/api';
 import { get } from './api';
+import { useMe } from './auth';
+import { Background, Emblem } from './cards/art';
 import { useToast } from './components/ui';
 
 const SEEN = 'wl.badges.seen';
@@ -21,8 +24,8 @@ function readSeen(): Record<string, number> | null {
   }
 }
 
-/** Remembers these counts as seen; returns the badges earned (again) since last time. */
-export function markSeen(badges: Badge[]): Set<string> {
+/** Remembers these counts as seen; returns the badges earned since last time (true: for the first time). */
+export function markSeen(badges: Badge[]): Map<string, boolean> {
   const earned = badges.filter((b) => b.count > 0);
   const seen = readSeen();
   // The first time on this phone, only badges first earned in the last few minutes count as news.
@@ -32,13 +35,13 @@ export function markSeen(badges: Badge[]): Set<string> {
   } catch {
     // not saved: they may be announced again
   }
-  return new Set(fresh.map((b) => b.id));
+  return new Map(fresh.map((b) => [b.id, !seen?.[b.id]]));
 }
 
-async function fetchNew(): Promise<Badge[]> {
+async function fetchNew(): Promise<(Badge & { first: boolean })[]> {
   const { badges } = await get<{ badges: Badge[] }>('/me/badges');
   const fresh = markSeen(badges);
-  return badges.filter((b) => fresh.has(b.id));
+  return badges.filter((b) => fresh.has(b.id)).map((b) => ({ ...b, first: fresh.get(b.id)! }));
 }
 
 /** "Quarter hoard", or "Quarter hoard ×3" once you've earned it more than once. */
@@ -53,7 +56,7 @@ export function useBadgeCheck() {
       setTimeout(() => {
         fetchNew()
           .then((fresh) => {
-            if (fresh.length) toast(`Badge${fresh.length > 1 ? 's' : ''}: ${fresh.map(named).join(', ')}`);
+            if (fresh.length) toast(`Achievement${fresh.length > 1 ? 's' : ''}: ${fresh.slice(0, 2).map(named).join(', ')}${fresh.length > 2 ? ` and ${fresh.length - 2} more` : ''}`);
           })
           .catch(() => {});
       }, delayMs);
@@ -71,54 +74,57 @@ export function Medal({ badge }: { badge: Pick<Badge, 'mark' | 'count'> }) {
   );
 }
 
-/** Shown on a results page: any badges that game just earned. */
-export function NewBadges() {
-  const [fresh, setFresh] = useState<Badge[]>([]);
-  useEffect(() => {
-    fetchNew().then(setFresh).catch(() => {});
-  }, []);
-  if (!fresh.length) return null;
-  const more = fresh.length - 3;
+/** What a first-time achievement added to your card: the title, and any emblem and background. */
+function Unlocked({ badge }: { badge: Badge }) {
+  const me = useMe();
+  const { title, emblem, style } = badge.unlocks;
   return (
-    <Link to="/me" className="card new-badges">
-      {fresh.slice(0, 3).map((b) => (
-        <div key={b.id} className="new-badge">
-          <Medal badge={b} />
-          <div className="grow">
-            <div className="new-badge-kicker">{b.count > 1 ? `Badge earned ×${b.count}` : 'New badge'}</div>
-            <div className="new-badge-name">{b.name}</div>
-            <div className="new-badge-desc">{b.description}</div>
-          </div>
-        </div>
-      ))}
-      {more > 0 && <div className="new-badge-more">and {more} more in Settings</div>}
-    </Link>
+    <div className="new-unlock">
+      <span className="ach-title">{title}</span>
+      {emblem && (
+        <span className="ach-emblem">
+          <Emblem id={emblem} user={me} />
+        </span>
+      )}
+      {style && (
+        <span className="ach-style">
+          <Background id={style} still />
+        </span>
+      )}
+    </div>
   );
 }
 
-/** The Settings page's badge collection. */
-export function BadgeGrid({ badges, fresh }: { badges: Badge[]; fresh: Set<string> }) {
-  const earned = badges.filter((b) => b.count > 0).length;
+/** Shown on a results page: what that game just earned. First-time ones come first. `after` is
+    something to wait for first (sending the board in). */
+export function NewBadges({ after }: { after?: Promise<unknown> }) {
+  const [fresh, setFresh] = useState<(Badge & { first: boolean })[]>([]);
+  useEffect(() => {
+    let gone = false;
+    Promise.resolve(after)
+      .then(() => (gone ? [] : fetchNew()))
+      .then((f) => !gone && setFresh([...f].sort((a, b) => Number(b.first) - Number(a.first))))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [after]);
+  if (!fresh.length) return null;
+  const more = fresh.length - 4;
   return (
-    <section className="card">
-      <h3 className="card-title">
-        Badges <span className="muted">{earned} of {badges.length}</span>
-      </h3>
-      <div className="medal-grid">
-        {badges.map((b) => (
-          <div key={b.id} className={`medal-item ${b.count ? 'earned' : 'locked'}`}>
-            <Medal badge={b} />
-            {fresh.has(b.id) && <span className="medal-new">{b.count > 1 ? `+1` : 'New'}</span>}
-            <span className="medal-name">{b.name}</span>
-            <span className="medal-desc">{b.description}</span>
-            {b.progress && b.progress.have > 0 && (
-              <span className="medal-progress" title={`${b.progress.have} of ${b.progress.need}`}>
-                <i style={{ width: `${(b.progress.have / b.progress.need) * 100}%` }} />
-              </span>
-            )}
+    <Link to="/achievements" className="card new-badges">
+      {fresh.slice(0, 4).map((b) => (
+        <div key={b.id} className="new-badge">
+          <Medal badge={b} />
+          <div className="grow">
+            <div className="new-badge-kicker">{b.first ? 'New achievement' : `Earned again ×${b.count}`}</div>
+            <div className="new-badge-name">{b.name}</div>
+            <div className="new-badge-desc">{b.description}</div>
+            {b.first && <Unlocked badge={b} />}
           </div>
-        ))}
-      </div>
-    </section>
+        </div>
+      ))}
+      {more > 0 && <div className="new-badge-more">and {more} more</div>}
+    </Link>
   );
 }

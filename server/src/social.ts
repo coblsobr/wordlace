@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import type {
-  Badge, FriendsList, HistoryDay, Leaderboard, LeaderboardPeriod, LeaderboardRow, LeaderboardScope, PersonalBests, Stats, UserSummary,
+  Badge, FriendsList, HistoryDay, Leaderboard, LeaderboardPeriod, LeaderboardRow, LeaderboardScope, PersonalBests, PlayerProfile, Stats,
+  UserSummary, Wardrobe,
 } from '../../shared/api.ts';
 import { addDays, dayNumber, EPOCH_DAY, isDayString } from '../../shared/game.ts';
-import { cached, type Ctx, currentUser, friendIds, toUser, usersById } from './context.ts';
-import { badgesFor } from './badges.ts';
+import { addRandomBoard, badgesFor, profileStats, saveCard, sectionList, wardrobe } from './badges.ts';
+import { cached, type Ctx, currentUser, friendIds, toUser, USER_COLUMNS, type UserRow, usersById } from './context.ts';
 import { utcDay } from './daily.ts';
-import { badRequest, conflict, intParam, json, notFound, strField } from './http.ts';
+import { badRequest, conflict, intParam, json, notFound, rateLimit, strField, timesField, triesField, wordsField } from './http.ts';
+import { cleanTimes, cleanTries, cleanWords } from './play.ts';
 
 function pair(x: number, y: number): [number, number] {
   return x < y ? [x, y] : [y, x];
@@ -52,18 +54,17 @@ export function friendRoutes(ctx: Ctx): Router {
   // everyone with that name to pick from instead of sending a bare name.
   r.post('/request', json((req) => {
     const me = currentUser(req);
-    type Row = { id: number; username: string; color: string };
     const body = (req.body ?? {}) as { userId?: unknown };
-    let target: Row | undefined;
+    let target: UserRow | undefined;
     if (Number.isInteger(body.userId)) {
-      target = ctx.db.one<Row>('SELECT id, username, color FROM users WHERE id = ?', body.userId as number);
+      target = ctx.db.one<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`, body.userId as number);
       if (!target) throw notFound('No such player');
     } else {
       const raw = strField(req.body, 'username').trim();
       const tagged = /^(.+?)\s*#(\d+)$/.exec(raw);
       const matches = tagged
-        ? ctx.db.all<Row>('SELECT id, username, color FROM users WHERE id = ? AND username = ?', Number(tagged[2]), tagged[1])
-        : ctx.db.all<Row>('SELECT id, username, color FROM users WHERE username = ? AND id != ? LIMIT 2', raw, me.id);
+        ? ctx.db.all<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE id = ? AND username = ?`, Number(tagged[2]), tagged[1])
+        : ctx.db.all<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE username = ? AND id != ? LIMIT 2`, raw, me.id);
       if (!matches.length) throw notFound(`No player called "${raw}"`);
       if (matches.length > 1) throw conflict(`More than one player is called "${raw}". Pick the right one from the list.`);
       target = matches[0];
@@ -115,8 +116,8 @@ export function userRoutes(ctx: Ctx): Router {
     // "amy#42" or "#42" finds that exact player.
     const tagged = /^(.*?)\s*#(\d+)$/.exec(q);
     if (tagged) {
-      const row = ctx.db.one<{ id: number; username: string; color: string }>(
-        'SELECT id, username, color FROM users WHERE id = ? AND id != ?', Number(tagged[2]), me.id,
+      const row = ctx.db.one<UserRow>(
+        `SELECT ${USER_COLUMNS} FROM users WHERE id = ? AND id != ?`, Number(tagged[2]), me.id,
       );
       const nameOk = !tagged[1] || row?.username.toLowerCase().startsWith(tagged[1].toLowerCase());
       return { users: row && nameOk ? [toUser(row)] : [] };
@@ -125,12 +126,19 @@ export function userRoutes(ctx: Ctx): Router {
     // Everyone with it in their name (names ignore case): exact matches first, then names
     // that start with it, then the rest.
     const esc = q.replace(/[%_\\]/g, (c) => '\\' + c);
-    const rows = ctx.db.all<{ id: number; username: string; color: string }>(
-      `SELECT id, username, color FROM users WHERE username LIKE ? ESCAPE '\\' AND id != ?
+    const rows = ctx.db.all<UserRow>(
+      `SELECT ${USER_COLUMNS} FROM users WHERE username LIKE ? ESCAPE '\\' AND id != ?
        ORDER BY username = ? DESC, username LIKE ? ESCAPE '\\' DESC, length(username), username, id LIMIT 30`,
       `%${esc}%`, me.id, q, `${esc}%`,
     );
     return { users: rows.map(toUser) };
+  }));
+
+  // A player's card and the numbers on it.
+  r.get('/:id/card', json((req): PlayerProfile => {
+    const user = usersById(ctx.db, [intParam(req, 'id')]).values().next().value;
+    if (!user) throw notFound('No such player');
+    return { user, stats: profileStats(ctx, user.id) };
   }));
   return r;
 }
@@ -314,7 +322,37 @@ export function statsRoutes(ctx: Ctx): Router {
     };
   }));
 
-  r.get('/badges', json((req): { badges: Badge[] } => ({ badges: badgesFor(ctx, currentUser(req).id) })));
+  r.get('/badges', json((req): { badges: Badge[]; sections: { id: string; name: string }[] } => ({
+    badges: badgesFor(ctx, currentUser(req).id),
+    sections: sectionList,
+  })));
+
+  r.get('/card', json((req): Wardrobe => wardrobe(ctx, currentUser(req).id)));
+  r.post('/card', json((req) => {
+    const me = currentUser(req);
+    return { user: { ...me, card: saveCard(ctx, me.id, req.body) } };
+  }));
+
+  // Timed random boards are made and scored on the phone; this only counts what they earned.
+  // The board's words are worked out again here, so only real ones count.
+  const randomLimit = rateLimit(120, 10 * 60_000, ctx.now);
+  r.post('/random', randomLimit, json((req) => {
+    const me = currentUser(req);
+    const b = (req.body ?? {}) as { size?: unknown; seconds?: unknown; tiles?: unknown };
+    const id = strField(req.body, 'id', { min: 4, max: 40 });
+    const size = Number(b.size);
+    const seconds = Number(b.seconds);
+    if (size !== 4 && size !== 5) throw badRequest('Bad size');
+    if (seconds !== 90 && seconds !== 180) throw badRequest('Only timed boards count');
+    const tiles = Array.isArray(b.tiles) ? b.tiles.map((t) => String(t).toUpperCase()) : [];
+    const most = Math.max(0, ...tiles.map((t) => tiles.filter((x) => x === t).length));
+    if (tiles.length !== size * size || most > 3 || !tiles.every((t) => /^([A-PR-Z]|QU)$/.test(t))) throw badRequest('Bad board');
+    const board = { size, tiles, words: ctx.dict.solve(tiles, size), maxScore: 0 };
+    const found = cleanWords(wordsField(req.body), new Set(board.words));
+    const tries = cleanTries(triesField(req.body), board, []);
+    addRandomBoard(ctx, me.id, id, { kind: 'random', size, seconds, tiles, all: board.words, found, tries, times: cleanTimes(timesField(req.body), null, [...found, ...tries], seconds) });
+    return { ok: true };
+  }));
 
   r.get('/history', json((req) => {
     const me = currentUser(req);

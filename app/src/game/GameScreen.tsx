@@ -37,15 +37,19 @@ export function setupFromSession(s: PlaySession): GameSetup {
   };
 }
 
+/** Seconds into the game, by word. */
+export type Times = Record<string, number>;
+
 interface Props {
   game: GameSetup;
   title: string;
   /** Unique key for this game, used to keep words safe on the phone if the app closes. */
   storageKey?: string;
   /** Sends progress to the server now and then (for resuming on another device or after a crash).
-      `tries` are the non-words traced on the board (private matches show the ones several players tried). */
-  onSave?: (words: string[], tries: string[]) => Promise<unknown>;
-  onFinish: (words: string[], tries: string[]) => Promise<unknown> | void;
+      `tries` are the non-words traced on the board (private matches show the ones several players tried);
+      `times` is how many seconds into the game each word and try came. Both count for achievements. */
+  onSave?: (words: string[], tries: string[], times: Times) => Promise<unknown>;
+  onFinish: (words: string[], tries: string[], times: Times) => Promise<unknown> | void;
   onDone: () => void;
 }
 
@@ -76,6 +80,9 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
   const [tries, setTries] = useState<string[]>(() => (triesKey ? JSON.parse(localStorage.getItem(triesKey) ?? '[]') : []));
   const triesRef = useRef(tries);
   triesRef.current = tries;
+  const timesKey = storageKey ? `${storageKey}:times` : null;
+  const [times] = useState<Times>(() => (timesKey ? JSON.parse(localStorage.getItem(timesKey) ?? '{}') : {}));
+  const clock = (word: string) => (times[word] ??= Math.max(0, Math.round((Date.now() - game.startedAt) / 100) / 10));
   const [now, setNow] = useState(() => Date.now());
   const [trace, setTrace] = useState('');
   const [typed, setTyped] = useState('');
@@ -107,14 +114,15 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
   useEffect(() => {
     if (storageKey) localStorage.setItem(storageKey, JSON.stringify(found));
     if (triesKey) localStorage.setItem(triesKey, JSON.stringify(tries));
+    if (timesKey) localStorage.setItem(timesKey, JSON.stringify(times));
     if (!onSave || phase !== 'playing' || (found.length === game.words.length && !tries.length)) return;
     const wait = Math.max(800, lastSave.current + SAVE_EVERY_MS - Date.now());
     const t = setTimeout(() => {
       lastSave.current = Date.now();
-      onSave(foundRef.current, triesRef.current).catch(() => {});
+      onSave(foundRef.current, triesRef.current, times).catch(() => {});
     }, wait);
     return () => clearTimeout(t);
-  }, [found, tries, storageKey, triesKey, phase, onSave, game.words.length]);
+  }, [found, tries, times, storageKey, triesKey, timesKey, phase, onSave, game.words.length]);
 
   const finish = useCallback(
     async (reason: 'time' | 'manual') => {
@@ -122,9 +130,10 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
       setPhase('ending');
       for (let attempt = 0; attempt < 4; attempt++) {
         try {
-          await onFinish(foundRef.current, triesRef.current);
+          await onFinish(foundRef.current, triesRef.current, times);
           if (storageKey) localStorage.removeItem(storageKey);
           if (triesKey) localStorage.removeItem(triesKey);
+          if (timesKey) localStorage.removeItem(timesKey);
           onDone();
           return;
         } catch {
@@ -133,7 +142,7 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
       }
       setPhase('error');
     },
-    [onFinish, onDone, storageKey, triesKey],
+    [onFinish, onDone, storageKey, triesKey, timesKey, times],
   );
 
   useEffect(() => {
@@ -173,6 +182,7 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
       if (kind === 'short' && path.length <= 1) return; // a simple tap
       if (kind !== 'short' && !path.length) kind = 'bad'; // typed letters that aren't on the board
       if (kind === 'good') {
+        clock(word);
         setFound((f) => [word, ...f]);
         haptic(word.length >= 6 ? 'great' : 'good');
         sound(word.length >= 6 ? 'great' : 'good');
@@ -180,7 +190,10 @@ export function GameScreen({ game, title, storageKey, onSave, onFinish, onDone }
         haptic('bad');
         sound('bad');
         // Only words traced on the board count as tries (not typed letters that aren't there).
-        if (path.length) setTries((t) => (t.includes(word) || t.length >= 60 ? t : [...t, word]));
+        if (path.length) {
+          clock(word);
+          setTries((t) => (t.includes(word) || t.length >= 60 ? t : [...t, word]));
+        }
       } else if (kind === 'dup') {
         haptic('dup');
         sound('dup');

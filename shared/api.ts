@@ -4,6 +4,37 @@ export interface UserSummary {
   id: number;
   username: string;
   color: string;
+  /** The player card they made; null (or missing, from an older server) until they do. */
+  card?: PlayerCard | null;
+}
+
+/** What other players see of a player card: the title's words, and ids for the art. */
+export interface PlayerCard {
+  title: string | null;
+  emblem: string;
+  style: string;
+}
+
+/** A player's card with the numbers along the bottom of it. */
+export interface PlayerProfile {
+  user: UserSummary;
+  stats: { games: number; best: number; streak: number; wins: number; earned: number; of: number };
+}
+
+interface WardrobeItem {
+  id: string;
+  unlocked: boolean;
+  /** The achievement that unlocks it; null for the ones everyone starts with. */
+  by: { name: string; description: string } | null;
+}
+
+/** Everything you can put on your card, locked pieces included. */
+export interface Wardrobe {
+  /** Your picks, by id. */
+  card: { title: string; emblem: string; style: string };
+  titles: (WardrobeItem & { text: string })[];
+  emblems: WardrobeItem[];
+  styles: WardrobeItem[];
 }
 
 export interface AuthResponse {
@@ -91,8 +122,10 @@ export interface HistoryDay {
   players: number;
 }
 
+/** An achievement (called badges in the API and database, from before there were player cards). */
 export interface Badge {
   id: string;
+  section: string;
   name: string;
   /** How to earn it. */
   description: string;
@@ -104,6 +137,8 @@ export interface Badge {
   count: number;
   /** While locked, for badges that take a while (streaks, wins): how far along you are. */
   progress?: { have: number; need: number };
+  /** What it adds to your player card. */
+  unlocks: { title: string; emblem?: string; style?: string };
 }
 
 export interface PersonalBests {

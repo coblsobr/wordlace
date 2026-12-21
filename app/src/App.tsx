@@ -2,9 +2,12 @@ import { useEffect } from 'react';
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
 import type { GroupSummary } from '../../shared/api';
 import { AuthProvider, useAuth } from './auth';
+import { CardSheetProvider } from './cards/CardSheet';
 import { Icon } from './components/icons';
 import { Spinner, ToastProvider } from './components/ui';
 import { useApi } from './hooks';
+import { Achievements } from './pages/Achievements';
+import { CardEditor } from './pages/CardEditor';
 import { DailyPlay } from './pages/DailyPlay';
 import { DailyResults } from './pages/DailyResults';
 import { Friends } from './pages/Friends';
@@ -17,6 +20,7 @@ import { RandomGamePage } from './pages/RandomGame';
 import { RandomMode } from './pages/RandomMode';
 import { RoundPlay } from './pages/RoundPlay';
 import { RoundRevealPage } from './pages/RoundReveal';
+import { sendRandomBoards } from './randomSync';
 
 const TABS = [
   { to: '/', icon: 'today', label: 'Today', end: true },
@@ -72,6 +76,15 @@ function TabBar() {
 function Shell() {
   const { user, ready } = useAuth();
   const loc = useLocation();
+  // Random boards finished offline still count: send any that are waiting.
+  const id = user?.id;
+  useEffect(() => {
+    if (!id) return;
+    void sendRandomBoards();
+    const retry = () => void sendRandomBoards();
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [id]);
   if (!ready) return <Spinner />;
   if (!user) {
     // Random boards work without an account (and without a server).
@@ -104,6 +117,8 @@ function Shell() {
           <Route path="/play/round/:id" element={<RoundPlay />} />
           <Route path="/round/:id" element={<RoundRevealPage />} />
           <Route path="/me" element={<Profile />} />
+          <Route path="/card" element={<CardEditor />} />
+          <Route path="/achievements" element={<Achievements />} />
           <Route path="/random" element={<RandomMode />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -118,7 +133,9 @@ export function App() {
     <HashRouter>
       <ToastProvider>
         <AuthProvider>
-          <Shell />
+          <CardSheetProvider>
+            <Shell />
+          </CardSheetProvider>
         </AuthProvider>
       </ToastProvider>
     </HashRouter>

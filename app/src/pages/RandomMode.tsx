@@ -9,15 +9,18 @@ import { MiniBoard } from '../components/MiniBoard';
 import { WordGroups } from '../components/WordGroups';
 import { Confetti, ErrorBox, PageHeader } from '../components/ui';
 import { ROLL_MS } from '../components/Board';
-import { GameScreen, type GameSetup } from '../game/GameScreen';
+import { NewBadges } from '../badges';
+import { GameScreen, type GameSetup, type Times } from '../game/GameScreen';
 import { loadLocalDictionary } from '../game/localDictionary';
 import { useCountUp, useShake } from '../hooks';
 import { formatClock, plural, upper } from '../util';
 import { haptic } from '../haptics';
 import { saveRandomGame } from '../randomHistory';
+import { countRandomBoard } from '../randomSync';
 
 // Random mode runs entirely on the phone: boards are made and checked locally,
-// so it works offline, needs no account, and costs the server nothing.
+// so it works offline and needs no account. When you're signed in, timed boards are also
+// sent to the server afterwards to count for achievements.
 
 interface Settings {
   size: number;
@@ -40,6 +43,8 @@ export interface Played {
   score: number;
   maxScore: number;
   newBest: boolean;
+  /** Settles once the board has been counted for achievements (timed boards only). */
+  counted?: Promise<void>;
 }
 
 const SETTINGS_KEY = 'wl.random.settings';
@@ -149,6 +154,7 @@ export function Results({
         </div>
       )}
       {played.newBest && !replay && <Confetti />}
+      {played.counted && !replay && <NewBadges key={played.seed} after={played.counted} />}
 
       {mine.length > 0 && (
         <section>
@@ -220,7 +226,7 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
   }, [dict, settings]);
 
   const onFinish = useCallback(
-    (words: string[]) => {
+    (words: string[], tries: string[], times: Times) => {
       if (!current) return;
       const score = words.reduce((s, w) => s + wordScore(w), 0);
       const prevBest = stats.best[String(current.game.board.size)] ?? 0;
@@ -234,6 +240,9 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
         score,
         maxScore: maxScoreOf(current.words),
       };
+      if (current.game.seconds) {
+        played.counted = countRandomBoard({ id: current.seed, size: played.size, seconds: current.game.seconds, tiles: played.tiles, words, tries, times });
+      }
       setPlayed(played);
       // Kept on the phone so it can be looked at again from Settings.
       saveRandomGame({
@@ -338,7 +347,7 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
           <Icon name="dice" size={36} />
           <span>{dict ? 'Roll' : '…'}</span>
         </button>
-        <p className="muted small center">{dict ? 'Works offline. Random games don\'t count toward the daily ranks.' : 'Getting the word list…'}</p>
+        <p className="muted small center">{dict ? 'Works offline. Boards with a timer count toward achievements.' : 'Getting the word list…'}</p>
       </div>
 
       {stats.games > 0 && (

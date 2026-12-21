@@ -1,0 +1,555 @@
+/* Player cards: an emblem, a title and a background, picked from what your achievements unlock.
+   A card looks the same in every theme, like something you own. */
+
+.pcard {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  border-radius: 12px;
+  text-align: left;
+  color: #fff;
+  background-color: #23573f;
+  box-shadow: 0 0 0 2px #14141c, 0 4px 10px rgba(0, 0, 0, 0.35);
+  isolation: isolate;
+}
+
+.pcard-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.pcard-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 92px;
+  padding: 0 14px;
+}
+
+/* the emblem's plate */
+.pcard-emblem {
+  flex-shrink: 0;
+  width: 66px;
+  height: 66px;
+  padding: 5px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(22, 22, 32, 0.62);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.pcard-emblem svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pcard-letter {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--c);
+  color: #fff;
+  font: 400 40px/1 'Bebas Neue', Impact, sans-serif;
+  padding-top: 4px;
+}
+
+.pcard-text {
+  min-width: 0;
+  flex: 1;
+}
+
+/* white letters with a dark edge, so they read on any background */
+.pcard-title,
+.pcard-name {
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px #14141c;
+  stroke-linejoin: round;
+}
+
+.pcard-title {
+  font: 400 30px/0.98 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.03em;
+  text-wrap: balance;
+}
+
+.pcard-title.long {
+  font-size: 24px;
+}
+
+.pcard-name {
+  margin-top: 5px;
+  font: 700 14px/1.2 'Rubik Variable', system-ui, sans-serif;
+  -webkit-text-stroke-width: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 2px;
+  margin-left: -2px;
+}
+
+.pcard-name small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.pcard-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: rgba(18, 18, 26, 0.9);
+  padding: 8px 6px 7px;
+}
+
+.pcard-stats span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: 500 11px/1.25 'Rubik Variable', system-ui, sans-serif;
+  color: #c9ccd8;
+}
+
+.pcard-stats b {
+  font: 400 21px/1.05 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+/* moving backgrounds: each keyframe lists where that background's layers go */
+.pcard-bg[data-move='shine'] {
+  animation: pcard-shine 5s ease-in-out infinite;
+}
+
+.pcard-bg[data-move='holo'] {
+  animation: pcard-holo 6s ease-in-out infinite alternate;
+}
+
+.pcard-bg[data-move='lava'] {
+  animation: pcard-holo 14s ease-in-out infinite alternate;
+}
+
+.pcard-bg[data-move='aurora'] {
+  animation: pcard-aurora 14s ease-in-out infinite alternate;
+}
+
+.pcard-bg[data-move='drift'] {
+  animation: pcard-drift 9s linear infinite;
+}
+
+.pcard-bg[data-move='chase'] {
+  animation: pcard-chase 1.2s steps(2) infinite;
+}
+
+@keyframes pcard-shine {
+  0%, 35% { background-position: 100% 0, 0 0, 0 0; }
+  75%, 100% { background-position: 0 0, 0 0, 0 0; }
+}
+@keyframes pcard-holo {
+  to { background-position: 0 0, 100% 0; }
+}
+@keyframes pcard-aurora {
+  to { background-position: center, 0 0, 100% 0; }
+}
+@keyframes pcard-drift {
+  to { background-position: 0 92px, 0 0; }
+}
+@keyframes pcard-chase {
+  to { background-position: 20px 0, 0 0, 0 0; }
+}
+
+/* only the card being shown off moves; long lists of them stay still */
+.pcard-bg.still,
+.still .pcard-bg {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcard-bg { animation: none; }
+}
+
+.pcard-art,
+.pcard-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- on a player's round counter */
+
+.avatar.with-emblem {
+  background: var(--c);
+}
+
+.avatar.with-emblem .pcard-art {
+  width: 80%;
+  height: 80%;
+}
+
+/* ---- titles under names in lists */
+
+.title-line {
+  display: block;
+  font: 400 0.95rem/1.15 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.04em;
+  text-shadow: none;
+  text-transform: none;
+  color: var(--fg-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* a player's name in a row: tap it for their card */
+.who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.card-sheet {
+  width: min(100%, 400px);
+  animation: deal 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.card-sheet-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.my-card {
+  display: block;
+  margin: 4px 2px 0;
+  text-decoration: none;
+}
+
+.my-card + p {
+  margin: 0;
+}
+
+.winner-card.won {
+  animation: card-flip 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+@keyframes card-flip {
+  from { transform: perspective(700px) rotateX(-95deg); }
+}
+
+/* ---- the card editor */
+
+/* the card, what's said about a locked piece, and the tabs: pinned while the choices scroll under it */
+.card-editor-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 10px;
+  margin: calc(-1 * env(safe-area-inset-top, 0px)) -4px 14px;
+  border-radius: 0 0 16px 16px;
+  background: #1c1d28;
+  color: #eef0f6;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* room for two lines whether or not there's anything to say, so nothing below it moves */
+.unlock-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 46px;
+  padding: 0 4px;
+  font: 500 14px/1.3 'Rubik Variable', system-ui, sans-serif;
+  color: #eef0f6;
+}
+
+.unlock-hint svg {
+  flex-shrink: 0;
+}
+
+.part-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.part-tabs button {
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 4px 7px;
+  background: #343747;
+  color: #fff;
+  font: 400 19px/1 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.05em;
+}
+
+.part-tabs button[aria-selected='true'] {
+  background: #ffc93c;
+  color: #1a1a26;
+}
+
+.picks {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+
+.picks-title {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.picks-emblem {
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+}
+
+.picks-style {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.picks button {
+  position: relative;
+  border: 0;
+  margin: 0;
+  color: inherit;
+}
+
+.pick-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 7px 10px 5px;
+  border-radius: 9px;
+  background: #2b2d3b;
+  font: 400 19px/1.02 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.picks .pick-title {
+  color: #fff;
+}
+
+.picks .pick-title.locked {
+  background: #3d404e;
+  color: #c5c8d3;
+  padding-right: 24px;
+  padding-left: 24px;
+}
+
+.pick-emblem {
+  aspect-ratio: 1;
+  padding: 7px;
+  border-radius: 10px;
+  background: #2b2d3b;
+}
+
+.pick-emblem .pcard-letter {
+  font-size: 32px;
+}
+
+.pick-emblem.locked .pcard-art {
+  opacity: 0.42;
+  filter: grayscale(0.75);
+}
+
+.pick-style {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0;
+  background: none;
+  border-radius: 9px;
+  font: 600 13px/1.2 'Rubik Variable', system-ui, sans-serif;
+  text-align: center;
+}
+
+.pick-swatch {
+  position: relative;
+  display: block;
+  height: 52px;
+  border-radius: 9px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #2b2d3b;
+}
+
+.pick-style.locked .pcard-bg {
+  filter: grayscale(0.55) brightness(0.62);
+}
+
+/* the one you're wearing */
+.pick-title.on,
+.pick-emblem.on,
+.pick-style.on .pick-swatch {
+  box-shadow: 0 0 0 3px var(--card), 0 0 0 6px #2f9e62;
+}
+
+/* the locked one you're asking about */
+.pick-title.asked,
+.pick-emblem.asked,
+.pick-style.asked .pick-swatch {
+  box-shadow: 0 0 0 3px #ffc93c;
+}
+
+.pick-lock {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(20, 20, 28, 0.85);
+  color: #fff;
+}
+
+.pick-title .pick-lock {
+  right: 3px;
+  bottom: auto;
+  top: calc(50% - 10px);
+  background: none;
+}
+
+/* ---- the achievements page */
+
+.ach-total {
+  gap: 10px;
+}
+
+.ach-total .ach-bar {
+  flex: none;
+}
+
+.ach-total-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.02rem;
+}
+
+.ach-total-top b {
+  font-size: 1.5rem;
+}
+
+.ach-bar {
+  display: block;
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(125, 125, 125, 0.3);
+}
+
+.ach-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #2f9e62;
+}
+
+.ach-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 14px;
+  color: var(--fg);
+  border-bottom: 1px solid var(--rule);
+}
+
+.ach-row:last-child {
+  border-bottom: 0;
+}
+
+.ach-row .medal {
+  margin-bottom: 0;
+}
+
+.ach-row .medal-new {
+  position: static;
+  margin-left: 8px;
+  vertical-align: 2px;
+}
+
+.ach-name {
+  font-weight: 700;
+  font-size: 1.02rem;
+  line-height: 1.2;
+}
+
+.ach-desc {
+  font-size: 0.88rem;
+  line-height: 1.3;
+  color: var(--fg-2);
+  margin-top: 2px;
+}
+
+.ach-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+
+/* what it adds to your card */
+.ach-unlocks,
+.new-unlock {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 7px;
+  color: var(--fg-2);
+}
+
+.ach-title {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 3px 8px 1px;
+  border-radius: 6px;
+  background: #2b2d3b;
+  color: #fff;
+  font: 400 16px/1.1 'Bebas Neue', Impact, sans-serif;
+  letter-spacing: 0.04em;
+  text-shadow: none;
+}
+
+.ach-emblem {
+  width: 26px;
+  height: 26px;
+  padding: 2px;
+  border-radius: 6px;
+  background: #2b2d3b;
+}
+
+.ach-style {
+  position: relative;
+  width: 56px;
+  height: 26px;
+  border-radius: 6px;
+  overflow: hidden;
+  isolation: isolate;
+}

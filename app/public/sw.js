@@ -1,5 +1,5 @@
 // Offline shell: caches the app's files so it opens instantly. API calls always go to the network.
-const CACHE = 'wordhoard-v4';
+const CACHE = 'wordhoard-v5';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest'])).then(() => self.skipWaiting()));
