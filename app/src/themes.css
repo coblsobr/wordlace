@@ -730,8 +730,6 @@
   --logo-face: #0c0a1d;
   --logo-letter: #ff4fb8;
   --logo-cord: #ffe45c;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
   --tile-weight: 400;
 }
 
@@ -863,8 +861,6 @@
   --logo-face: #24342d;
   --logo-letter: #f1efe6;
   --logo-cord: #f29bb5;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
   --tile-weight: 400;
 }
 
@@ -979,8 +975,7 @@
   --logo-face: #f9e2a7;
   --logo-letter: #4a2c17;
   --logo-cord: #d9622b;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
+  --logo-accent-ink: #ffffff;
 }
 
 [data-theme='groovy'] .daily-card-top { margin-bottom: 8px; }
@@ -1094,8 +1089,6 @@
   --logo-face: #fff8ec;
   --logo-letter: #a50d26;
   --logo-cord: #c8102e;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
 }
 
 /* a strip of checkerboard floor along the top of the bottom bar */
@@ -1225,8 +1218,7 @@
   --logo-face: #c0c0c0;
   --logo-letter: #000080;
   --logo-cord: #ff0000;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
+  --logo-accent-ink: #000080;
 }
 
 /* The pixel font mixes up S/5, C/0, G/6, Z/2 and B/8, so it's kept for the big page titles only. */
@@ -1402,8 +1394,7 @@
   --logo-face: #efdcae;
   --logo-letter: #3b2112;
   --logo-cord: #1f9e8f;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
+  --logo-accent-ink: #3b2112;
 }
 
 /* the sky: dusk purple to a burning horizon, the sun going down behind the mesas */
@@ -1620,8 +1611,6 @@
   --logo-face: #12062a;
   --logo-letter: #4ef3ff;
   --logo-cord: #ffd23f;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
 }
 
 /* the sky: a sunset glow at the top and a neon grid along the bottom */
@@ -1768,8 +1757,7 @@
   --logo-face: #ffe14d;
   --logo-letter: #111111;
   --logo-cord: #e8222b;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
+  --logo-accent-ink: #ffffff;
 }
 
 /* halftone dots across the page */
@@ -1953,8 +1941,6 @@
   --logo-face: #9bbc0f;
   --logo-letter: #0f380f;
   --logo-cord: #9c1f55;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
 }
 
 /* the dot-matrix pixel grid of the screen */
@@ -2089,8 +2075,6 @@
   --logo-face: #031206;
   --logo-letter: #3dff7a;
   --logo-cord: #ffb000;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
 }
 
 [data-theme='terminal'] body {
@@ -2241,8 +2225,6 @@
   --logo-face: #fff6e0;
   --logo-letter: #b01a28;
   --logo-cord: #1f5aa6;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
 }
 
 /* the tent: stripes, darker at the edges */
@@ -2397,8 +2379,6 @@
   --logo-face: #0c0c0e;
   --logo-letter: #e2c15a;
   --logo-cord: #1f7a5c;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
 }
 
 /* fans of gold, laid like scales */
@@ -2556,8 +2536,6 @@
   --logo-face: #0b0b0b;
   --logo-letter: #f1efe8;
   --logo-cord: #c9a46a;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
 }
 
 /* (no filter on body here: it would unpin the bottom bar and pop-ups from the screen) */
@@ -2720,8 +2698,7 @@
   --logo-face: #1f3b7a;
   --logo-letter: #f2d77e;
   --logo-cord: #8e1b1b;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
+  --logo-accent-ink: #ffffff;
 }
 
 [data-theme='manuscript'] body {
@@ -2869,8 +2846,6 @@
   --logo-face: #3a2a1e;
   --logo-letter: #e3b65f;
   --logo-cord: #d9824a;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
 }
 
 /* leather, and a big brass gear turning slowly in the corner */
@@ -3055,8 +3030,7 @@
   --logo-face: #fffdf7;
   --logo-letter: #2d211a;
   --logo-cord: #ef6f6c;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
+  --logo-accent-ink: #2d211a;
 }
 
 [data-theme='scrapbook'] body {
@@ -3231,8 +3205,6 @@
   --logo-face: #221330;
   --logo-letter: #9be564;
   --logo-cord: #f2711c;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
 }
 
 /* a full moon, bats, and a graveyard along the bottom of the night */
@@ -3379,8 +3351,7 @@
   --logo-face: #f3e2c3;
   --logo-letter: #6e3416;
   --logo-cord: #e8456b;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
+  --logo-accent-ink: #ffffff;
 }
 
 /* jungle night: palm fronds at the edges and lantern light */
@@ -3524,8 +3495,6 @@
   --logo-face: #fffcf3;
   --logo-letter: #1d3f7a;
   --logo-cord: #c8102e;
-  --logo-cord-shadow: transparent;
-  --logo-hi: transparent;
 }
 
 /* envelope paper with a wavy postmark cancellation */
