@@ -216,7 +216,7 @@ export function badgesFor(ctx: Ctx, userId: number): Badge[] {
   ctx.db.tx(() => {
     for (const a of ACHIEVEMENTS) {
       const row = stored.get(a.id);
-      const counted = a.collect ? (earned >= a.collect ? 1 : 0) : a.count ? a.count(facts) : hits.get(a.id) ?? 0;
+      const counted = a.collect ? (earned >= a.collect ? 1 : 0) : a.count ? a.count(facts) : Math.floor((hits.get(a.id) ?? 0) / (a.boards ?? 1));
       let count = row?.count ?? 0;
       let at = row?.earned_at ?? null;
       if (counted > count) {
@@ -233,6 +233,7 @@ export function badgesFor(ctx: Ctx, userId: number): Badge[] {
       if (count === 0) {
         if (a.collect) badge.progress = { have: Math.min(earned, a.collect), need: a.collect };
         else if (a.progress) badge.progress = a.progress(facts);
+        else if (a.boards) badge.progress = { have: hits.get(a.id) ?? 0, need: a.boards };
       }
       out.push(badge);
     }
