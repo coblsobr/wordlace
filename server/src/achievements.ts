@@ -5,7 +5,7 @@
 // `board` checks look at one finished board, so they count on daily boards, private matches and
 // timed random boards alike, once per board. `count` checks look at everything you've played.
 // Random boards with no timer only count for the few marked `untimed`, which count with any timer.
-import { addDays, areAdjacent, totalScore } from '../../shared/game.ts';
+import { addDays, areAdjacent, totalScore, wordScore } from '../../shared/game.ts';
 import { THEME_UNLOCKS } from '../../shared/themeUnlocks.ts';
 import { OPPOSITES, RUDE, THEMES } from './themes.ts';
 
@@ -151,13 +151,15 @@ function rightInARow(b: PlayedBoard): number {
   return top;
 }
 
-/** The most words found within any `secs` seconds. */
-export function mostWithin(b: Pick<PlayedBoard, 'found' | 'times'>, secs: number): number {
-  const t = findTimes(b);
+/** The most words found within any `secs` seconds (or the most of whatever each word is `worth`). */
+export function mostWithin(b: Pick<PlayedBoard, 'found' | 'times'>, secs: number, worth: (w: string) => number = () => 1): number {
+  const finds = b.found.flatMap((w) => (b.times?.[w] === undefined ? [] : [{ at: b.times[w], n: worth(w) }])).sort((x, y) => x.at - y.at);
   let top = 0;
-  for (let from = 0, i = 0; i < t.length; i++) {
-    while (t[i] - t[from] > secs) from++;
-    top = Math.max(top, i - from + 1);
+  let sum = 0;
+  for (let from = 0, i = 0; i < finds.length; i++) {
+    sum += finds[i].n;
+    while (finds[i].at - finds[from].at > secs) sum -= finds[from++].n;
+    top = Math.max(top, sum);
   }
   return top;
 }
@@ -223,21 +225,21 @@ const won = (f: Facts, ok: (m: MatchFact) => boolean) => f.matches.filter((m) =>
 const margin = (m: MatchFact) => m.totals[0] - Math.max(...m.totals.slice(1));
 const theme = (id: keyof typeof THEMES, n: number) => (b: PlayedBoard) => b.found.filter((w) => (THEMES[id] as Set<string>).has(w)).length >= n;
 
-/** The longest gap between new words, counting from the start and up to the end. */
-function longestGap(b: PlayedBoard): number {
-  const t = [0, ...findTimes(b), b.seconds];
-  return Math.max(...t.map((x, i) => (i ? x - t[i - 1] : 0)));
-}
+/** Were at least n words found in every full minute of a 3:00 game? */
+const everyMinute = (b: PlayedBoard, n: number) =>
+  b.seconds === 180 && [0, 60, 120].every((from) => findTimes(b).filter((t) => t >= from && t < from + 60 + (from === 120 ? 5 : 0)).length >= n);
 
-const fast = (b: PlayedBoard) => b.seconds === 90;
+/** Words with a letter you don't say, like KNEE, WRAP, LAMB or SIGH. */
+const SILENT = /^(kn|wr|gn|ps|rh|who(?![ao])|heir|hour|hon(est|or)|alms|isle|two)|((?<!i)a|i|o|u)mbs?$|igns?$|igned$|igh|(t|w|b|ch|st)alk|^(be)?half|^calf|^(b|c|p|ps)alm|sword|answer|debt|doubt|subtle|island|aisle|st(le|en)s?$|ghost/;
+
 const big = (b: PlayedBoard) => b.size === 5;
-const KINDS = ['4x90', '4x180', '5x90', '5x180'];
 
 /** Things counted per board for the `count` checks to use (kept with the other hits, never shown). */
 const COUNTERS: Record<string, (b: PlayedBoard) => boolean> = {
   _random10: (b) => b.kind === 'random' && b.found.length >= 10,
   _spooky: (b) => theme('spooky', 1)(b),
-  ...Object.fromEntries(KINDS.map((k) => [`_${k}`, (b: PlayedBoard) => `${b.size}x${b.seconds}` === k && b.found.length >= 12])),
+  _silent: (b) => has(b, SILENT),
+  _seven: (b) => long(b, 7) > 0,
 };
 
 /** Was this player ever this far behind the leader after a round? */
@@ -281,28 +283,29 @@ const inSection = (section: string, rows: [id: string, mark: string, name: strin
 
 /** In the order they're shown. Ids are saved with each player, so never change or reuse one. */
 export const ACHIEVEMENTS: Achievement[] = [
-  // One for every theme but the original. All can be earned alone, and all take some doing: a good
-  // player gets most of the one-board ones on 2 to 20% of boards (worked out by simulating games).
+  // One for every theme but the original. All can be earned alone, and all but the last four on
+  // standard boards (4×4 at 3:00, like the daily one). They take some doing: a good player gets
+  // most of the one-board ones on 2 to 15% of boards (worked out by simulating games).
   ...([
-    ['bigboard', '5×5', 'circus', 'Go Big or Go Home', { board: (b) => big(b) && b.found.length >= 25 }],
-    ['t-groovy', '40', 'groovy', 'Far Out', { board: (b) => big(b) && totalScore(b.found) >= 40 }],
-    ['t-deco', '6×4', 'deco', "The Bee's Knees", { board: (b) => big(b) && long(b, 6) >= 4 }],
-    ['t-manuscript', '8+', 'manuscript', 'Master Scribe', { board: (b) => big(b) && long(b, 8) > 0 }],
-    ['t-silent', '20', 'silent', 'Strong, Silent Type', { board: (b) => big(b) && clean(b, 20) }],
-    ['t-synthwave', '15', 'synthwave', 'Outrun', { board: (b) => fast(b) && b.found.length >= 15 }],
-    ['t-arcade', '20', 'arcade', 'High Score', { board: (b) => fast(b) && totalScore(b.found) >= 20 }],
-    ['t-western', '4/15', 'western', 'Fastest in the West', { board: (b) => fast(b) && (findTimes(b)[3] ?? Infinity) <= 15 }],
-    ['t-steampunk', '15s', 'steampunk', 'Well-Oiled Machine', { board: (b) => fast(b) && longestGap(b) <= 15 }],
-    ['t-chalk', '5+×5', 'chalk', 'Extra Credit', { board: (b) => fast(b) && long(b, 5) >= 5 }],
-    ['t-terminal', '12', 'terminal', 'Bug-Free', { board: (b) => fast(b) && clean(b, 12) }],
-    ['t-tiki', '60', 'tiki', 'On Island Time', { untimed: true, board: (b) => big(b) && b.found.length >= 60 }],
-    ['t-retropc', '30', 'retropc', 'Turn It Off and On Again', { untimed: true, board: (b) => clean(b, 30) }],
-    ['t-pocket', '50', 'pocket', 'Low Battery', { ...reach(50, (f) => f.hits.get('_random10') ?? 0) }],
-    ['t-scrapbook', '4×', 'scrapbook', 'Bits and Pieces', { ...reach(4, (f) => KINDS.filter((k) => f.hits.get(`_${k}`)).length) }],
+    ['t-groovy', '40', 'groovy', 'Far Out', { board: (b) => totalScore(b.found) >= 40 }],
+    ['t-arcade', '20', 'arcade', 'High Score', { board: (b) => mostWithin(b, 60, wordScore) >= 20 }],
     ['t-comic', '6/10', 'comic', 'KAPOW!', { board: (b) => burst(b, 6, 10) }],
+    ['t-western', '4/15', 'western', 'Fastest in the West', { board: (b) => (findTimes(b)[3] ?? Infinity) <= 15 }],
+    ['t-steampunk', '7·7·7', 'steampunk', 'Well-Oiled Machine', { board: (b) => everyMinute(b, 7) }],
+    ['t-terminal', '×25', 'terminal', 'Bug-Free', { board: (b) => rightInARow(b) >= 25 }],
+    ['t-retropc', '30', 'retropc', 'Turn It Off and On Again', { untimed: true, board: (b) => clean(b, 30) }],
+    ['t-deco', '5+×7', 'deco', "The Bee's Knees", { board: (b) => long(b, 5) >= 7 }],
     ['t-diner', '5·5·5', 'diner', 'Order Up', { board: (b) => [3, 4, 5].every((n) => b.found.filter((w) => w.length === n).length >= 5) }],
+    ['t-scrapbook', '11', 'scrapbook', 'Bits and Pieces', { board: (b) => new Set(b.found.map((w) => w[0])).size >= 11 }],
+    ['t-silent', 'KN', 'silent', 'Strong, Silent Type', { ...reach(5, (f) => f.hits.get('_silent') ?? 0) }],
+    ['t-chalk', '7+', 'chalk', 'Extra Credit', { ...reach(5, (f) => f.hits.get('_seven') ?? 0) }],
     ['t-haunted', '13', 'haunted', 'Thirteenth Floor', { ...reach(13, (f) => f.hits.get('_spooky') ?? 0) }],
+    ['t-pocket', '50', 'pocket', 'Low Battery', { ...reach(50, (f) => f.hits.get('_random10') ?? 0) }],
     ['t-airmail', '14', 'airmail', 'Neither Rain nor Snow', { ...streak(14) }],
+    ['bigboard', '5×5', 'circus', 'Go Big or Go Home', { board: (b) => big(b) && b.found.length >= 25 }],
+    ['t-manuscript', '8+', 'manuscript', 'Master Scribe', { board: (b) => big(b) && long(b, 8) > 0 }],
+    ['t-tiki', '60', 'tiki', 'On Island Time', { untimed: true, board: (b) => big(b) && b.found.length >= 60 }],
+    ['t-synthwave', '15', 'synthwave', 'Outrun', { board: (b) => b.seconds === 90 && b.found.length >= 15 }],
   ] satisfies [id: string, mark: string, theme: string, title: string, rest: Rest][]).map(([id, mark, theme, title, rest]): Achievement => ({
     id, section: 'themes', mark, ...THEME_UNLOCKS[theme], title, theme, ...rest,
   })),

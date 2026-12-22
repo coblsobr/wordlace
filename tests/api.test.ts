@@ -515,7 +515,7 @@ test('themes: each one but the original has an achievement, and none needs other
     days: Array.from({ length: 14 }, (_, i) => ({ day: `2026-01-${String(i + 1).padStart(2, '0')}`, score: 20 })),
     runs: [14], onlyYouDays: 0, onlyFiveDays: 0, topDays: 0, friends: 0, hosted: 0, wins: 0, matches: [], rounds: [],
     words: 5000, points: 9000, randoms: 60, vocab: 900, letters: new Set('abc'),
-    hits: new Map([['_random10', 50], ['_spooky', 13], ['_4x90', 1], ['_4x180', 1], ['_5x90', 1], ['_5x180', 1]]),
+    hits: new Map([['_random10', 50], ['_spooky', 13], ['_silent', 5], ['_seven', 5]]),
   };
   for (const a of locked) assert.ok(a.board || a.count!(alone) >= 1, a.id);
 });
@@ -527,28 +527,38 @@ test('themes: what unlocks them', () => {
     times: Object.fromEntries(found.map((x, i) => [x, 3 + i * 4])), ...more,
   });
   const earns = (id: string, b: PlayedBoard) => boardHits(b).includes(id);
+  const std = { size: 4, seconds: 180 };
   const five = { size: 5, seconds: 180 };
+  const at = (ws: string[], gap: number, from = 3) => ({ times: Object.fromEntries(ws.map((x, i) => [x, from + i * gap])) });
+
+  // On a standard board.
+  assert.ok(earns('t-groovy', board(w(20, 5), std)));
+  assert.ok(!earns('t-groovy', board(w(19, 5), std)));
+  assert.ok(earns('t-arcade', board(w(10, 5), { ...std, ...at(w(10, 5), 6) })), '10 words at 2 points in 54 seconds');
+  assert.ok(!earns('t-arcade', board(w(10, 5), { ...std, ...at(w(10, 5), 7) })));
+  assert.ok(earns('t-comic', board(w(6, 3), { ...std, ...at(w(6, 3), 2, 40) })));
+  assert.ok(earns('t-western', board(w(4, 3), std)));
+  assert.ok(!earns('t-western', board(w(4, 3), { ...std, ...at(w(4, 3), 5) })));
+  assert.ok(earns('t-steampunk', board(w(22, 3), { ...std, ...at(w(22, 3), 8) })));
+  assert.ok(!earns('t-steampunk', board(w(22, 3), { ...std, ...at(w(22, 3), 6) })), 'a slow last minute');
+  assert.ok(earns('t-terminal', board(w(25, 3), { ...std, tries: ['qqq'], times: { ...at(w(25, 3), 4).times, qqq: 1 } })));
+  assert.ok(!earns('t-terminal', board(w(25, 3), { ...std, tries: ['qqq'], times: { ...at(w(25, 3), 4).times, qqq: 50 } })));
+  assert.ok(earns('t-deco', board(w(7, 5), std)));
+  assert.ok(!earns('t-deco', board(w(6, 5), std)));
+  assert.ok(earns('t-diner', board([...w(5, 3), ...w(5, 4), ...w(5, 5)], std)));
+  assert.ok(earns('t-scrapbook', board(w(11, 3), std)));
+  assert.ok(!earns('t-scrapbook', board(w(10, 3), std)));
+  for (const x of ['knee', 'wrap', 'lamb', 'sigh', 'sign', 'talk', 'whole', 'thistle', 'gnat']) assert.ok(earns('_silent', board([x], std)), x);
+  for (const x of ['cat', 'whoa', 'iamb', 'king', 'stale', 'insignia', 'realm']) assert.ok(!earns('_silent', board([x], std)), x);
+  assert.ok(earns('_seven', board(w(1, 7), std)));
+
+  // The few that need something else.
   assert.ok(earns('bigboard', board(w(25, 4), five)));
-  assert.ok(!earns('bigboard', board(w(25, 4))), 'only on a 5×5');
-  assert.ok(earns('t-groovy', board(w(20, 5), five)));
-  assert.ok(!earns('t-groovy', board(w(19, 5), five)));
-  assert.ok(earns('t-deco', board(w(4, 6), five)));
+  assert.ok(!earns('bigboard', board(w(25, 4), std)), 'only on a 5×5');
   assert.ok(earns('t-manuscript', board(w(1, 8), five)));
-  assert.ok(!earns('t-manuscript', board(w(1, 8))));
-  assert.ok(earns('t-silent', board(w(20, 4), five)));
-  assert.ok(!earns('t-silent', board(w(20, 4), { ...five, tries: ['qqq'] })));
+  assert.ok(!earns('t-manuscript', board(w(1, 8), std)));
   assert.ok(earns('t-synthwave', board(w(15, 3))));
-  assert.ok(!earns('t-synthwave', board(w(15, 3), { seconds: 180 })), 'only at 1:30');
-  assert.ok(earns('t-arcade', board(w(10, 5))));
-  assert.ok(earns('t-western', board(w(4, 3))));
-  assert.ok(!earns('t-western', board(w(4, 3), { times: Object.fromEntries(w(4, 3).map((x, i) => [x, 3 + i * 5])) })));
-  assert.ok(earns('t-steampunk', board(w(20, 3))));
-  assert.ok(!earns('t-steampunk', board(w(17, 3))), 'the last stretch counts too');
-  assert.ok(earns('t-chalk', board(w(5, 5))));
-  assert.ok(earns('t-terminal', board(w(12, 3))));
-  assert.ok(!earns('t-terminal', board(w(12, 3), { times: null })));
-  assert.ok(earns('t-comic', board(w(6, 3), { times: Object.fromEntries(w(6, 3).map((x, i) => [x, 40 + i * 2])) })));
-  assert.ok(earns('t-diner', board([...w(5, 3), ...w(5, 4), ...w(5, 5)])));
+  assert.ok(!earns('t-synthwave', board(w(15, 3), std)), 'only at 1:30');
 
   // Two work with any timer. With none, they're all a board can earn, whatever else it has on it.
   assert.deepEqual(boardHits(board(w(60, 4), { size: 5, seconds: 0, tries: ['qqq'] })), ['t-tiki']);
@@ -700,7 +710,7 @@ test('player cards: unlocked by achievements, shown to other players', async () 
   assert.equal((await call(a.token, 'POST', '/me/random', { ...board, id: 'random-x', seconds: 60 })).status, 400);
   const lock = async (id: string) => (await ok<{ themes: ThemeUnlock[] }>(a.token, 'GET', '/me/themes')).themes.find((t) => t.id === id)!;
   assert.equal((await lock('retropc')).unlocked, false);
-  assert.equal((await lock('scrapbook')).progress!.have, 1, '12 words on a 4×4 at 3:00');
+  assert.equal((await lock('pocket')).progress!.have, 1, '10 or more words on a random board');
   const slow = dict.solve(s.board.tiles, 4).slice(-30);
   await ok(a.token, 'POST', '/me/random', { ...board, id: 'random-2', seconds: 0, words: slow, times: Object.fromEntries(slow.map((x, i) => [x, i * 60])) });
   const retro = await lock('retropc');
