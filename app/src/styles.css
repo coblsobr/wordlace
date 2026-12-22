@@ -4952,6 +4952,66 @@ section {
   color: var(--ink-2);
 }
 
+.theme-sheet-head .theme-sheet-hint {
+  display: block;
+  margin: 1px 0 0;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+/* What holding a theme shows: sits just above the panel, so nothing in the list moves or is covered. */
+.theme-info {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(100% + 10px);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--ink-2), 0 10px 26px rgba(0, 0, 0, 0.4);
+  animation: theme-info-in 0.16s ease-out;
+}
+
+@keyframes theme-info-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.theme-info-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.theme-info-kicker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.theme-info p {
+  margin: 6px 0 0;
+  font-weight: 400;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.theme-info-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
 .theme-sheet-done {
   min-width: 76px;
   height: 36px;
@@ -4968,6 +5028,10 @@ section {
   min-height: 0;
   overflow-y: auto;
   display: grid;
+  /* holding one shows its details, so no text selection or phone menu */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   /* one column: the themes run from the lightest page at the top to the darkest at the bottom */
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: 62px;
@@ -4979,6 +5043,8 @@ section {
 /* The picker looks the same whatever theme is on, so the choices are easy to compare:
    no theme font, size, spacing, case or shadow reaches it (only each swatch is drawn
    in its own theme's colours and title font). */
+.theme-info,
+.theme-info *,
 .theme-picker,
 .theme-picker * {
   font-family: 'Rubik Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

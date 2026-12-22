@@ -244,7 +244,7 @@ export const sectionList = SECTIONS;
 export function themesFor(ctx: Ctx, userId: number): ThemeUnlock[] {
   return badgesFor(ctx, userId)
     .filter((b) => b.unlocks.theme)
-    .map((b) => ({ id: b.unlocks.theme!, unlocked: b.count > 0, by: { name: b.name, description: b.description }, ...(b.progress && { progress: b.progress }) }));
+    .map((b) => ({ id: b.unlocks.theme!, unlocked: b.count > 0, by: { name: b.name, description: b.description }, ...(b.progress && { progress: b.progress }), ...(b.earnedAt && { at: b.earnedAt }) }));
 }
 
 // ------------------------------------------------------------------ player cards

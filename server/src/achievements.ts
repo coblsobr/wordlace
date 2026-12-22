@@ -6,6 +6,7 @@
 // timed random boards alike, once per board. `count` checks look at everything you've played.
 // Random boards with no timer only count for the few marked `untimed`, which count with any timer.
 import { addDays, areAdjacent, totalScore } from '../../shared/game.ts';
+import { THEME_UNLOCKS } from '../../shared/themeUnlocks.ts';
 import { OPPOSITES, RUDE, THEMES } from './themes.ts';
 
 /** One finished board. */
@@ -274,27 +275,29 @@ const inSection = (section: string, rows: [id: string, mark: string, name: strin
 export const ACHIEVEMENTS: Achievement[] = [
   // One for every theme but the original. All can be earned alone, and all take some doing: a good
   // player gets most of the one-board ones on 2 to 20% of boards (worked out by simulating games).
-  ...inSection('themes', [
-    ['bigboard', '5×5', 'Go big', 'Find 25 words on a 5×5 board.', 'Go Big or Go Home', { theme: 'circus', board: (b) => big(b) && b.found.length >= 25 }],
-    ['t-groovy', '40', 'Far out', 'Score 40 points on a 5×5 board.', 'Far Out', { theme: 'groovy', board: (b) => big(b) && totalScore(b.found) >= 40 }],
-    ['t-deco', '6×4', 'High society', 'Find four words of 6+ letters on a 5×5 board.', "The Bee's Knees", { theme: 'deco', board: (b) => big(b) && long(b, 6) >= 4 }],
-    ['t-manuscript', '8+', 'Illuminated', 'Find a word of 8+ letters on a 5×5 board.', 'Master Scribe', { theme: 'manuscript', board: (b) => big(b) && long(b, 8) > 0 }],
-    ['t-silent', '20', 'Not a word wrong', 'Find 20 words on a 5×5 board without a single wrong try.', 'Strong, Silent Type', { theme: 'silent', board: (b) => big(b) && clean(b, 20) }],
-    ['t-synthwave', '15', 'Outrun the clock', 'Find 15 words on a 1:30 board.', 'Outrun', { theme: 'synthwave', board: (b) => fast(b) && b.found.length >= 15 }],
-    ['t-arcade', '20', 'Insert coin', 'Score 20 points on a 1:30 board.', 'High Score', { theme: 'arcade', board: (b) => fast(b) && totalScore(b.found) >= 20 }],
-    ['t-western', '4/15', 'High noon', 'Find four words in the first 15 seconds of a 1:30 board.', 'Fastest in the West', { theme: 'western', board: (b) => fast(b) && (findTimes(b)[3] ?? Infinity) <= 15 }],
-    ['t-steampunk', '15s', 'Clockwork', 'Never go 15 seconds without a new word on a 1:30 board.', 'Well-Oiled Machine', { theme: 'steampunk', board: (b) => fast(b) && longestGap(b) <= 15 }],
-    ['t-chalk', '5+×5', 'Pop quiz', 'Find five words of 5+ letters on a 1:30 board.', 'Extra Credit', { theme: 'chalk', board: (b) => fast(b) && long(b, 5) >= 5 }],
-    ['t-terminal', '12', 'No bugs', 'Find 12 words on a 1:30 board without a single wrong try.', 'Bug-Free', { theme: 'terminal', board: (b) => fast(b) && clean(b, 12) }],
-    ['t-tiki', '60', 'Island time', 'Find 60 words on a 5×5 board. Any timer, even none.', 'On Island Time', { theme: 'tiki', untimed: true, board: (b) => big(b) && b.found.length >= 60 }],
-    ['t-retropc', '30', 'No error messages', 'Find 30 words with no wrong tries. Any timer, even none.', 'Turn It Off and On Again', { theme: 'retropc', untimed: true, board: (b) => clean(b, 30) }],
-    ['t-pocket', '50', 'Batteries not included', 'Find 10 or more words on 50 random boards with a timer.', 'Low Battery', { theme: 'pocket', ...reach(50, (f) => f.hits.get('_random10') ?? 0) }],
-    ['t-scrapbook', '4×', 'Bits and pieces', 'Find 12 words on 4×4 and 5×5 boards, at 1:30 and at 3:00.', 'Bits and Pieces', { theme: 'scrapbook', ...reach(4, (f) => KINDS.filter((k) => f.hits.get(`_${k}`)).length) }],
-    ['t-comic', '6/10', 'KAPOW!', 'Find six words within 10 seconds.', 'KAPOW!', { theme: 'comic', board: (b) => burst(b, 6, 10) }],
-    ['t-diner', '5·5·5', 'The full menu', 'Find five words each of 3, 4 and 5 letters on one board.', 'Order Up', { theme: 'diner', board: (b) => [3, 4, 5].every((n) => b.found.filter((w) => w.length === n).length >= 5) }],
-    ['t-haunted', '13', 'Thirteenth floor', 'Find a spooky word, like GHOST or BAT, on 13 boards.', 'Thirteenth Floor', { theme: 'haunted', ...reach(13, (f) => f.hits.get('_spooky') ?? 0) }],
-    ['t-airmail', '14', 'Rain or shine', 'Play the daily board 14 days in a row.', 'Neither Rain nor Snow', { theme: 'airmail', ...streak(14) }],
-  ]),
+  ...([
+    ['bigboard', '5×5', 'circus', 'Go Big or Go Home', { board: (b) => big(b) && b.found.length >= 25 }],
+    ['t-groovy', '40', 'groovy', 'Far Out', { board: (b) => big(b) && totalScore(b.found) >= 40 }],
+    ['t-deco', '6×4', 'deco', "The Bee's Knees", { board: (b) => big(b) && long(b, 6) >= 4 }],
+    ['t-manuscript', '8+', 'manuscript', 'Master Scribe', { board: (b) => big(b) && long(b, 8) > 0 }],
+    ['t-silent', '20', 'silent', 'Strong, Silent Type', { board: (b) => big(b) && clean(b, 20) }],
+    ['t-synthwave', '15', 'synthwave', 'Outrun', { board: (b) => fast(b) && b.found.length >= 15 }],
+    ['t-arcade', '20', 'arcade', 'High Score', { board: (b) => fast(b) && totalScore(b.found) >= 20 }],
+    ['t-western', '4/15', 'western', 'Fastest in the West', { board: (b) => fast(b) && (findTimes(b)[3] ?? Infinity) <= 15 }],
+    ['t-steampunk', '15s', 'steampunk', 'Well-Oiled Machine', { board: (b) => fast(b) && longestGap(b) <= 15 }],
+    ['t-chalk', '5+×5', 'chalk', 'Extra Credit', { board: (b) => fast(b) && long(b, 5) >= 5 }],
+    ['t-terminal', '12', 'terminal', 'Bug-Free', { board: (b) => fast(b) && clean(b, 12) }],
+    ['t-tiki', '60', 'tiki', 'On Island Time', { untimed: true, board: (b) => big(b) && b.found.length >= 60 }],
+    ['t-retropc', '30', 'retropc', 'Turn It Off and On Again', { untimed: true, board: (b) => clean(b, 30) }],
+    ['t-pocket', '50', 'pocket', 'Low Battery', { ...reach(50, (f) => f.hits.get('_random10') ?? 0) }],
+    ['t-scrapbook', '4×', 'scrapbook', 'Bits and Pieces', { ...reach(4, (f) => KINDS.filter((k) => f.hits.get(`_${k}`)).length) }],
+    ['t-comic', '6/10', 'comic', 'KAPOW!', { board: (b) => burst(b, 6, 10) }],
+    ['t-diner', '5·5·5', 'diner', 'Order Up', { board: (b) => [3, 4, 5].every((n) => b.found.filter((w) => w.length === n).length >= 5) }],
+    ['t-haunted', '13', 'haunted', 'Thirteenth Floor', { ...reach(13, (f) => f.hits.get('_spooky') ?? 0) }],
+    ['t-airmail', '14', 'airmail', 'Neither Rain nor Snow', { ...streak(14) }],
+  ] satisfies [id: string, mark: string, theme: string, title: string, rest: Rest][]).map(([id, mark, theme, title, rest]): Achievement => ({
+    id, section: 'themes', mark, ...THEME_UNLOCKS[theme], title, theme, ...rest,
+  })),
   // Nothing past half on purpose.
   ...inSection('share', [
     ['tenth', '10%', 'Foot in the door', "Find 10% of a board's words.", "Beginner's Luck", { board: (b) => share(b) >= 0.1 }],

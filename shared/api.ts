@@ -148,6 +148,8 @@ export interface ThemeUnlock {
   /** The achievement that unlocks it. */
   by: { name: string; description: string };
   progress?: { have: number; need: number };
+  /** When it was unlocked (ms). */
+  at?: number;
 }
 
 export interface PersonalBests {

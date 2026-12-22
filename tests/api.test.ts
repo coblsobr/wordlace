@@ -509,6 +509,7 @@ test('themes: each one but the original has an achievement, and none needs other
   assert.deepEqual([...html.match(/known = \[(.*?)\]/)![1].matchAll(/'(\w+)'/g)].map((m) => m[1]), listed, 'index.html lists the same themes');
   const locked = ACHIEVEMENTS.filter((a) => a.theme);
   assert.deepEqual(locked.map((a) => a.theme).sort(), listed.filter((id) => id !== DEFAULT_THEME).sort());
+  for (const a of locked) assert.ok(a.name && a.description, `${a.theme} says how to unlock it`);
   // Someone who has only ever played alone can still get every one.
   const alone: Facts = {
     days: Array.from({ length: 14 }, (_, i) => ({ day: `2026-01-${String(i + 1).padStart(2, '0')}`, score: 20 })),
@@ -656,6 +657,7 @@ test('player cards: unlocked by achievements, shown to other players', async () 
   const retro = await lock('retropc');
   assert.equal(retro.unlocked, true);
   assert.equal(retro.by.name, 'No error messages');
+  assert.ok(retro.at! > 0, 'and when');
   mine = await get();
   assert.equal(mine.get('t-retropc')!.unlocks.theme, 'retropc');
   assert.equal(mine.get('clean20')!.count, 0, 'not on a board with no timer');

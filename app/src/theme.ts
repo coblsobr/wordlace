@@ -67,18 +67,21 @@ export function startTheme() {
   }
 }
 
-/** The themes this player can use, as far as this phone knows. */
-export function myThemes(): Set<string> {
-  const mine = new Set([DEFAULT_THEME, currentTheme()]);
+/** Why a theme can be used: everyone has it, an achievement unlocked it, or it was already on. */
+export type ThemeWhy = 'free' | 'earned' | 'kept';
+
+/** The themes this player can use and why, as far as this phone knows. */
+export function myThemes(): Map<string, ThemeWhy> {
+  const mine = new Map<string, ThemeWhy>([[currentTheme(), 'kept']]);
   try {
     const kept = localStorage.getItem(KEPT);
-    if (kept) mine.add(kept);
+    if (kept) mine.set(kept, 'kept');
     const saved = JSON.parse(localStorage.getItem(UNLOCKED) ?? '[]');
-    if (Array.isArray(saved)) for (const id of saved) mine.add(String(id));
+    if (Array.isArray(saved)) for (const id of saved) mine.set(String(id), 'earned');
   } catch {
     // just the ones above
   }
-  return mine;
+  return mine.set(DEFAULT_THEME, 'free');
 }
 
 export function rememberThemes(unlocked: string[]) {
