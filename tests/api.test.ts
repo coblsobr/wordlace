@@ -549,11 +549,14 @@ test('themes: what unlocks them', () => {
   assert.ok(earns('t-comic', board(w(6, 3), { times: Object.fromEntries(w(6, 3).map((x, i) => [x, 40 + i * 2])) })));
   assert.ok(earns('t-diner', board([...w(5, 3), ...w(5, 4), ...w(5, 5)])));
 
-  // No timer: only its own two, whatever else the board would have earned.
+  // Two work with any timer. With none, they're all a board can earn, whatever else it has on it.
   assert.deepEqual(boardHits(board(w(60, 4), { size: 5, seconds: 0, tries: ['qqq'] })), ['t-tiki']);
   assert.deepEqual(boardHits(board(w(30, 4), { seconds: 0 })), ['t-retropc']);
-  assert.ok(!earns('t-tiki', board(w(60, 4), five)));
-  assert.ok(!earns('t-retropc', board(w(30, 4))));
+  assert.ok(earns('t-tiki', board(w(60, 4), five)));
+  assert.ok(!earns('t-tiki', board(w(59, 4), five)));
+  assert.ok(earns('t-retropc', board(w(30, 4))));
+  assert.ok(earns('t-retropc', board(w(30, 4), { kind: 'daily', seconds: 180 })));
+  assert.ok(!earns('t-retropc', board(w(30, 4), { tries: ['qqq'] })));
 });
 
 test('achievements: what one board earns', () => {
@@ -643,7 +646,7 @@ test('player cards: unlocked by achievements, shown to other players', async () 
   assert.equal(mine.get('random25')!.progress!.have, 1);
   assert.equal(mine.get('words500')!.progress!.have, 24);
 
-  // With no timer, a board counts for the achievements made for those and nothing else.
+  // With no timer, a board counts for the achievements that allow it and nothing else.
   assert.equal((await call(a.token, 'POST', '/me/random', { ...board, id: 'random-x', seconds: 60 })).status, 400);
   const lock = async (id: string) => (await ok<{ themes: ThemeUnlock[] }>(a.token, 'GET', '/me/themes')).themes.find((t) => t.id === id)!;
   assert.equal((await lock('retropc')).unlocked, false);

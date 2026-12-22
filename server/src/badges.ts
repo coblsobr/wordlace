@@ -30,7 +30,7 @@ function randomTally(ctx: Ctx, userId: number): RandomTally {
 }
 
 /** Counts a finished random board (already checked against its real words). One with no timer
-    only counts for the achievements made for those, not toward any totals. */
+    only counts for the achievements that allow it, not toward any totals. */
 export function addRandomBoard(ctx: Ctx, userId: number, id: string, board: PlayedBoard) {
   ctx.db.tx(() => {
     const t = randomTally(ctx, userId);

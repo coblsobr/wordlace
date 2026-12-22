@@ -4,7 +4,7 @@
 //
 // `board` checks look at one finished board, so they count on daily boards, private matches and
 // timed random boards alike, once per board. `count` checks look at everything you've played.
-// Random boards with no timer only count for the few marked `untimed`.
+// Random boards with no timer only count for the few marked `untimed`, which count with any timer.
 import { addDays, areAdjacent, totalScore } from '../../shared/game.ts';
 import { OPPOSITES, RUDE, THEMES } from './themes.ts';
 
@@ -89,7 +89,7 @@ export interface Achievement {
   /** A theme for the app. Never on anything that needs other players: with nobody to play, it'd stay locked. */
   theme?: string;
   board?: (b: PlayedBoard) => boolean;
-  /** This `board` check is for random boards with no timer, and nothing else. */
+  /** This `board` check also counts on random boards with no timer, where most would be too easy. */
   untimed?: true;
   count?: (f: Facts) => number;
   /** While locked: how far along you are, for ones that take a while. */
@@ -286,8 +286,8 @@ export const ACHIEVEMENTS: Achievement[] = [
     ['t-steampunk', '15s', 'Clockwork', 'Never go 15 seconds without a new word on a 1:30 board.', 'Well-Oiled Machine', { theme: 'steampunk', board: (b) => fast(b) && longestGap(b) <= 15 }],
     ['t-chalk', '5+×5', 'Pop quiz', 'Find five words of 5+ letters on a 1:30 board.', 'Extra Credit', { theme: 'chalk', board: (b) => fast(b) && long(b, 5) >= 5 }],
     ['t-terminal', '12', 'No bugs', 'Find 12 words on a 1:30 board without a single wrong try.', 'Bug-Free', { theme: 'terminal', board: (b) => fast(b) && clean(b, 12) }],
-    ['t-tiki', '60', 'Island time', 'Find 60 words on a 5×5 board with no timer.', 'On Island Time', { theme: 'tiki', untimed: true, board: (b) => big(b) && b.found.length >= 60 }],
-    ['t-retropc', '30', 'No error messages', 'Find 30 words with no timer and not one wrong try.', 'Turn It Off and On Again', { theme: 'retropc', untimed: true, board: (b) => clean(b, 30) }],
+    ['t-tiki', '60', 'Island time', 'Find 60 words on a 5×5 board. Any timer, even none.', 'On Island Time', { theme: 'tiki', untimed: true, board: (b) => big(b) && b.found.length >= 60 }],
+    ['t-retropc', '30', 'No error messages', 'Find 30 words with no wrong tries. Any timer, even none.', 'Turn It Off and On Again', { theme: 'retropc', untimed: true, board: (b) => clean(b, 30) }],
     ['t-pocket', '50', 'Batteries not included', 'Find 10 or more words on 50 random boards with a timer.', 'Low Battery', { theme: 'pocket', ...reach(50, (f) => f.hits.get('_random10') ?? 0) }],
     ['t-scrapbook', '4×', 'Bits and pieces', 'Find 12 words on 4×4 and 5×5 boards, at 1:30 and at 3:00.', 'Bits and Pieces', { theme: 'scrapbook', ...reach(4, (f) => KINDS.filter((k) => f.hits.get(`_${k}`)).length) }],
     ['t-comic', '6/10', 'KAPOW!', 'Find six words within 10 seconds.', 'KAPOW!', { theme: 'comic', board: (b) => burst(b, 6, 10) }],
@@ -498,7 +498,7 @@ const BOARD_CHECKS = ACHIEVEMENTS.filter((a) => a.board);
 export function boardHits(b: PlayedBoard): string[] {
   if (!b.seconds) return BOARD_CHECKS.filter((a) => a.untimed && a.board!(b)).map((a) => a.id);
   return [
-    ...BOARD_CHECKS.filter((a) => !a.untimed && a.board!(b)).map((a) => a.id),
+    ...BOARD_CHECKS.filter((a) => a.board!(b)).map((a) => a.id),
     ...Object.keys(COUNTERS).filter((k) => COUNTERS[k](b)),
   ];
 }
