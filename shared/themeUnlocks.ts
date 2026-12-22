@@ -18,7 +18,7 @@ export const THEME_UNLOCKS: Record<string, { name: string; description: string }
   pocket: { name: 'Batteries not included', description: 'Find 10 or more words on 50 random boards with a timer.' },
   scrapbook: { name: 'Bits and pieces', description: 'Find words that start with 11 different letters on one board.' },
   comic: { name: 'KAPOW!', description: 'Find six words within 10 seconds.' },
-  diner: { name: 'The full menu', description: 'Find five each of 3-, 4- and 5-letter words on one 4×4 board.' },
+  diner: { name: 'The full menu', description: 'Find five each of 3-, 4- and 5-letter words on one board.' },
   haunted: { name: 'Thirteenth floor', description: 'Find a spooky word, like GHOST or BAT, on 13 boards.' },
   airmail: { name: 'Rain or shine', description: 'Play the daily board 14 days in a row.' },
 };
