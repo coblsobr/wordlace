@@ -551,12 +551,13 @@ test('themes: what unlocks them', () => {
   for (const x of ['knee', 'wrap', 'lamb', 'sigh', 'sign', 'talk', 'whole', 'thistle', 'gnat']) assert.ok(earns('_silent', board([x], std)), x);
   for (const x of ['cat', 'whoa', 'iamb', 'king', 'stale', 'insignia', 'realm']) assert.ok(!earns('_silent', board([x], std)), x);
   assert.ok(earns('_seven', board(w(1, 7), std)));
+  for (const kind of [std, five, { size: 4, seconds: 90 }, { size: 4, seconds: 0 }]) assert.ok(earns('t-manuscript', board(w(1, 8), kind)), JSON.stringify(kind));
+  assert.ok(!earns('t-manuscript', board(w(9, 7), five)));
+  assert.ok(earns('_eight', board(w(1, 8), std)));
 
   // The few that need something else.
   assert.ok(earns('bigboard', board(w(25, 4), five)));
   assert.ok(!earns('bigboard', board(w(25, 4), std)), 'only on a 5×5');
-  assert.ok(earns('t-manuscript', board(w(1, 8), five)));
-  assert.ok(!earns('t-manuscript', board(w(1, 8), std)));
   assert.ok(earns('t-synthwave', board(w(15, 3))));
   assert.ok(!earns('t-synthwave', board(w(15, 3), std)), 'only at 1:30');
 

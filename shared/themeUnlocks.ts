@@ -5,7 +5,7 @@ export const THEME_UNLOCKS: Record<string, { name: string; description: string }
   circus: { name: 'Go big', description: 'Find 25 words on a 5×5 board.' },
   groovy: { name: 'Far out', description: 'Score 40 points on one board.' },
   deco: { name: 'High society', description: 'Find seven words of 5+ letters on one board.' },
-  manuscript: { name: 'Illuminated', description: 'Find a word of 8+ letters on a 5×5 board.' },
+  manuscript: { name: 'Illuminated', description: 'Find a word of 8+ letters. Any board, any timer, even none.' },
   silent: { name: 'Seen and not heard', description: 'Find a word with a silent letter, like KNEE or LAMB, on 5 boards.' },
   synthwave: { name: 'Outrun the clock', description: 'Find 15 words on a 1:30 board.' },
   arcade: { name: 'Insert coin', description: 'Score 20 points within one minute.' },

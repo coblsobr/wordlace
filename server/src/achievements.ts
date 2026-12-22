@@ -240,6 +240,7 @@ const COUNTERS: Record<string, (b: PlayedBoard) => boolean> = {
   _spooky: (b) => theme('spooky', 1)(b),
   _silent: (b) => has(b, SILENT),
   _seven: (b) => long(b, 7) > 0,
+  _eight: (b) => long(b, 8) > 0,
 };
 
 /** Was this player ever this far behind the leader after a round? */
@@ -283,7 +284,7 @@ const inSection = (section: string, rows: [id: string, mark: string, name: strin
 
 /** In the order they're shown. Ids are saved with each player, so never change or reuse one. */
 export const ACHIEVEMENTS: Achievement[] = [
-  // One for every theme but the original. All can be earned alone, and all but the last four on
+  // One for every theme but the original. All can be earned alone, and all but the last three on
   // standard boards (4×4 at 3:00, like the daily one). They take some doing: a good player gets
   // most of the one-board ones on 2 to 15% of boards (worked out by simulating games).
   ...([
@@ -302,8 +303,8 @@ export const ACHIEVEMENTS: Achievement[] = [
     ['t-haunted', '13', 'haunted', 'Thirteenth Floor', { ...reach(13, (f) => f.hits.get('_spooky') ?? 0) }],
     ['t-pocket', '50', 'pocket', 'Low Battery', { ...reach(50, (f) => f.hits.get('_random10') ?? 0) }],
     ['t-airmail', '14', 'airmail', 'Neither Rain nor Snow', { ...streak(14) }],
+    ['t-manuscript', '8+', 'manuscript', 'Master Scribe', { untimed: true, board: (b) => long(b, 8) > 0 }],
     ['bigboard', '5×5', 'circus', 'Go Big or Go Home', { board: (b) => big(b) && b.found.length >= 25 }],
-    ['t-manuscript', '8+', 'manuscript', 'Master Scribe', { board: (b) => big(b) && long(b, 8) > 0 }],
     ['t-tiki', '60', 'tiki', 'On Island Time', { untimed: true, board: (b) => big(b) && b.found.length >= 60 }],
     ['t-synthwave', '15', 'synthwave', 'Outrun', { board: (b) => b.seconds === 90 && b.found.length >= 15 }],
   ] satisfies [id: string, mark: string, theme: string, title: string, rest: Rest][]).map(([id, mark, theme, title, rest]): Achievement => ({
@@ -332,7 +333,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   ...inSection('words', [
     ['six', '6', 'Stretching out', 'Find a 6-letter word.', 'Wordy', { board: (b) => b.found.some((w) => w.length === 6) }],
     ['long', '7+', 'Long word', 'Find a word with 7 or more letters.', 'Big Talker', { emblem: 'megaphone', board: (b) => long(b, 7) > 0 }],
-    ['eight', '8+', 'Great eight', 'Find a word with 8 or more letters.', 'Heavyweight', { emblem: 'weight', board: (b) => long(b, 8) > 0 }],
+    ['eight', '8×3', 'Great eights', 'Find a word of 8+ letters on 3 boards.', 'Heavyweight', { emblem: 'weight', ...reach(3, (f) => f.hits.get('_eight') ?? 0) }],
     ['nine', '9+', 'Dressed to the nines', 'Find a word with 9 or more letters.', 'Sesquipedalian', { emblem: 'crown', style: 'velvet', board: (b) => long(b, 9) > 0 }],
     ['six3', '6×3', 'Long game', 'Find three words of 6+ letters on one board.', 'Playing the Long Game', { board: (b) => long(b, 6) >= 3 }],
     ['six5', '6×5', 'Heavy lifting', 'Find five words of 6+ letters on one board.', 'Heavy Lifter', { board: (b) => long(b, 6) >= 5 }],
