@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { Badge } from '../../../shared/api';
 import { useMe } from '../auth';
-import { markSeen, Medal } from '../badges';
+import { markSeen, Medal, ThemeChip } from '../badges';
 import { Background, Emblem } from '../cards/art';
 import { Icon } from '../components/icons';
 import { ErrorBox, PageHeader, Segmented, Spinner } from '../components/ui';
@@ -34,7 +34,7 @@ export function Achievements() {
 
   return (
     <div className="achievements">
-      <PageHeader title="Achievements" sub="They unlock parts of your card" back="/me" />
+      <PageHeader title="Achievements" sub="They unlock themes and parts of your card" back="/me" />
       <section className="card ach-total">
         <div className="ach-total-top">
           <span>
@@ -87,6 +87,7 @@ export function Achievements() {
                     )}
                     <div className="ach-unlocks">
                       {!b.count && <Icon name="lock" size={12} />}
+                      {b.unlocks.theme && <ThemeChip id={b.unlocks.theme} />}
                       <span className="ach-title">{b.unlocks.title}</span>
                       {b.unlocks.emblem && (
                         <span className="ach-emblem">

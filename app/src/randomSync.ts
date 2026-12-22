@@ -1,10 +1,11 @@
-// Timed random boards can earn achievements, so when you're signed in each one is sent to the
+// Random boards can earn achievements, so when you're signed in each one is sent to the
 // server once it's finished. Offline, they wait on the phone and go the next time it can.
 import { ApiError, getToken, post } from './api';
 
 export interface FinishedBoard {
   id: string;
   size: number;
+  /** 0 with no timer. */
   seconds: number;
   tiles: string[];
   words: string[];

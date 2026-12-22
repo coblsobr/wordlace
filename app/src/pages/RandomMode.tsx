@@ -19,7 +19,7 @@ import { saveRandomGame } from '../randomHistory';
 import { countRandomBoard } from '../randomSync';
 
 // Random mode runs entirely on the phone: boards are made and checked locally,
-// so it works offline and needs no account. When you're signed in, timed boards are also
+// so it works offline and needs no account. When you're signed in, boards are also
 // sent to the server afterwards to count for achievements.
 
 interface Settings {
@@ -43,7 +43,7 @@ export interface Played {
   score: number;
   maxScore: number;
   newBest: boolean;
-  /** Settles once the board has been counted for achievements (timed boards only). */
+  /** Settles once the board has been counted for achievements. */
   counted?: Promise<void>;
 }
 
@@ -240,9 +240,7 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
         score,
         maxScore: maxScoreOf(current.words),
       };
-      if (current.game.seconds) {
-        played.counted = countRandomBoard({ id: current.seed, size: played.size, seconds: current.game.seconds, tiles: played.tiles, words, tries, times });
-      }
+      played.counted = countRandomBoard({ id: current.seed, size: played.size, seconds: current.game.seconds, tiles: played.tiles, words, tries, times });
       setPlayed(played);
       // Kept on the phone so it can be looked at again from Settings.
       saveRandomGame({
@@ -347,7 +345,7 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
           <Icon name="dice" size={36} />
           <span>{dict ? 'Roll' : '…'}</span>
         </button>
-        <p className="muted small center">{dict ? 'Works offline. Boards with a timer count toward achievements.' : 'Getting the word list…'}</p>
+        <p className="muted small center">{!dict ? 'Getting the word list…' : settings.seconds ? 'Works offline. Counts toward achievements.' : 'Works offline. Can unlock two themes.'}</p>
       </div>
 
       {stats.games > 0 && (

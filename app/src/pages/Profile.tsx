@@ -1,6 +1,6 @@
-import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { PersonalBests, PlayerProfile, Stats } from '../../../shared/api';
+import type { PersonalBests, PlayerProfile, Stats, ThemeUnlock } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
 import { useAuth, useMe } from '../auth';
 import { PlayerCard } from '../cards/PlayerCard';
@@ -11,7 +11,7 @@ import { useApi } from '../hooks';
 import { ThemeSheet } from '../components/ThemeSheet';
 import { hapticsOn, setHapticsOn } from '../haptics';
 import { setSoundOn, soundOn } from '../sound';
-import { applyTheme, currentTheme, THEMES } from '../theme';
+import { applyTheme, currentTheme, myThemes, rememberThemes, THEMES } from '../theme';
 import { formatDay, formatPct, upper } from '../util';
 import { randomBest } from './RandomMode';
 
@@ -69,6 +69,14 @@ export function Profile() {
   const profile = useApi<PlayerProfile>(`/users/${me.id}/card`);
   const [open, setOpen] = useState<'name' | 'theme' | null>(null);
   const [theme, setTheme] = useState(currentTheme);
+  const themes = useApi<{ themes: ThemeUnlock[] }>('/me/themes');
+  const [mine, setMine] = useState(myThemes);
+  const locks = useMemo(() => new Map(themes.data?.themes.map((t) => [t.id, t])), [themes.data]);
+  useEffect(() => {
+    if (!themes.data) return;
+    rememberThemes(themes.data.themes.filter((t) => t.unlocked).map((t) => t.id));
+    setMine(myThemes());
+  }, [themes.data]);
   const pickTheme = (id: string) => {
     applyTheme(id);
     setTheme(id);
@@ -117,7 +125,7 @@ export function Profile() {
         <Link className="list-row" to="/card">
           <Icon name="card" />
           <span className="grow row-title">Player card</span>
-          <span className="row-sub">Title, emblem, background</span>
+          <span className="row-sub">Customize</span>
           <Icon name="chevron" size={16} />
         </Link>
         <Link className="list-row" to="/achievements">
@@ -135,7 +143,7 @@ export function Profile() {
           <span className="row-sub">{THEMES.find((t) => t.id === theme)?.name}</span>
           <Icon name="chevron" size={16} className={open === 'theme' ? 'turned' : ''} />
         </button>
-        {open === 'theme' && <ThemeSheet current={theme} onPick={pickTheme} onClose={closeTheme} />}
+        {open === 'theme' && <ThemeSheet current={theme} mine={mine} locks={locks} onPick={pickTheme} onClose={closeTheme} />}
         <button className="list-row" role="switch" aria-checked={sounds} onClick={toggleSounds}>
           <Icon name="sound" />
           <span className="grow row-title">Sound effects</span>

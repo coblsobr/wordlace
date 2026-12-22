@@ -1,9 +1,10 @@
-// Every achievement: what it's called, how it's earned, and what it unlocks for your player
-// card (always a title, often an emblem or a background). The app draws emblems and
-// backgrounds by id (app/src/cards).
+// Every achievement: what it's called, how it's earned, and what it unlocks: always a title for
+// your player card, often an emblem or a background, and for some a theme for the whole app.
+// The app draws emblems and backgrounds by id (app/src/cards) and themes too (app/src/theme.ts).
 //
 // `board` checks look at one finished board, so they count on daily boards, private matches and
 // timed random boards alike, once per board. `count` checks look at everything you've played.
+// Random boards with no timer only count for the few marked `untimed`.
 import { addDays, areAdjacent, totalScore } from '../../shared/game.ts';
 import { OPPOSITES, RUDE, THEMES } from './themes.ts';
 
@@ -11,6 +12,7 @@ import { OPPOSITES, RUDE, THEMES } from './themes.ts';
 export interface PlayedBoard {
   kind: 'daily' | 'match' | 'random';
   size: number;
+  /** The timer it was played with; 0 for none (random boards only). */
   seconds: number;
   tiles: string[];
   /** Every word on it, longest first. */
@@ -70,6 +72,8 @@ export interface Facts {
   vocab: number;
   /** First letters of every word you've ever found. */
   letters: Set<string>;
+  /** On how many boards each per-board check (and each of COUNTERS) came true. */
+  hits: Map<string, number>;
 }
 
 export interface Achievement {
@@ -82,7 +86,11 @@ export interface Achievement {
   title: string;
   emblem?: string;
   style?: string;
+  /** A theme for the app. Never on anything that needs other players: with nobody to play, it'd stay locked. */
+  theme?: string;
   board?: (b: PlayedBoard) => boolean;
+  /** This `board` check is for random boards with no timer, and nothing else. */
+  untimed?: true;
   count?: (f: Facts) => number;
   /** While locked: how far along you are, for ones that take a while. */
   progress?: (f: Facts) => { have: number; need: number };
@@ -91,6 +99,7 @@ export interface Achievement {
 }
 
 export const SECTIONS: { id: string; name: string }[] = [
+  { id: 'themes', name: 'Themes' },
   { id: 'share', name: 'Share of the board' },
   { id: 'clean', name: 'No mistakes' },
   { id: 'words', name: 'Big words' },
@@ -205,6 +214,23 @@ const won = (f: Facts, ok: (m: MatchFact) => boolean) => f.matches.filter((m) =>
 const margin = (m: MatchFact) => m.totals[0] - Math.max(...m.totals.slice(1));
 const theme = (id: keyof typeof THEMES, n: number) => (b: PlayedBoard) => b.found.filter((w) => (THEMES[id] as Set<string>).has(w)).length >= n;
 
+/** The longest gap between new words, counting from the start and up to the end. */
+function longestGap(b: PlayedBoard): number {
+  const t = [0, ...findTimes(b), b.seconds];
+  return Math.max(...t.map((x, i) => (i ? x - t[i - 1] : 0)));
+}
+
+const fast = (b: PlayedBoard) => b.seconds === 90;
+const big = (b: PlayedBoard) => b.size === 5;
+const KINDS = ['4x90', '4x180', '5x90', '5x180'];
+
+/** Things counted per board for the `count` checks to use (kept with the other hits, never shown). */
+const COUNTERS: Record<string, (b: PlayedBoard) => boolean> = {
+  _random10: (b) => b.kind === 'random' && b.found.length >= 10,
+  _spooky: (b) => theme('spooky', 1)(b),
+  ...Object.fromEntries(KINDS.map((k) => [`_${k}`, (b: PlayedBoard) => `${b.size}x${b.seconds}` === k && b.found.length >= 12])),
+};
+
 /** Was this player ever this far behind the leader after a round? */
 function trailedBy(m: MatchFact, n: number): boolean {
   const sums = m.totals.map(() => 0);
@@ -246,6 +272,29 @@ const inSection = (section: string, rows: [id: string, mark: string, name: strin
 
 /** In the order they're shown. Ids are saved with each player, so never change or reuse one. */
 export const ACHIEVEMENTS: Achievement[] = [
+  // One for every theme but the original. All can be earned alone, and all take some doing: a good
+  // player gets most of the one-board ones on 2 to 20% of boards (worked out by simulating games).
+  ...inSection('themes', [
+    ['bigboard', '5×5', 'Go big', 'Find 25 words on a 5×5 board.', 'Go Big or Go Home', { theme: 'circus', board: (b) => big(b) && b.found.length >= 25 }],
+    ['t-groovy', '40', 'Far out', 'Score 40 points on a 5×5 board.', 'Far Out', { theme: 'groovy', board: (b) => big(b) && totalScore(b.found) >= 40 }],
+    ['t-deco', '6×4', 'High society', 'Find four words of 6+ letters on a 5×5 board.', "The Bee's Knees", { theme: 'deco', board: (b) => big(b) && long(b, 6) >= 4 }],
+    ['t-manuscript', '8+', 'Illuminated', 'Find a word of 8+ letters on a 5×5 board.', 'Master Scribe', { theme: 'manuscript', board: (b) => big(b) && long(b, 8) > 0 }],
+    ['t-silent', '20', 'Not a word wrong', 'Find 20 words on a 5×5 board without a single wrong try.', 'Strong, Silent Type', { theme: 'silent', board: (b) => big(b) && clean(b, 20) }],
+    ['t-synthwave', '15', 'Outrun the clock', 'Find 15 words on a 1:30 board.', 'Outrun', { theme: 'synthwave', board: (b) => fast(b) && b.found.length >= 15 }],
+    ['t-arcade', '20', 'Insert coin', 'Score 20 points on a 1:30 board.', 'High Score', { theme: 'arcade', board: (b) => fast(b) && totalScore(b.found) >= 20 }],
+    ['t-western', '4/15', 'High noon', 'Find four words in the first 15 seconds of a 1:30 board.', 'Fastest in the West', { theme: 'western', board: (b) => fast(b) && (findTimes(b)[3] ?? Infinity) <= 15 }],
+    ['t-steampunk', '15s', 'Clockwork', 'Never go 15 seconds without a new word on a 1:30 board.', 'Well-Oiled Machine', { theme: 'steampunk', board: (b) => fast(b) && longestGap(b) <= 15 }],
+    ['t-chalk', '5+×5', 'Pop quiz', 'Find five words of 5+ letters on a 1:30 board.', 'Extra Credit', { theme: 'chalk', board: (b) => fast(b) && long(b, 5) >= 5 }],
+    ['t-terminal', '12', 'No bugs', 'Find 12 words on a 1:30 board without a single wrong try.', 'Bug-Free', { theme: 'terminal', board: (b) => fast(b) && clean(b, 12) }],
+    ['t-tiki', '60', 'Island time', 'Find 60 words on a 5×5 board with no timer.', 'On Island Time', { theme: 'tiki', untimed: true, board: (b) => big(b) && b.found.length >= 60 }],
+    ['t-retropc', '30', 'No error messages', 'Find 30 words with no timer and not one wrong try.', 'Turn It Off and On Again', { theme: 'retropc', untimed: true, board: (b) => clean(b, 30) }],
+    ['t-pocket', '50', 'Batteries not included', 'Find 10 or more words on 50 random boards with a timer.', 'Low Battery', { theme: 'pocket', ...reach(50, (f) => f.hits.get('_random10') ?? 0) }],
+    ['t-scrapbook', '4×', 'Bits and pieces', 'Find 12 words on 4×4 and 5×5 boards, at 1:30 and at 3:00.', 'Bits and Pieces', { theme: 'scrapbook', ...reach(4, (f) => KINDS.filter((k) => f.hits.get(`_${k}`)).length) }],
+    ['t-comic', '6/10', 'KAPOW!', 'Find six words within 10 seconds.', 'KAPOW!', { theme: 'comic', board: (b) => burst(b, 6, 10) }],
+    ['t-diner', '5·5·5', 'The full menu', 'Find five words each of 3, 4 and 5 letters on one board.', 'Order Up', { theme: 'diner', board: (b) => [3, 4, 5].every((n) => b.found.filter((w) => w.length === n).length >= 5) }],
+    ['t-haunted', '13', 'Thirteenth floor', 'Find a spooky word, like GHOST or BAT, on 13 boards.', 'Thirteenth Floor', { theme: 'haunted', ...reach(13, (f) => f.hits.get('_spooky') ?? 0) }],
+    ['t-airmail', '14', 'Rain or shine', 'Play the daily board 14 days in a row.', 'Neither Rain nor Snow', { theme: 'airmail', ...streak(14) }],
+  ]),
   // Nothing past half on purpose.
   ...inSection('share', [
     ['tenth', '10%', 'Foot in the door', "Find 10% of a board's words.", "Beginner's Luck", { board: (b) => share(b) >= 0.1 }],
@@ -372,7 +421,6 @@ export const ACHIEVEMENTS: Achievement[] = [
     ['w20', '20', 'Chatterbox', 'Find 20 words on one board.', 'Chatterbox', { emblem: 'parrot', board: (b) => b.found.length >= 20 }],
     ['w30', '30', 'Motormouth', 'Find 30 words on one board.', 'Motormouth', { board: (b) => b.found.length >= 30 }],
     ['w40', '40', 'Never shuts up', 'Find 40 words on one board.', 'Never Shuts Up', { style: 'neon', board: (b) => b.found.length >= 40 }],
-    ['bigboard', '5×5', 'Go big', 'Find 25 words on a 5×5 board.', 'Go Big or Go Home', { board: (b) => b.size === 5 && b.found.length >= 25 }],
     ['words500', '500', 'Bookworm', 'Find 500 words in all.', 'Bookworm', { emblem: 'worm', ...reach(500, (f) => f.words) }],
     ['words2500', '2.5K', 'Librarian', 'Find 2,500 words in all.', 'The Librarian', { style: 'shelf', ...reach(2500, (f) => f.words) }],
     ['words10k', '10K', 'Walking dictionary', 'Find 10,000 words in all.', 'Walking Dictionary', { style: 'dictionary', ...reach(10000, (f) => f.words) }],
@@ -446,9 +494,13 @@ export const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
 
 const BOARD_CHECKS = ACHIEVEMENTS.filter((a) => a.board);
 
-/** Which achievements one finished board earns. */
+/** Which achievements one finished board earns (and which of COUNTERS it adds to). */
 export function boardHits(b: PlayedBoard): string[] {
-  return BOARD_CHECKS.filter((a) => a.board!(b)).map((a) => a.id);
+  if (!b.seconds) return BOARD_CHECKS.filter((a) => a.untimed && a.board!(b)).map((a) => a.id);
+  return [
+    ...BOARD_CHECKS.filter((a) => !a.untimed && a.board!(b)).map((a) => a.id),
+    ...Object.keys(COUNTERS).filter((k) => COUNTERS[k](b)),
+  ];
 }
 
 // ------------------------------------------------------------------ player cards

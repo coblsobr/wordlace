@@ -41,9 +41,9 @@ import './themes.css';
 import './cards/cards.css';
 import { App } from './App';
 import { isNativeApp } from './api';
-import { applyTheme, currentTheme } from './theme';
+import { startTheme } from './theme';
 
-applyTheme(currentTheme());
+startTheme();
 
 installUiSounds();
 

@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import type {
   Badge, FriendsList, HistoryDay, Leaderboard, LeaderboardPeriod, LeaderboardRow, LeaderboardScope, PersonalBests, PlayerProfile, Stats,
-  UserSummary, Wardrobe,
+  ThemeUnlock, UserSummary, Wardrobe,
 } from '../../shared/api.ts';
 import { addDays, dayNumber, EPOCH_DAY, isDayString } from '../../shared/game.ts';
-import { addRandomBoard, badgesFor, profileStats, saveCard, sectionList, wardrobe } from './badges.ts';
+import { addRandomBoard, badgesFor, profileStats, saveCard, sectionList, themesFor, wardrobe } from './badges.ts';
 import { cached, type Ctx, currentUser, friendIds, toUser, USER_COLUMNS, type UserRow, usersById } from './context.ts';
 import { utcDay } from './daily.ts';
 import { badRequest, conflict, intParam, json, notFound, rateLimit, strField, timesField, triesField, wordsField } from './http.ts';
@@ -333,7 +333,9 @@ export function statsRoutes(ctx: Ctx): Router {
     return { user: { ...me, card: saveCard(ctx, me.id, req.body) } };
   }));
 
-  // Timed random boards are made and scored on the phone; this only counts what they earned.
+  r.get('/themes', json((req): { themes: ThemeUnlock[] } => ({ themes: themesFor(ctx, currentUser(req).id) })));
+
+  // Random boards are made and scored on the phone; this only counts what they earned.
   // The board's words are worked out again here, so only real ones count.
   const randomLimit = rateLimit(120, 10 * 60_000, ctx.now);
   r.post('/random', randomLimit, json((req) => {
@@ -343,14 +345,14 @@ export function statsRoutes(ctx: Ctx): Router {
     const size = Number(b.size);
     const seconds = Number(b.seconds);
     if (size !== 4 && size !== 5) throw badRequest('Bad size');
-    if (seconds !== 90 && seconds !== 180) throw badRequest('Only timed boards count');
+    if (seconds !== 0 && seconds !== 90 && seconds !== 180) throw badRequest('Bad timer');
     const tiles = Array.isArray(b.tiles) ? b.tiles.map((t) => String(t).toUpperCase()) : [];
     const most = Math.max(0, ...tiles.map((t) => tiles.filter((x) => x === t).length));
     if (tiles.length !== size * size || most > 3 || !tiles.every((t) => /^([A-PR-Z]|QU)$/.test(t))) throw badRequest('Bad board');
     const board = { size, tiles, words: ctx.dict.solve(tiles, size), maxScore: 0 };
     const found = cleanWords(wordsField(req.body), new Set(board.words));
     const tries = cleanTries(triesField(req.body), board, []);
-    addRandomBoard(ctx, me.id, id, { kind: 'random', size, seconds, tiles, all: board.words, found, tries, times: cleanTimes(timesField(req.body), null, [...found, ...tries], seconds) });
+    addRandomBoard(ctx, me.id, id, { kind: 'random', size, seconds, tiles, all: board.words, found, tries, times: cleanTimes(timesField(req.body), null, [...found, ...tries], seconds || 86_400) });
     return { ok: true };
   }));
 

@@ -1,5 +1,6 @@
 // The app's look. Each theme changes colours, fonts and shapes only (themes.css);
-// nothing moves. The choice is saved on this phone.
+// nothing moves. The choice is saved on this phone. Every theme but the default is unlocked by an
+// achievement (server/src/achievements.ts); this phone remembers which ones it can use.
 
 export interface ThemeInfo {
   id: string;
@@ -40,6 +41,10 @@ export const THEMES: ThemeInfo[] = [
 /** index.html's first script repeats this default and the list of ids, to apply the theme before anything is drawn. */
 export const DEFAULT_THEME = 'tabletop';
 const KEY = 'wl.theme';
+/** Themes this phone last heard were unlocked, for when it's offline. */
+const UNLOCKED = 'wl.themes.unlocked';
+/** The theme that was on when themes started needing to be unlocked: it stays theirs. */
+const KEPT = 'wl.theme.kept';
 
 export function currentTheme(): string {
   let id: string | null = null;
@@ -49,6 +54,39 @@ export function currentTheme(): string {
     // storage blocked: use the default
   }
   return THEMES.some((t) => t.id === id) ? id! : DEFAULT_THEME;
+}
+
+/** At startup: puts the saved theme on. */
+export function startTheme() {
+  const id = currentTheme();
+  applyTheme(id);
+  try {
+    if (localStorage.getItem(KEPT) === null) localStorage.setItem(KEPT, id);
+  } catch {
+    // storage blocked: only the default is free
+  }
+}
+
+/** The themes this player can use, as far as this phone knows. */
+export function myThemes(): Set<string> {
+  const mine = new Set([DEFAULT_THEME, currentTheme()]);
+  try {
+    const kept = localStorage.getItem(KEPT);
+    if (kept) mine.add(kept);
+    const saved = JSON.parse(localStorage.getItem(UNLOCKED) ?? '[]');
+    if (Array.isArray(saved)) for (const id of saved) mine.add(String(id));
+  } catch {
+    // just the ones above
+  }
+  return mine;
+}
+
+export function rememberThemes(unlocked: string[]) {
+  try {
+    localStorage.setItem(UNLOCKED, JSON.stringify(unlocked));
+  } catch {
+    // asked for again next time
+  }
 }
 
 export function applyTheme(id: string) {

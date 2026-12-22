@@ -137,8 +137,17 @@ export interface Badge {
   count: number;
   /** While locked, for badges that take a while (streaks, wins): how far along you are. */
   progress?: { have: number; need: number };
-  /** What it adds to your player card. */
-  unlocks: { title: string; emblem?: string; style?: string };
+  /** What it adds to your player card, and the theme it unlocks if it does. */
+  unlocks: { title: string; emblem?: string; style?: string; theme?: string };
+}
+
+/** A theme that has to be unlocked (the original look is everyone's). */
+export interface ThemeUnlock {
+  id: string;
+  unlocked: boolean;
+  /** The achievement that unlocks it. */
+  by: { name: string; description: string };
+  progress?: { have: number; need: number };
 }
 
 export interface PersonalBests {

@@ -1,8 +1,8 @@
 // Works out each player's achievements from the games already saved (daily boards and private
-// matches) whenever someone asks for them, plus a small running tally for timed random boards,
+// matches) whenever someone asks for them, plus a small running tally for random boards,
 // which aren't saved. What's stored is a high-water mark: an achievement is never taken away or
 // counted down (e.g. if someone else later finds your "only you" word).
-import type { Badge, PlayerCard, PlayerProfile, Wardrobe } from '../../shared/api.ts';
+import type { Badge, PlayerCard, PlayerProfile, ThemeUnlock, Wardrobe } from '../../shared/api.ts';
 import { addDays, totalScore } from '../../shared/game.ts';
 import {
   ACHIEVEMENTS, BY_ID, boardHits, DEFAULT_CARD, type Facts, FREE_EMBLEMS, FREE_STYLES, FREE_TITLES, type MatchFact, type PlayedBoard,
@@ -29,15 +29,18 @@ function randomTally(ctx: Ctx, userId: number): RandomTally {
   return { games: 0, words: 0, points: 0, letters: '', hits: {}, recent: [], ...(row ? JSON.parse(row.data) : {}) };
 }
 
-/** Counts a finished timed random board (already checked against its real words). */
+/** Counts a finished random board (already checked against its real words). One with no timer
+    only counts for the achievements made for those, not toward any totals. */
 export function addRandomBoard(ctx: Ctx, userId: number, id: string, board: PlayedBoard) {
   ctx.db.tx(() => {
     const t = randomTally(ctx, userId);
     if (t.recent.includes(id)) return;
-    t.games++;
-    t.words += board.found.length;
-    t.points += totalScore(board.found);
-    t.letters = [...new Set([...t.letters, ...board.found.map((w) => w[0])])].join('');
+    if (board.seconds) {
+      t.games++;
+      t.words += board.found.length;
+      t.points += totalScore(board.found);
+      t.letters = [...new Set([...t.letters, ...board.found.map((w) => w[0])])].join('');
+    }
     for (const h of boardHits(board)) t.hits[h] = (t.hits[h] ?? 0) + 1;
     t.recent = [id, ...t.recent].slice(0, 100);
     ctx.db.run('INSERT INTO random_tallies (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data', userId, JSON.stringify(t));
@@ -193,6 +196,7 @@ function gather(ctx: Ctx, userId: number): { facts: Facts; hits: Map<string, num
       randoms: random.games,
       vocab: vocab.size,
       letters,
+      hits,
     },
   };
 }
@@ -222,7 +226,7 @@ export function badgesFor(ctx: Ctx, userId: number): Badge[] {
       if (count > 0 && !a.collect) earned++;
       const badge: Badge = {
         id: a.id, section: a.section, name: a.name, description: a.description, mark: a.mark, earnedAt: count > 0 ? at : null, count,
-        unlocks: { title: a.title, ...(a.emblem && { emblem: a.emblem }), ...(a.style && { style: a.style }) },
+        unlocks: { title: a.title, ...(a.emblem && { emblem: a.emblem }), ...(a.style && { style: a.style }), ...(a.theme && { theme: a.theme }) },
       };
       if (count === 0) {
         if (a.collect) badge.progress = { have: Math.min(earned, a.collect), need: a.collect };
@@ -235,6 +239,13 @@ export function badgesFor(ctx: Ctx, userId: number): Badge[] {
 }
 
 export const sectionList = SECTIONS;
+
+/** The themes that have to be unlocked: whether you have each, and how to get it. */
+export function themesFor(ctx: Ctx, userId: number): ThemeUnlock[] {
+  return badgesFor(ctx, userId)
+    .filter((b) => b.unlocks.theme)
+    .map((b) => ({ id: b.unlocks.theme!, unlocked: b.count > 0, by: { name: b.name, description: b.description }, ...(b.progress && { progress: b.progress }) }));
+}
 
 // ------------------------------------------------------------------ player cards
 

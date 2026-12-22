@@ -8,6 +8,7 @@ import { get } from './api';
 import { useMe } from './auth';
 import { Background, Emblem } from './cards/art';
 import { useToast } from './components/ui';
+import { THEMES } from './theme';
 
 const SEEN = 'wl.badges.seen';
 
@@ -74,12 +75,27 @@ export function Medal({ badge }: { badge: Pick<Badge, 'mark' | 'count'> }) {
   );
 }
 
-/** What a first-time achievement added to your card: the title, and any emblem and background. */
+/** Title fonts that run small, so their names need a bigger size (px) to read as easily as the rest. */
+const CHIP_SIZE: Record<string, number> = { terminal: 18, manuscript: 16.5, chalk: 16, haunted: 16, comic: 16, silent: 14.5, diner: 16, circus: 15, deco: 14, steampunk: 14, pocket: 10.5 };
+
+/** A theme's name in its own colours and title font. */
+export function ThemeChip({ id }: { id: string }) {
+  const t = THEMES.find((x) => x.id === id);
+  if (!t) return null;
+  return (
+    <span className="ach-theme" style={{ background: t.bg, color: t.fg, fontFamily: t.font, fontSize: CHIP_SIZE[id] }}>
+      {t.name} theme
+    </span>
+  );
+}
+
+/** What a first-time achievement unlocked: a theme, the title for your card, any emblem and background. */
 function Unlocked({ badge }: { badge: Badge }) {
   const me = useMe();
-  const { title, emblem, style } = badge.unlocks;
+  const { title, emblem, style, theme } = badge.unlocks;
   return (
     <div className="new-unlock">
+      {theme && <ThemeChip id={theme} />}
       <span className="ach-title">{title}</span>
       {emblem && (
         <span className="ach-emblem">
@@ -95,7 +111,10 @@ function Unlocked({ badge }: { badge: Badge }) {
   );
 }
 
-/** Shown on a results page: what that game just earned. First-time ones come first. `after` is
+/** New themes first, then other first-time ones, then ones earned again. */
+const rank = (b: Badge & { first: boolean }) => (b.first ? (b.unlocks.theme ? 2 : 1) : 0);
+
+/** Shown on a results page: what that game just earned. `after` is
     something to wait for first (sending the board in). */
 export function NewBadges({ after }: { after?: Promise<unknown> }) {
   const [fresh, setFresh] = useState<(Badge & { first: boolean })[]>([]);
@@ -103,7 +122,7 @@ export function NewBadges({ after }: { after?: Promise<unknown> }) {
     let gone = false;
     Promise.resolve(after)
       .then(() => (gone ? [] : fetchNew()))
-      .then((f) => !gone && setFresh([...f].sort((a, b) => Number(b.first) - Number(a.first))))
+      .then((f) => !gone && setFresh([...f].sort((a, b) => rank(b) - rank(a))))
       .catch(() => {});
     return () => {
       gone = true;
@@ -117,7 +136,7 @@ export function NewBadges({ after }: { after?: Promise<unknown> }) {
         <div key={b.id} className="new-badge">
           <Medal badge={b} />
           <div className="grow">
-            <div className="new-badge-kicker">{b.first ? 'New achievement' : `Earned again ×${b.count}`}</div>
+            <div className="new-badge-kicker">{!b.first ? `Earned again ×${b.count}` : b.unlocks.theme ? 'New theme unlocked' : 'New achievement'}</div>
             <div className="new-badge-name">{b.name}</div>
             <div className="new-badge-desc">{b.description}</div>
             {b.first && <Unlocked badge={b} />}
