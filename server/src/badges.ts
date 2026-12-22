@@ -30,13 +30,16 @@ function randomTally(ctx: Ctx, userId: number): RandomTally {
   return { games: 0, words: 0, points: 0, letters: '', hits: {}, recent: [], ...(row ? JSON.parse(row.data) : {}) };
 }
 
+/** When this player last reset their achievements: only what they've done since counts. */
+const badgesFrom = (ctx: Ctx, userId: number) => ctx.db.one<{ badges_from: number }>('SELECT badges_from FROM users WHERE id = ?', userId)?.badges_from ?? 0;
+
 /** Counts a finished random board (already checked against its real words). One with no timer
     only counts for the achievements that allow it, not toward any totals. */
 export function addRandomBoard(ctx: Ctx, userId: number, id: string, when: { at: number; played: number }, board: PlayedBoard) {
   ctx.db.tx(() => {
     if (board.seconds) saveRandomGame(ctx, userId, id, when.at, when.played, board);
     const t = randomTally(ctx, userId);
-    if (t.recent.includes(id)) return;
+    if (t.recent.includes(id) || when.at < badgesFrom(ctx, userId)) return;
     if (board.seconds) {
       t.games++;
       t.words += board.found.length;
@@ -68,6 +71,7 @@ function gather(ctx: Ctx, userId: number): { facts: Facts; hits: Map<string, num
   const add = (ids: string[]) => ids.forEach((id) => hits.set(id, (hits.get(id) ?? 0) + 1));
   const vocab = new Set<string>();
   const random = randomTally(ctx, userId);
+  const from = badgesFrom(ctx, userId);
   const letters = new Set(random.letters);
   let words = random.words;
   let points = random.points;
@@ -85,8 +89,8 @@ function gather(ctx: Ctx, userId: number): { facts: Facts; hits: Map<string, num
   const plays = ctx.db.all<{ day: string; score: number; words: string; tries: string; times: string | null; size: number; tiles: string; all_words: string }>(
     `SELECT p.day, p.score, p.words, p.tries, p.times, b.size, b.tiles, b.words AS all_words
        FROM daily_plays p JOIN daily_boards b ON b.day = p.day
-      WHERE p.user_id = ? AND p.finished_at IS NOT NULL ORDER BY p.day`,
-    userId,
+      WHERE p.user_id = ? AND p.finished_at >= ? ORDER BY p.day`,
+    userId, from,
   );
   const runs: number[] = [];
   let prev: string | null = null;
@@ -110,9 +114,9 @@ function gather(ctx: Ctx, userId: number): { facts: Facts; hits: Map<string, num
     `SELECT rp.round_id, r.match_id, rp.user_id, rp.words, rp.tries, rp.times, rp.score, r.size, m.round_seconds AS seconds, r.tiles,
             r.words AS all_words, r.status, rp.started_at, rp.finished_at
        FROM round_plays rp JOIN rounds r ON r.id = rp.round_id JOIN matches m ON m.id = r.match_id
-      WHERE r.id IN (SELECT round_id FROM round_plays WHERE user_id = ? AND started_at IS NOT NULL AND finished_at IS NOT NULL)
+      WHERE r.id IN (SELECT round_id FROM round_plays WHERE user_id = ? AND started_at IS NOT NULL AND finished_at >= ?)
       ORDER BY r.match_id, r.number`,
-    userId,
+    userId, from,
   );
   const byRound = new Map<number, typeof roundPlays>();
   for (const p of roundPlays) byRound.set(p.round_id, [...(byRound.get(p.round_id) ?? []), p]);
@@ -142,8 +146,8 @@ function gather(ctx: Ctx, userId: number): { facts: Facts; hits: Map<string, num
   const totals = ctx.db.all<{ match_id: number; user_id: number; total: number; winner_id: number | null; target: number }>(
     `SELECT mp.match_id, mp.user_id, mp.total, m.winner_id, m.target_score AS target
        FROM match_players mp JOIN matches m ON m.id = mp.match_id
-      WHERE m.status = 'finished' AND mp.match_id IN (${mine}) ORDER BY mp.match_id, mp.user_id = ? DESC, mp.user_id`,
-    userId, userId,
+      WHERE m.status = 'finished' AND m.finished_at >= ? AND mp.match_id IN (${mine}) ORDER BY mp.match_id, mp.user_id = ? DESC, mp.user_id`,
+    from, userId, userId,
   );
   const scores = new Map(
     ctx.db.all<{ match_id: number; number: number; user_id: number; score: number }>(
@@ -166,17 +170,17 @@ function gather(ctx: Ctx, userId: number): { facts: Facts; hits: Map<string, num
        JOIN daily_boards b ON b.day = p.day
        JOIN json_each(p.words) j
        JOIN daily_word_counts c ON c.day = p.day AND c.word = j.value AND c.n = 1
-      WHERE p.user_id = ? AND p.finished_at IS NOT NULL AND b.players >= 2 GROUP BY p.day`,
-    userId,
+      WHERE p.user_id = ? AND p.finished_at >= ? AND b.players >= 2 GROUP BY p.day`,
+    userId, from,
   );
   const friends = friendIds(ctx.db, userId);
   const topDays = friends.length
     ? ctx.db.one<{ n: number }>(
         `SELECT COUNT(*) AS n FROM daily_plays p
-          WHERE p.user_id = ? AND p.finished_at IS NOT NULL
+          WHERE p.user_id = ? AND p.finished_at >= ?
             AND p.score > (SELECT MAX(q.score) FROM daily_plays q
                             WHERE q.day = p.day AND q.finished_at IS NOT NULL AND q.user_id IN (SELECT value FROM json_each(?)))`,
-        userId, JSON.stringify(friends),
+        userId, from, JSON.stringify(friends),
       )!.n
     : 0;
 
@@ -188,9 +192,9 @@ function gather(ctx: Ctx, userId: number): { facts: Facts; hits: Map<string, num
       onlyYouDays: only.length,
       onlyFiveDays: only.filter((o) => o.n >= 5 && o.players >= 3).length,
       topDays,
-      friends: friends.length,
-      hosted: ctx.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM game_groups WHERE owner_id = ?', userId)!.n,
-      wins: ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM matches WHERE winner_id = ? AND status = 'finished'`, userId)!.n,
+      friends: ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM friendships WHERE (a = ? OR b = ?) AND status = 'accepted' AND created_at >= ?`, userId, userId, from)!.n,
+      hosted: ctx.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM game_groups WHERE owner_id = ? AND created_at >= ?', userId, from)!.n,
+      wins: ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM matches WHERE winner_id = ? AND status = 'finished' AND finished_at >= ?`, userId, from)!.n,
       matches,
       rounds,
       words,
@@ -242,6 +246,26 @@ export function badgesFor(ctx: Ctx, userId: number): Badge[] {
 }
 
 export const sectionList = SECTIONS;
+
+/** Starts this player's achievements over: everything they unlock is locked again, and only games
+    from now on count. Their games, stats and history stay as they are. */
+export function resetBadges(ctx: Ctx, userId: number) {
+  ctx.db.tx(() => {
+    const now = ctx.now();
+    const tally = randomTally(ctx, userId);
+    ctx.db.run(
+      'INSERT INTO badge_resets (user_id, at, data) VALUES (?, ?, ?) ON CONFLICT (user_id, at) DO NOTHING', userId, now,
+      JSON.stringify({
+        badges: ctx.db.all('SELECT badge, earned_at, count FROM user_badges WHERE user_id = ?', userId),
+        tally, card: savedCard(ctx, userId), from: badgesFrom(ctx, userId),
+      }),
+    );
+    ctx.db.run('DELETE FROM user_badges WHERE user_id = ?', userId);
+    // (Still remembering the latest boards, so one sent again doesn't count as new.)
+    ctx.db.run('UPDATE random_tallies SET data = ? WHERE user_id = ?', JSON.stringify({ recent: tally.recent }), userId);
+    ctx.db.run('UPDATE users SET badges_from = ?, card = NULL WHERE id = ?', now, userId);
+  });
+}
 
 /** The themes that have to be unlocked: whether you have each, and how to get it. */
 export function themesFor(ctx: Ctx, userId: number): ThemeUnlock[] {

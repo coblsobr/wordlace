@@ -54,6 +54,15 @@ export function markSeen(list: BadgeList): Map<string, boolean> {
   return new Map(fresh.map((b) => [b.id, !seen?.[b.id]]));
 }
 
+/** After resetting achievements: every one is news again. */
+export function forgetSeen() {
+  try {
+    localStorage.setItem(SEEN, '{}');
+  } catch {
+    // not saved: some may not be announced
+  }
+}
+
 /** When the app opens: if the rules have changed, catches up before a game can get the credit. */
 export async function catchUpBadges(): Promise<void> {
   const list = await get<BadgeList>('/me/badges').catch(() => null);

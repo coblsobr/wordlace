@@ -618,6 +618,45 @@ test('achievements: they keep coming one or two at a time, however well you play
   assert.ok(later.every((r) => r.length <= 5), show);
 });
 
+test('achievements: starting over locks everything, and only later games count', async () => {
+  const a = await signup('reset_a');
+  const b = await signup('reset_b');
+  const get = async (t = a.token) => (await ok<{ badges: Badge[] }>(t, 'GET', '/me/badges')).badges;
+  const earned = async (t = a.token) => (await get(t)).filter((x) => x.count).map((x) => x.id);
+  const day = new Date(clock).toISOString().slice(0, 10);
+  let s!: PlaySession;
+  for (const p of [a, b]) {
+    s = await ok<PlaySession>(p.token, 'POST', `/daily/${day}/start`);
+    const words = dict.solve(s.board.tiles, 4);
+    await ok(p.token, 'POST', `/daily/${day}/finish`, { words, tries: [], times: Object.fromEntries(words.map((w, i) => [w, 1 + i])) });
+  }
+  const words = dict.solve(s.board.tiles, 4).slice(0, 40);
+  const board = { size: 4, seconds: 180, tiles: s.board.tiles, words, tries: [], times: {} };
+  await ok(a.token, 'POST', '/me/random', { ...board, id: 'reset-old' });
+  assert.ok((await earned()).includes('whole') && (await earned()).includes('t-terminal'));
+  await ok(a.token, 'POST', '/me/card', { title: 'whole', emblem: 'mask' });
+  const before = await ok<Stats>(a.token, 'GET', '/me/stats');
+
+  clock += 1000;
+  const r = await ok<{ user: { card: unknown } }>(a.token, 'POST', '/me/badges/reset', {});
+  assert.equal(r.user.card, null);
+  assert.equal((await ok<MeResponse>(a.token, 'GET', '/auth/me')).user.card, null);
+  assert.deepEqual(await earned(), []);
+  assert.ok((await get()).every((x) => !x.progress?.have), 'no head start from old games');
+  assert.ok((await ok<{ themes: ThemeUnlock[] }>(a.token, 'GET', '/me/themes')).themes.every((t) => !t.unlocked));
+  assert.deepEqual(await ok<Stats>(a.token, 'GET', '/me/stats'), before, 'stats stay');
+  assert.ok((await earned(b.token)).includes('whole'), 'nobody else is touched');
+
+  // The old board again, one played before the reset but sent after it, and then a new one.
+  await ok(a.token, 'POST', '/me/random', { ...board, id: 'reset-old' });
+  await ok(a.token, 'POST', '/me/random', { ...board, id: 'reset-late', at: clock - 5000 });
+  assert.deepEqual(await earned(), []);
+  clock += 1000;
+  await ok(a.token, 'POST', '/me/random', { ...board, id: 'reset-new' });
+  assert.equal((await get()).find((x) => x.id === 'random25')!.progress!.have, 1);
+  assert.ok((await earned()).length > 0, 'and they can be earned again');
+});
+
 test('achievements: ones that take several boards count up to it', async () => {
   const a = await signup('several_a');
   const day = new Date(clock).toISOString().slice(0, 10);

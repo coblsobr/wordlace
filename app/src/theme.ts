@@ -84,6 +84,17 @@ export function myThemes(): Map<string, ThemeWhy> {
   return mine.set(DEFAULT_THEME, 'free');
 }
 
+/** After resetting achievements: back to the original look, with every other theme locked. */
+export function resetThemes() {
+  try {
+    localStorage.removeItem(UNLOCKED);
+    localStorage.setItem(KEPT, DEFAULT_THEME);
+  } catch {
+    // storage blocked: nothing was saved
+  }
+  applyTheme(DEFAULT_THEME);
+}
+
 export function rememberThemes(unlocked: string[]) {
   try {
     localStorage.setItem(UNLOCKED, JSON.stringify(unlocked));

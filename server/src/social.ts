@@ -5,7 +5,7 @@ import type {
 } from '../../shared/api.ts';
 import { addDays, dayNumber, EPOCH_DAY, isDayString } from '../../shared/game.ts';
 import { RULES } from './achievements.ts';
-import { addRandomBoard, badgesFor, profileStats, saveCard, sectionList, themesFor, wardrobe } from './badges.ts';
+import { addRandomBoard, badgesFor, profileStats, resetBadges, saveCard, sectionList, themesFor, wardrobe } from './badges.ts';
 import { cached, type Ctx, currentUser, friendIds, toUser, USER_COLUMNS, type UserRow, usersById } from './context.ts';
 import { utcDay } from './daily.ts';
 import { badRequest, conflict, intParam, json, notFound, rateLimit, strField, timesField, triesField, wordsField } from './http.ts';
@@ -330,6 +330,12 @@ export function statsRoutes(ctx: Ctx): Router {
     sections: sectionList,
     rules: RULES,
   })));
+
+  r.post('/badges/reset', json((req) => {
+    const me = currentUser(req);
+    resetBadges(ctx, me.id);
+    return { user: { ...me, card: null } };
+  }));
 
   r.get('/card', json((req): Wardrobe => wardrobe(ctx, currentUser(req).id)));
   r.post('/card', json((req) => {

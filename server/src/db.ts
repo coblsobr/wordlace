@@ -13,7 +13,17 @@ CREATE TABLE IF NOT EXISTS users (
   color TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   -- the player card they made (JSON: title, emblem, style ids); null until they do
-  card TEXT
+  card TEXT,
+  -- when they last reset their achievements (ms): only games finished since then count toward them
+  badges_from INTEGER NOT NULL DEFAULT 0
+);
+
+-- What someone had when they reset their achievements, in case they want it back (JSON).
+CREATE TABLE IF NOT EXISTS badge_resets (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  at INTEGER NOT NULL,
+  data TEXT NOT NULL,
+  PRIMARY KEY (user_id, at)
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -273,6 +283,8 @@ export class Db {
 
     // v6: player cards (after the swaps above, which rebuild the table without it).
     if (!hasColumn('users', 'card')) this.raw.exec('ALTER TABLE users ADD COLUMN card TEXT');
+    // v7: achievements can be reset.
+    if (!hasColumn('users', 'badges_from')) this.raw.exec('ALTER TABLE users ADD COLUMN badges_from INTEGER NOT NULL DEFAULT 0');
 
     this.tx(() => {
       // v1: per-player word rows -> per-day word counts.
