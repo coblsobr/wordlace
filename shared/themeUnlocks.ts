@@ -12,7 +12,7 @@ export const THEME_UNLOCKS: Record<string, { name: string; description: string }
   western: { name: 'High noon', description: 'Find four words in the first 15 seconds, 5 times.' },
   steampunk: { name: 'Clockwork', description: 'Find the same number of words (4+) in all 3 minutes.' },
   chalk: { name: 'Pop quiz', description: 'Find a word of 7+ letters on 5 boards.' },
-  terminal: { name: 'No bugs', description: 'Get 25 words right in a row, on 5 boards.' },
+  terminal: { name: 'Hacked it', description: "Find 50% of a board's words in a 3:00 game." },
   tiki: { name: 'Island time', description: 'Find 60 words on a 5×5 board. Any timer, even none.' },
   retropc: { name: 'No error messages', description: 'Find 30 words, no wrong tries, 3 times. Any timer or none.' },
   pocket: { name: 'Batteries not included', description: 'Find 10 or more words on 50 random boards with a timer.' },

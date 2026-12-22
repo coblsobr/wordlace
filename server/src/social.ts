@@ -4,6 +4,7 @@ import type {
   ThemeUnlock, UserSummary, Wardrobe,
 } from '../../shared/api.ts';
 import { addDays, dayNumber, EPOCH_DAY, isDayString } from '../../shared/game.ts';
+import { RULES } from './achievements.ts';
 import { addRandomBoard, badgesFor, profileStats, saveCard, sectionList, themesFor, wardrobe } from './badges.ts';
 import { cached, type Ctx, currentUser, friendIds, toUser, USER_COLUMNS, type UserRow, usersById } from './context.ts';
 import { utcDay } from './daily.ts';
@@ -324,9 +325,10 @@ export function statsRoutes(ctx: Ctx): Router {
     };
   }));
 
-  r.get('/badges', json((req): { badges: Badge[]; sections: { id: string; name: string }[] } => ({
+  r.get('/badges', json((req): { badges: Badge[]; sections: { id: string; name: string }[]; rules: number } => ({
     badges: badgesFor(ctx, currentUser(req).id),
     sections: sectionList,
+    rules: RULES,
   })));
 
   r.get('/card', json((req): Wardrobe => wardrobe(ctx, currentUser(req).id)));

@@ -89,9 +89,10 @@ export interface Achievement {
   style?: string;
   /** A theme for the app. Never on anything that needs other players: with nobody to play, it'd stay locked. */
   theme?: string;
-  board?: (b: PlayedBoard) => boolean;
-  /** How many boards the `board` check has to come true on (1 if not given). */
-  boards?: number;
+  /** What one board adds: true for 1, or how many words of some kind it had. */
+  board?: (b: PlayedBoard) => boolean | number;
+  /** How much the `board` check has to add up to, over any number of boards (1 if not given). */
+  need?: number;
   /** This `board` check also counts on random boards with no timer, where most would be too easy. */
   untimed?: true;
   count?: (f: Facts) => number;
@@ -120,7 +121,8 @@ export const SECTIONS: { id: string; name: string }[] = [
 
 const share = (b: PlayedBoard) => (b.all.length ? b.found.length / b.all.length : 0);
 const long = (b: PlayedBoard, n: number) => b.found.filter((w) => w.length >= n).length;
-const has = (b: PlayedBoard, re: RegExp, n = 1) => b.found.filter((w) => re.test(w)).length >= n;
+const matching = (b: PlayedBoard, re: RegExp) => b.found.filter((w) => re.test(w)).length;
+const has = (b: PlayedBoard, re: RegExp, n = 1) => matching(b, re) >= n;
 const most = (keys: string[]) => {
   const n = new Map<string, number>();
   let top = 0;
@@ -223,7 +225,8 @@ const onDate = (monthDay: string) => (f: Facts) => f.days.filter((d) => d.day.en
 const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 const won = (f: Facts, ok: (m: MatchFact) => boolean) => f.matches.filter((m) => m.won && m.totals.length > 1 && m.totals[0] >= m.target && ok(m)).length;
 const margin = (m: MatchFact) => m.totals[0] - Math.max(...m.totals.slice(1));
-const theme = (id: keyof typeof THEMES, n: number) => (b: PlayedBoard) => b.found.filter((w) => (THEMES[id] as Set<string>).has(w)).length >= n;
+/** How many words from one of the word groups a board had. */
+const group = (id: keyof typeof THEMES) => (b: PlayedBoard) => b.found.filter((w) => (THEMES[id] as Set<string>).has(w)).length;
 
 /** Was the same number of words found in each minute of a 3:00 game (and at least 4)? */
 function sameEveryMinute(b: PlayedBoard): boolean {
@@ -241,11 +244,12 @@ const big = (b: PlayedBoard) => b.size === 5;
 /** Things counted per board for the `count` checks to use (kept with the other hits, never shown). */
 const COUNTERS: Record<string, (b: PlayedBoard) => boolean> = {
   _random10: (b) => b.kind === 'random' && b.found.length >= 10,
-  _spooky: (b) => theme('spooky', 1)(b),
+  _spooky: (b) => group('spooky')(b) > 0,
   _silent: (b) => has(b, SILENT),
   _seven: (b) => long(b, 7) > 0,
   _eight: (b) => long(b, 8) > 0,
-  _food: (b) => theme('food', 1)(b),
+  _half: (b) => b.seconds === 180 && share(b) >= 0.5,
+  _food: (b) => group('food')(b) > 0,
 };
 
 /** Was this player ever this far behind the leader after a round? */
@@ -287,21 +291,26 @@ type Rest = Omit<Achievement, 'id' | 'section' | 'mark' | 'name' | 'description'
 const inSection = (section: string, rows: [id: string, mark: string, name: string, description: string, title: string, rest: Rest][]): Achievement[] =>
   rows.map(([id, mark, name, description, title, rest]) => ({ id, section, mark, name, description, title, ...rest }));
 
+/** Goes up whenever the rules change, so the app knows that anything your past games have just
+    earned under the new ones isn't news from the game you happened to finish next. */
+export const RULES = 3;
+
 /** In the order they're shown. Ids are saved with each player, so never change or reuse one. */
 export const ACHIEVEMENTS: Achievement[] = [
   // One for every theme but the original. All can be earned alone, and all but the last three on
   // standard boards (4×4 at 3:00, like the daily one). One great game mustn't unlock a pile of
-  // them, so only Groovy is simply for a high score. The rest take a way of playing that rules the
+  // them, so only Groovy (a high score) and Terminal (half the board) are simply for playing well. The rest take a way of playing that rules the
   // others out, build up over many games, or come down to a rare word.
   ...([
     ['t-groovy', '40', 'groovy', 'Far Out', { board: (b) => totalScore(b.found) >= 40 }],
+    // ('half' is what random boards were counted under when this was a different achievement.)
+    ['t-terminal', '50%', 'terminal', 'Elite Hacker', { count: (f) => (f.hits.get('_half') ?? 0) + (f.hits.get('half') ?? 0) }],
     ['t-comic', '3·3·3', 'comic', 'KAPOW!', { board: (b) => b.found.length >= 15 && b.found.every((w) => w.length === 3) }],
     ['t-deco', '5+', 'deco', "The Bee's Knees", { board: (b) => b.found.length >= 7 && b.found.every((w) => w.length >= 5) }],
     ['t-scrapbook', 'A B C', 'scrapbook', 'Bits and Pieces', { board: (b) => b.found.length >= 10 && most(b.found.map((w) => w[0])) === 1 }],
     ['t-steampunk', '=', 'steampunk', 'Well-Oiled Machine', { board: sameEveryMinute }],
-    ['t-western', '4/15', 'western', 'Fastest in the West', { boards: 5, board: (b) => (findTimes(b)[3] ?? Infinity) <= 15 }],
-    ['t-terminal', '×25', 'terminal', 'Bug-Free', { boards: 5, board: (b) => rightInARow(b) >= 25 }],
-    ['t-retropc', '30', 'retropc', 'Turn It Off and On Again', { untimed: true, boards: 3, board: (b) => clean(b, 30) }],
+    ['t-western', '4/15', 'western', 'Fastest in the West', { need: 5, board: (b) => (findTimes(b)[3] ?? Infinity) <= 15 }],
+    ['t-retropc', '30', 'retropc', 'Turn It Off and On Again', { untimed: true, need: 3, board: (b) => clean(b, 30) }],
     ['t-arcade', '2.5K', 'arcade', 'High Score', { ...reach(2500, (f) => f.points) }],
     ['t-diner', 'PIE', 'diner', 'Order Up', { ...reach(20, (f) => f.hits.get('_food') ?? 0) }],
     ['t-silent', 'KN', 'silent', 'Strong, Silent Type', { ...reach(5, (f) => f.hits.get('_silent') ?? 0) }],
@@ -316,38 +325,38 @@ export const ACHIEVEMENTS: Achievement[] = [
   ] satisfies [id: string, mark: string, theme: string, title: string, rest: Rest][]).map(([id, mark, theme, title, rest]): Achievement => ({
     id, section: 'themes', mark, ...THEME_UNLOCKS[theme], title, theme, ...rest,
   })),
-  // Nothing past half on purpose.
+  // (Half a board's words in 3:00 unlocks a theme, above.)
   ...inSection('share', [
-    ['tenth', '10%', 'Foot in the door', "Find 10% of a board's words, 3 times.", "Beginner's Luck", { boards: 3, board: (b) => share(b) >= 0.1 }],
-    ['s15', '15%', 'Warming up', "Find 15% of a board's words, 15 times.", 'Warming Up', { emblem: 'campfire', boards: 15, board: (b) => share(b) >= 0.15 }],
-    ['s20', '20%', 'One in five', "Find 20% of a board's words, 25 times.", 'Treasure Hunter', { emblem: 'map', style: 'map', boards: 25, board: (b) => share(b) >= 0.2 }],
-    ['quarter', '25%', 'Quarter hoard', "Find 25% of a board's words.", 'Quartermaster', { emblem: 'chest', board: (b) => share(b) >= 0.25 }],
-    ['s30', '30%', 'Deep pockets', "Find 30% of a board's words, 10 times.", 'Deep Pockets', { style: 'coins', boards: 10, board: (b) => share(b) >= 0.3 }],
+    ['tenth', '10%', 'Foot in the door', "Find 10% of a board's words, 3 times.", "Beginner's Luck", { need: 3, board: (b) => share(b) >= 0.1 }],
+    ['s15', '15%', 'Warming up', "Find 15% of a board's words, 15 times.", 'Warming Up', { emblem: 'campfire', need: 15, board: (b) => share(b) >= 0.15 }],
+    ['s20', '20%', 'One in five', "Find 20% of a board's words, 50 times.", 'Treasure Hunter', { emblem: 'map', style: 'map', need: 50, board: (b) => share(b) >= 0.2 }],
+    ['quarter', '25%', 'Quarter hoard', "Find 25% of a board's words, 4 times.", 'Quartermaster', { emblem: 'chest', need: 4, board: (b) => share(b) >= 0.25 }],
+    ['s30', '30%', 'Deep pockets', "Find 30% of a board's words, 50 times.", 'Deep Pockets', { style: 'coins', need: 50, board: (b) => share(b) >= 0.3 }],
     ['s40', '40%', "Dragon's share", "Find 40% of a board's words.", 'The Dragon', { emblem: 'dragon', style: 'scales', board: (b) => share(b) >= 0.4 }],
-    ['half', '50%', 'Are you cheating?', "Find half of a board's words. Honestly, how?", 'Definitely Cheating', { emblem: 'mask', style: 'tape', board: (b) => share(b) >= 0.5 }],
+    ['whole', '100%', 'Are you cheating?', 'Find every word on a board, with any timer or none. Honestly, how?', 'Definitely Cheating', { emblem: 'mask', style: 'tape', untimed: true, board: (b) => share(b) >= 1 }],
   ]),
   ...inSection('clean', [
-    ['clean10', '10', 'Clean sheet', 'Find 10 words on a board without a single wrong try, 5 times.', 'Squeaky Clean', { emblem: 'soap', boards: 5, board: (b) => clean(b, 10) }],
-    ['clean20', '20', 'Steady hands', 'Find 20 words on a board without a single wrong try, 10 times.', 'Steady Hands', { style: 'marble', boards: 10, board: (b) => clean(b, 20) }],
+    ['clean10', '10', 'Clean sheet', 'Find 10 words on a board without a single wrong try, 10 times.', 'Squeaky Clean', { emblem: 'soap', need: 10, board: (b) => clean(b, 10) }],
+    ['clean20', '20', 'Steady hands', 'Find 20 words on a board without a single wrong try, 20 times.', 'Steady Hands', { style: 'marble', need: 20, board: (b) => clean(b, 20) }],
     ['clean-quarter', '25%', 'Flawless quarter', "Find 25% of a board's words without a single wrong try.", 'Flawless', { emblem: 'halo', style: 'holo', board: (b) => clean(b, 1) && share(b) >= 0.25 }],
-    ['clean35', '35', 'Perfectionist', 'Find 35 words on a board without a single wrong try, 3 times.', 'Perfectionist', { boards: 3, board: (b) => clean(b, 35) }],
-    ['clean-long', '7+', 'No guesses', 'Find a word of 7+ letters on a board with 10 or more words and no wrong tries.', 'Calculated', { board: (b) => clean(b, 10) && long(b, 7) > 0 }],
-    ['row10', '×10', 'On a roll', 'Get 10 words right in a row.', 'On a Roll', { board: (b) => rightInARow(b) >= 10 }],
-    ['row20', '×20', 'Hot hand', 'Get 20 words right in a row, on 3 boards.', 'Hot Hand', { emblem: 'flame', style: 'flames', boards: 3, board: (b) => rightInARow(b) >= 20 }],
-    ['row30', '×30', "Can't miss", 'Get 30 words right in a row, on 10 boards.', "Can't Miss", { emblem: 'bullseye', boards: 10, board: (b) => rightInARow(b) >= 30 }],
+    ['clean35', '35', 'Perfectionist', 'Find 35 words on a board without a single wrong try, 5 times.', 'Perfectionist', { need: 5, board: (b) => clean(b, 35) }],
+    ['clean-long', '7+', 'No guesses', 'Find a word of 7+ letters on a board with 10 or more words and no wrong tries, 3 times.', 'Calculated', { need: 3, board: (b) => clean(b, 10) && long(b, 7) > 0 }],
+    ['row10', '×10', 'On a roll', 'Get 10 words right in a row, on 10 boards.', 'On a Roll', { need: 10, board: (b) => rightInARow(b) >= 10 }],
+    ['row20', '×20', 'Hot hand', 'Get 20 words right in a row, on 25 boards.', 'Hot Hand', { emblem: 'flame', style: 'flames', need: 25, board: (b) => rightInARow(b) >= 20 }],
+    ['row30', '×30', "Can't miss", 'Get 30 words right in a row, on 50 boards.', "Can't Miss", { emblem: 'bullseye', need: 50, board: (b) => rightInARow(b) >= 30 }],
   ]),
   ...inSection('words', [
     ['six', '6', 'Stretching out', 'Find a 6-letter word.', 'Wordy', { board: (b) => b.found.some((w) => w.length === 6) }],
     ['long', '7+', 'Long word', 'Find a word with 7 or more letters.', 'Big Talker', { emblem: 'megaphone', board: (b) => long(b, 7) > 0 }],
     ['eight', '8×3', 'Great eights', 'Find a word of 8+ letters on 3 boards.', 'Heavyweight', { emblem: 'weight', ...reach(3, (f) => f.hits.get('_eight') ?? 0) }],
     ['nine', '9+', 'Dressed to the nines', 'Find a word with 9 or more letters.', 'Sesquipedalian', { emblem: 'crown', style: 'velvet', board: (b) => long(b, 9) > 0 }],
-    ['six3', '6×3', 'Long game', 'Find three words of 6+ letters on one board, 5 times.', 'Playing the Long Game', { boards: 5, board: (b) => long(b, 6) >= 3 }],
+    ['six3', '6×3', 'Long game', 'Find three words of 6+ letters on one board, 10 times.', 'Playing the Long Game', { need: 10, board: (b) => long(b, 6) >= 3 }],
     ['six5', '6×5', 'Heavy lifting', 'Find five words of 6+ letters on one board.', 'Heavy Lifter', { board: (b) => long(b, 6) >= 5 }],
     ['seven2', '7×2', 'Double decker', 'Find two words of 7+ letters on one board.', 'Double Decker', { board: (b) => long(b, 7) >= 2 }],
-    ['fives', '5×8', 'High five', 'Find eight 5-letter words on one board, 3 times.', 'High Fiver', { emblem: 'hand', boards: 3, board: (b) => b.found.filter((w) => w.length === 5).length >= 8 }],
+    ['fives', '500', 'High five', 'Find 500 five-letter words in all.', 'High Fiver', { emblem: 'hand', need: 500, board: (b) => b.found.filter((w) => w.length === 5).length }],
     ['snob', '4+', 'Word snob', 'Find 10 or more words on a 4×4 board, none of them 3 letters.', 'Word Snob', { emblem: 'monocle', style: 'argyle', board: (b) => b.size === 4 && b.found.length >= 10 && b.found.every((w) => w.length > 3) }],
     ['ladder', '3–7', 'Up the ladder', 'Find words of 3, 4, 5, 6 and 7 letters on one board.', 'Social Climber', { emblem: 'ladder', board: (b) => [3, 4, 5, 6, 7].every((n) => b.found.some((w) => w.length === n)) }],
-    ['longest', 'TOP', 'Top of the pile', 'Find the longest word on a board, 3 times.', 'Top of the Pile', { emblem: 'mountain', boards: 3, board: (b) => b.all.length > 0 && b.found.some((w) => w.length === b.all[0].length) }],
+    ['longest', 'TOP', 'Top of the pile', 'Find the longest word on a board, 5 times.', 'Top of the Pile', { emblem: 'mountain', need: 5, board: (b) => b.all.length > 0 && b.found.some((w) => w.length === b.all[0].length) }],
     ['threes', 'ABC', 'Three-letter sweep', 'Find every 3-letter word on a board.', 'Clean Sweep', {
       emblem: 'broom',
       board: (b) => {
@@ -362,10 +371,10 @@ export const ACHIEVEMENTS: Achievement[] = [
     ['z', 'Z', "Catching Z's", 'Find a word with a Z in it.', "Catching Z's", { emblem: 'moon', board: (b) => has(b, /z/) }],
     ['x', 'X', 'X marks the spot', 'Find a word with an X in it.', 'Marks the Spot', { board: (b) => has(b, /x/) }],
     ['j', 'J', 'Jackpot', 'Find a word with a J in it.', 'Jackpot', { emblem: 'slots', board: (b) => has(b, /j/) }],
-    ['doubles', 'OO', 'Seeing double', 'Find five words with a double letter on one board.', 'Seeing Double', { emblem: 'glasses', board: (b) => has(b, /(.)\1/, 5) }],
+    ['doubles', 'OO', 'Seeing double', 'Find 200 words with a double letter in all.', 'Seeing Double', { emblem: 'glasses', need: 200, board: (b) => matching(b, /(.)\1/) }],
     ['novowel', 'BRR', 'Who needs vowels?', 'Find a word with no A, E, I, O or U.', 'Vowel Thief', { board: (b) => has(b, /^[^aeiou]+$/) }],
     ['vowel4', 'EIEIO', 'Vowel movement', 'Find a word with four or more vowels.', 'Vowel Movement', { emblem: 'tproll', board: (b) => has(b, /([aeiou].*){4}/) }],
-    ['palindrome', 'EVE', 'Same both ways', 'Find a word that reads the same backwards, like EVE or NOON.', 'Racecar', { emblem: 'butterfly', board: (b) => b.found.some((w) => w === reversed(w)) }],
+    ['palindrome', 'EVE', 'Same both ways', 'Find 10 words that read the same backwards, like EVE or NOON.', 'Racecar', { emblem: 'butterfly', need: 10, board: (b) => b.found.filter((w) => w === reversed(w)).length }],
     ['mirror', '⇄', 'There and back', 'Find three words and their reverses on one board, like TAP and PAT.', 'Backwards', {
       style: 'chrome',
       board: (b) => {
@@ -373,42 +382,42 @@ export const ACHIEVEMENTS: Achievement[] = [
         return b.found.filter((w) => w < reversed(w) && mine.has(reversed(w))).length >= 3;
       },
     }],
-    ['scramble3', '×3', 'Scrambled', 'Find three words made of the same letters, like EAT, TEA and ATE, on 3 boards.', 'Scrambled', { emblem: 'egg', boards: 3, board: (b) => most(b.found.map((w) => [...w].sort().join(''))) >= 3 }],
+    ['scramble3', '×3', 'Scrambled', 'Find three words made of the same letters, like EAT, TEA and ATE, on 5 boards.', 'Scrambled', { emblem: 'egg', need: 5, board: (b) => most(b.found.map((w) => [...w].sort().join(''))) >= 3 }],
     ['scramble4', '×4', 'Extra scrambled', 'Find four words made of the same letters.', 'Extra Scrambled', { board: (b) => most(b.found.map((w) => [...w].sort().join(''))) >= 4 }],
-    ['plurals', 'S', 'S is for more', 'Find 10 words ending in S on one board, 5 times.', 'Plural Offender', { emblem: 'snake', boards: 5, board: (b) => has(b, /[^s]s$/, 10) }],
-    ['past', 'ED', 'Past tense', 'Find five words ending in ED on one board.', 'Living in the Past', { emblem: 'dino', board: (b) => has(b, /ed$/, 5) }],
+    ['plurals', 'S', 'S is for more', 'Find 500 words ending in S in all.', 'Plural Offender', { emblem: 'snake', need: 500, board: (b) => matching(b, /[^s]s$/) }],
+    ['past', 'ED', 'Past tense', 'Find 100 words ending in ED in all.', 'Living in the Past', { emblem: 'dino', need: 100, board: (b) => matching(b, /ed$/) }],
     ['er', 'ER', 'Um, er…', 'Find five words ending in ER on one board.', 'Um, Er…', { board: (b) => has(b, /er$/, 5) }],
     ['ing', 'ING', 'Doing things', 'Find three words ending in ING on one board.', 'Doing Things', { board: (b) => has(b, /.ing$/, 3) }],
-    ['twister', 'T T', 'Tongue twister', 'Find 10 words starting with the same letter on one board, 3 times.', 'Tongue Twister', { emblem: 'tornado', boards: 3, board: (b) => most(b.found.map((w) => w[0])) >= 10 }],
+    ['twister', 'T T', 'Tongue twister', 'Find 10 words starting with the same letter on one board, 10 times.', 'Tongue Twister', { emblem: 'tornado', need: 10, board: (b) => most(b.found.map((w) => w[0])) >= 10 }],
     ['rhyme', '~', 'Poet', 'Find five words of 4+ letters that end in the same three letters.', "Didn't Know It", { emblem: 'rose', board: (b) => most(b.found.filter((w) => w.length > 3).map((w) => w.slice(-3))) >= 5 }],
     ['growth', '+1', 'Growth spurt', 'Grow a word one letter at a time, four words long: ART, TART, START, STARTS.', 'Growth Spurt', { emblem: 'sprout', board: (b) => growth(b.found) >= 4 }],
     ['inorder', 'A–Z', 'In order', 'Find a word of 5+ letters whose letters are in ABC order, like BEGIN.', 'Alphabetical', { board: (b) => b.found.some((w) => w.length >= 5 && [...w].every((c, i) => !i || w[i - 1] <= c)) }],
-    ['tiles', '16', 'Every last tile', 'Use every tile on the board in at least one of your words, 10 times.', 'No Tile Left Behind', { emblem: 'puzzle', style: 'tiles', boards: 10, board: usesEveryTile }],
+    ['tiles', '16', 'Every last tile', 'Use every tile on the board in at least one of your words, 25 times.', 'No Tile Left Behind', { emblem: 'puzzle', style: 'tiles', need: 25, board: usesEveryTile }],
     ['alphabet', 'ABC', 'A to Z, nearly', 'Find words that start with 22 different letters, over as many boards as it takes.', 'Walking Alphabet', { style: 'crossword', ...reach(22, (f) => f.letters.size) }],
   ]),
   ...inSection('groups', [
-    ['animals', '4', 'Zookeeper', 'Find four animals on one board.', 'Zookeeper', { emblem: 'cat', style: 'leopard', board: theme('animals', 4) }],
-    ['food', '4', 'Snack attack', 'Find four foods or drinks on one board.', 'Snack Attack', { emblem: 'pizza', style: 'gingham', board: theme('food', 4) }],
-    ['body', '3', 'Body language', 'Find three body parts on one board.', 'Some Body', { emblem: 'skull', board: theme('body', 3) }],
-    ['colors', '2', 'Paint box', 'Find two colors on one board.', 'Colorful Character', { emblem: 'palette', style: 'paint', board: theme('colors', 2) }],
-    ['family', '2', 'Family reunion', 'Find two relatives on one board.', 'Black Sheep', { board: theme('family', 2) }],
-    ['weather', '2', 'Under the weather', 'Find two weather words on one board.', 'Under the Weather', { emblem: 'cloud', style: 'storm', board: theme('weather', 2) }],
-    ['sea', '4', 'Shipshape', 'Find four words from the sea on one board.', 'Old Salt', { emblem: 'anchor', style: 'waves', board: theme('sea', 4) }],
-    ['clothes', '3', 'Dress code', 'Find three things you can wear on one board.', 'Best Dressed', { emblem: 'tophat', style: 'tartan', board: theme('clothes', 3) }],
-    ['money', '3', 'Cash in', 'Find three money words on one board.', 'Money Bags', { emblem: 'moneybag', style: 'banknote', board: theme('money', 3) }],
-    ['music', '3', 'Band practice', 'Find three music words on one board.', 'One-Hit Wonder', { emblem: 'note', style: 'staff', board: theme('music', 3) }],
-    ['home', '3', 'Home sweet home', "Find three things you'd find around a house on one board.", 'Homebody', { emblem: 'house', board: theme('home', 3) }],
-    ['tools', '2', 'Handy', 'Find two tools on one board.', 'Such a Tool', { emblem: 'hammer', style: 'wood', board: theme('tools', 2) }],
-    ['space', '2', 'Stargazer', 'Find two space words on one board.', 'Space Cadet', { emblem: 'planet', style: 'stars', board: theme('space', 2) }],
-    ['time', '3', 'About time', 'Find three time words on one board.', 'About Time', { emblem: 'hourglass', board: theme('time', 3) }],
-    ['numbers', '2', 'Count on it', 'Find two numbers on one board.', 'Count Me In', { board: theme('numbers', 2) }],
-    ['plants', '3', 'Green thumb', 'Find three plants on one board.', 'Green Thumb', { emblem: 'cactus', style: 'leaves', board: theme('plants', 3) }],
-    ['tales', '3', 'Once upon a time', 'Find three fairy tale words on one board.', 'Once Upon a Time', { emblem: 'castle', style: 'brocade', board: theme('tales', 3) }],
-    ['spooky', '3', 'Things that go bump', 'Find three spooky words on one board.', 'Boo!', { emblem: 'ghost', style: 'haunted', board: theme('spooky', 3) }],
-    ['sport', '4', 'Good sport', 'Find four sports words on one board.', 'Good Sport', { emblem: 'football', board: theme('sport', 4) }],
-    ['jobs', '2', 'Day job', 'Find two jobs on one board.', "Don't Quit Your Day Job", { emblem: 'briefcase', board: theme('jobs', 2) }],
-    ['feelings', '3', 'All the feels', 'Find three feelings on one board.', 'All the Feels', { emblem: 'heart', style: 'hearts', board: theme('feelings', 3) }],
-    ['school', '3', 'Back to school', 'Find three school words on one board.', "Teacher's Pet", { emblem: 'apple', style: 'ruled', board: theme('school', 3) }],
+    ['animals', '100', 'Zookeeper', 'Find 100 animals in all.', 'Zookeeper', { emblem: 'cat', style: 'leopard', need: 100, board: group('animals') }],
+    ['food', '150', 'Snack attack', 'Find 150 foods and drinks in all.', 'Snack Attack', { emblem: 'pizza', style: 'gingham', need: 150, board: group('food') }],
+    ['body', '50', 'Body language', 'Find 50 body parts in all.', 'Some Body', { emblem: 'skull', need: 50, board: group('body') }],
+    ['colors', '20', 'Paint box', 'Find 20 colors in all.', 'Colorful Character', { emblem: 'palette', style: 'paint', need: 20, board: group('colors') }],
+    ['family', '20', 'Family reunion', 'Find 20 relatives in all.', 'Black Sheep', { need: 20, board: group('family') }],
+    ['weather', '25', 'Under the weather', 'Find 25 weather words in all.', 'Under the Weather', { emblem: 'cloud', style: 'storm', need: 25, board: group('weather') }],
+    ['sea', '100', 'Shipshape', 'Find 100 words from the sea in all.', 'Old Salt', { emblem: 'anchor', style: 'waves', need: 100, board: group('sea') }],
+    ['clothes', '50', 'Dress code', 'Find 50 things you can wear in all.', 'Best Dressed', { emblem: 'tophat', style: 'tartan', need: 50, board: group('clothes') }],
+    ['money', '100', 'Cash in', 'Find 100 money words in all.', 'Money Bags', { emblem: 'moneybag', style: 'banknote', need: 100, board: group('money') }],
+    ['music', '75', 'Band practice', 'Find 75 music words in all.', 'One-Hit Wonder', { emblem: 'note', style: 'staff', need: 75, board: group('music') }],
+    ['home', '75', 'Home sweet home', "Find 75 things you'd find around a house in all.", 'Homebody', { emblem: 'house', need: 75, board: group('home') }],
+    ['tools', '25', 'Handy', 'Find 25 tools in all.', 'Such a Tool', { emblem: 'hammer', style: 'wood', need: 25, board: group('tools') }],
+    ['space', '10', 'Stargazer', 'Find 10 space words in all.', 'Space Cadet', { emblem: 'planet', style: 'stars', need: 10, board: group('space') }],
+    ['time', '60', 'About time', 'Find 60 time words in all.', 'About Time', { emblem: 'hourglass', need: 60, board: group('time') }],
+    ['numbers', '20', 'Count on it', 'Find 20 numbers in all.', 'Count Me In', { need: 20, board: group('numbers') }],
+    ['plants', '100', 'Green thumb', 'Find 100 plants in all.', 'Green Thumb', { emblem: 'cactus', style: 'leaves', need: 100, board: group('plants') }],
+    ['tales', '75', 'Once upon a time', 'Find 75 fairy tale words in all.', 'Once Upon a Time', { emblem: 'castle', style: 'brocade', need: 75, board: group('tales') }],
+    ['spooky', '31', 'Things that go bump', 'Find 31 spooky words in all.', 'Boo!', { emblem: 'ghost', style: 'haunted', need: 31, board: group('spooky') }],
+    ['sport', '150', 'Good sport', 'Find 150 sports words in all.', 'Good Sport', { emblem: 'football', need: 150, board: group('sport') }],
+    ['jobs', '9', 'Day job', 'Find 9 jobs in all.', "Don't Quit Your Day Job", { emblem: 'briefcase', need: 9, board: group('jobs') }],
+    ['feelings', '50', 'All the feels', 'Find 50 feelings in all.', 'All the Feels', { emblem: 'heart', style: 'hearts', need: 50, board: group('feelings') }],
+    ['school', '40', 'Back to school', 'Find 40 school words in all.', "Teacher's Pet", { emblem: 'apple', style: 'ruled', need: 40, board: group('school') }],
     ['opposites', '↔', 'Opposites attract', 'Find a pair of opposites on one board, like HOT and COLD.', 'Opposites Attract', {
       emblem: 'yinyang',
       style: 'split',
@@ -420,30 +429,30 @@ export const ACHIEVEMENTS: Achievement[] = [
     ['rude', '#!@', 'Potty mouth', "Find a word you wouldn't say in front of your gran.", 'Potty Mouth', { emblem: 'bubble', board: (b) => b.found.some((w) => RUDE.has(w)) }],
   ]),
   ...inSection('speed', [
-    ['quick', '6s', 'Quick draw', 'Find a word in the first 6 seconds, 20 times.', 'Quick Draw', { emblem: 'bolt', boards: 20, board: (b) => findTimes(b)[0] <= 6 }],
-    ['rapid', '3/6s', 'Rapid fire', 'Find three words within 6 seconds, on 10 boards.', 'Rapid Fire', { boards: 10, board: (b) => burst(b, 3, 6) }],
-    ['burst', '5/12s', 'Speed demon', 'Find five words within 12 seconds, on 25 boards.', 'Speed Demon', { emblem: 'rocket', style: 'speed', boards: 25, board: (b) => burst(b, 5, 12) }],
-    ['faststart', '10/45', 'Fast start', 'Find 10 words in the first 45 seconds, 3 times.', 'Fast Start', { emblem: 'stopwatch', boards: 3, board: (b) => (findTimes(b)[9] ?? Infinity) <= 45 }],
-    ['minute15', '15', 'Fast talker', 'Find 15 words within one minute, on 3 boards.', 'Fast Talker', { boards: 3, board: (b) => burst(b, 15, 60) }],
+    ['quick', '6s', 'Quick draw', 'Find a word in the first 6 seconds, 50 times.', 'Quick Draw', { emblem: 'bolt', need: 50, board: (b) => findTimes(b)[0] <= 6 }],
+    ['rapid', '3/6s', 'Rapid fire', 'Find three words within 6 seconds, on 25 boards.', 'Rapid Fire', { need: 25, board: (b) => burst(b, 3, 6) }],
+    ['burst', '5/12s', 'Speed demon', 'Find five words within 12 seconds, on 100 boards.', 'Speed Demon', { emblem: 'rocket', style: 'speed', need: 100, board: (b) => burst(b, 5, 12) }],
+    ['faststart', '10/45', 'Fast start', 'Find 10 words in the first 45 seconds, 10 times.', 'Fast Start', { emblem: 'stopwatch', need: 10, board: (b) => (findTimes(b)[9] ?? Infinity) <= 45 }],
+    ['minute15', '15', 'Fast talker', 'Find 15 words within one minute, on 15 boards.', 'Fast Talker', { need: 15, board: (b) => burst(b, 15, 60) }],
     ['minute20', '20', 'Twenty a minute', 'Find 20 words within one minute.', 'Auctioneer', { emblem: 'gavel', style: 'warp', board: (b) => burst(b, 20, 60) }],
-    ['steady', '20s', 'No dry spells', 'Play the whole clock and never go 20 seconds without a new word, 3 times.', 'Slow and Steady', {
+    ['steady', '20s', 'No dry spells', 'Play the whole clock and never go 20 seconds without a new word, 15 times.', 'Slow and Steady', {
       emblem: 'tortoise',
-      boards: 3, board: (b) => {
+      need: 15, board: (b) => {
         const t = [0, ...findTimes(b), b.seconds];
         return t.length > 7 && t.every((x, i) => !i || x - t[i - 1] <= 20);
       },
     }],
-    ['buzzer', '0:03', 'Buzzer beater', 'Find a word in the last 3 seconds.', 'Buzzer Beater', { emblem: 'bell', style: 'bulbs', board: (b) => findTimes(b).some((t) => t >= b.seconds - 3) }],
-    ['late', '0:20', 'Late bloomer', 'Find a word of 6+ letters in the last 20 seconds.', 'Late Bloomer', { board: (b) => b.found.some((w) => w.length >= 6 && (b.times?.[w] ?? -1) >= b.seconds - 20) }],
+    ['buzzer', '0:03', 'Buzzer beater', 'Find a word in the last 3 seconds, 10 times.', 'Buzzer Beater', { emblem: 'bell', style: 'bulbs', need: 10, board: (b) => findTimes(b).some((t) => t >= b.seconds - 3) }],
+    ['late', '0:20', 'Late bloomer', 'Find a word of 6+ letters in the last 20 seconds, 5 times.', 'Late Bloomer', { need: 5, board: (b) => b.found.some((w) => w.length >= 6 && (b.times?.[w] ?? -1) >= b.seconds - 20) }],
     ['opener', '1st', 'Big opener', 'Make your first word 6 letters or longer.', 'Big Opener', { board: (b) => !!b.times && b.found.some((w) => w.length >= 6 && b.times![w] === findTimes(b)[0]) }],
   ]),
   ...inSection('score', [
-    ['p20', '20', 'On the board', 'Score 20 points on a board, 5 times.', 'On the Board', { boards: 5, board: (b) => totalScore(b.found) >= 20 }],
-    ['p35', '35', 'Good haul', 'Score 35 points on a board, 15 times.', 'Good Haul', { boards: 15, board: (b) => totalScore(b.found) >= 35 }],
-    ['big-haul', '50+', 'Big haul', 'Score 50 points on a board, 5 times.', 'Long Hauler', { emblem: 'truck', style: 'gold', boards: 5, board: (b) => totalScore(b.found) >= 50 }],
-    ['w20', '20', 'Chatterbox', 'Find 20 words on one board, 20 times.', 'Chatterbox', { emblem: 'parrot', boards: 20, board: (b) => b.found.length >= 20 }],
-    ['w30', '30', 'Motormouth', 'Find 30 words on one board, 10 times.', 'Motormouth', { boards: 10, board: (b) => b.found.length >= 30 }],
-    ['w40', '40', 'Never shuts up', 'Find 40 words on one board, 3 times.', 'Never Shuts Up', { style: 'neon', boards: 3, board: (b) => b.found.length >= 40 }],
+    ['p20', '20', 'On the board', 'Score 20 points on a board, 5 times.', 'On the Board', { need: 5, board: (b) => totalScore(b.found) >= 20 }],
+    ['p35', '35', 'Good haul', 'Score 35 points on a board, 50 times.', 'Good Haul', { need: 50, board: (b) => totalScore(b.found) >= 35 }],
+    ['big-haul', '50+', 'Big haul', 'Score 50 points on a board, 15 times.', 'Long Hauler', { emblem: 'truck', style: 'gold', need: 15, board: (b) => totalScore(b.found) >= 50 }],
+    ['w20', '20', 'Chatterbox', 'Find 20 words on one board, 100 times.', 'Chatterbox', { emblem: 'parrot', need: 100, board: (b) => b.found.length >= 20 }],
+    ['w30', '30', 'Motormouth', 'Find 30 words on one board, 50 times.', 'Motormouth', { need: 50, board: (b) => b.found.length >= 30 }],
+    ['w40', '40', 'Never shuts up', 'Find 40 words on one board, 10 times.', 'Never Shuts Up', { style: 'neon', need: 10, board: (b) => b.found.length >= 40 }],
     ['words500', '500', 'Bookworm', 'Find 500 words in all.', 'Bookworm', { emblem: 'worm', ...reach(500, (f) => f.words) }],
     ['words2500', '2.5K', 'Librarian', 'Find 2,500 words in all.', 'The Librarian', { style: 'shelf', ...reach(2500, (f) => f.words) }],
     ['words10k', '10K', 'Walking dictionary', 'Find 10,000 words in all.', 'Walking Dictionary', { style: 'dictionary', ...reach(10000, (f) => f.words) }],
@@ -500,7 +509,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     ['blackjack', '21', 'Blackjack', 'Score exactly 21 points on a board.', 'Blackjack', { board: (b) => totalScore(b.found) === 21 }],
     ['answer', '42', 'The answer', 'Score exactly 42 points on a board.', 'The Answer to Everything', { emblem: 'alien', board: (b) => totalScore(b.found) === 42 }],
     ['dejavu', '=', 'Déjà vu', 'Get the same score on two daily boards in a row.', 'Déjà Vu', { count: (f) => f.days.filter((d, i) => i > 0 && d.score > 0 && d.score === f.days[i - 1].score).length }],
-    ['meta', 'WORD', 'A word about words', 'Find a word about words, like WORD, SPELL, READ or TILE.', 'Word Nerd', { board: (b) => has(b, /^(words?|letters?|spells?|spelled|speller|spelling|reads?|reader|tiles?|hoards?|vowels?|nouns?|verbs?|texts?|poems?|rhymes?|puns?|slang|adverb|syllable|sentence|prose|write[sr]?|wrote|written|dialect)$/) }],
+    ['meta', 'WORD', 'A word about words', 'Find 5 words about words, like WORD, SPELL, READ or TILE.', 'Word Nerd', { need: 5, board: (b) => matching(b, /^(words?|letters?|spells?|spelled|speller|spelling|reads?|reader|tiles?|hoards?|vowels?|nouns?|verbs?|texts?|poems?|rhymes?|puns?|slang|adverb|syllable|sentence|prose|write[sr]?|wrote|written|dialect)$/) }],
     ['random25', '25', 'Dice roller', 'Finish 25 timed random boards.', 'Dice Roller', { emblem: 'dice', ...every(25, (f) => f.randoms) }],
     ['random250', '250', 'Just one more', 'Finish 250 timed random boards.', 'Just One More', { style: 'dice', ...reach(250, (f) => f.randoms) }],
   ]),
@@ -517,13 +526,12 @@ export const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
 
 const BOARD_CHECKS = ACHIEVEMENTS.filter((a) => a.board);
 
-/** Which achievements one finished board counts toward (and which of COUNTERS it adds to). */
+/** What one finished board counts toward, among the `board` checks and COUNTERS. An id is there
+    more than once if the board adds more than 1 to it (say, three animals). */
 export function boardHits(b: PlayedBoard): string[] {
-  if (!b.seconds) return BOARD_CHECKS.filter((a) => a.untimed && a.board!(b)).map((a) => a.id);
-  return [
-    ...BOARD_CHECKS.filter((a) => a.board!(b)).map((a) => a.id),
-    ...Object.keys(COUNTERS).filter((k) => COUNTERS[k](b)),
-  ];
+  const add = (id: string, check: (b: PlayedBoard) => boolean | number) => Array<string>(Number(check(b))).fill(id);
+  if (!b.seconds) return BOARD_CHECKS.filter((a) => a.untimed).flatMap((a) => add(a.id, a.board!));
+  return [...BOARD_CHECKS.flatMap((a) => add(a.id, a.board!)), ...Object.entries(COUNTERS).flatMap(([id, check]) => add(id, check))];
 }
 
 // ------------------------------------------------------------------ player cards

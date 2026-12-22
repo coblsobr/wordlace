@@ -6,7 +6,7 @@ import type { Badge, PlayerCard, PlayerProfile, ThemeUnlock, Wardrobe } from '..
 import { addDays, totalScore } from '../../shared/game.ts';
 import {
   ACHIEVEMENTS, BY_ID, boardHits, DEFAULT_CARD, type Facts, FREE_EMBLEMS, FREE_STYLES, FREE_TITLES, type MatchFact, type PlayedBoard,
-  type RoundFact, type SavedCard, SECTIONS,
+  type RoundFact, type SavedCard, SECTIONS, titleText,
 } from './achievements.ts';
 import { type Ctx, friendIds, readCard } from './context.ts';
 import { badRequest } from './http.ts';
@@ -216,7 +216,7 @@ export function badgesFor(ctx: Ctx, userId: number): Badge[] {
   ctx.db.tx(() => {
     for (const a of ACHIEVEMENTS) {
       const row = stored.get(a.id);
-      const counted = a.collect ? (earned >= a.collect ? 1 : 0) : a.count ? a.count(facts) : Math.floor((hits.get(a.id) ?? 0) / (a.boards ?? 1));
+      const counted = a.collect ? (earned >= a.collect ? 1 : 0) : a.count ? a.count(facts) : Math.floor((hits.get(a.id) ?? 0) / (a.need ?? 1));
       let count = row?.count ?? 0;
       let at = row?.earned_at ?? null;
       if (counted > count) {
@@ -233,7 +233,7 @@ export function badgesFor(ctx: Ctx, userId: number): Badge[] {
       if (count === 0) {
         if (a.collect) badge.progress = { have: Math.min(earned, a.collect), need: a.collect };
         else if (a.progress) badge.progress = a.progress(facts);
-        else if (a.boards) badge.progress = { have: hits.get(a.id) ?? 0, need: a.boards };
+        else if (a.need) badge.progress = { have: hits.get(a.id) ?? 0, need: a.need };
       }
       out.push(badge);
     }
@@ -258,7 +258,8 @@ function earnedIds(ctx: Ctx, userId: number): Set<string> {
 
 function savedCard(ctx: Ctx, userId: number): SavedCard {
   const row = ctx.db.one<{ card: string | null }>('SELECT card FROM users WHERE id = ?', userId);
-  return { ...DEFAULT_CARD, ...(row?.card ? JSON.parse(row.card) : {}) };
+  const card: SavedCard = { ...DEFAULT_CARD, ...(row?.card ? JSON.parse(row.card) : {}) };
+  return titleText(card.title) ? card : { ...card, title: DEFAULT_CARD.title };
 }
 
 /** Every title, emblem and background, whether you have it, and how to get it. */
@@ -282,9 +283,10 @@ export function saveCard(ctx: Ctx, userId: number, body: unknown): PlayerCard {
   for (const k of ['title', 'emblem', 'style'] as const) if (typeof b[k] === 'string') next[k] = b[k];
   const mine = earnedIds(ctx, userId);
   const has = (ok: (a: (typeof ACHIEVEMENTS)[number]) => boolean) => ACHIEVEMENTS.some((a) => ok(a) && mine.has(a.id));
-  if (!(next.title in FREE_TITLES) && !(BY_ID.has(next.title) && mine.has(next.title))) throw badRequest("You haven't unlocked that title yet");
-  if (!FREE_EMBLEMS.includes(next.emblem) && !has((a) => a.emblem === next.emblem)) throw badRequest("You haven't unlocked that emblem yet");
-  if (!FREE_STYLES.includes(next.style) && !has((a) => a.style === next.style)) throw badRequest("You haven't unlocked that background yet");
+  // (Only what's being changed: a piece already on the card stays, even if its achievement has since been replaced.)
+  if ('title' in b && !(next.title in FREE_TITLES) && !(BY_ID.has(next.title) && mine.has(next.title))) throw badRequest("You haven't unlocked that title yet");
+  if ('emblem' in b && !FREE_EMBLEMS.includes(next.emblem) && !has((a) => a.emblem === next.emblem)) throw badRequest("You haven't unlocked that emblem yet");
+  if ('style' in b && !FREE_STYLES.includes(next.style) && !has((a) => a.style === next.style)) throw badRequest("You haven't unlocked that background yet");
   const json = JSON.stringify({ title: next.title, emblem: next.emblem, style: next.style });
   ctx.db.run('UPDATE users SET card = ? WHERE id = ?', json, userId);
   return readCard(json)!;

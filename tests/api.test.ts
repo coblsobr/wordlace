@@ -440,9 +440,8 @@ test('badges: counted every time, from saved games, never counted down', async (
   await ok(b.token, 'POST', `/daily/${day}/finish`, { words: [] });
 
   mine = await get(a.token);
-  assert.equal(mine.get('quarter')!.count, 1, 'a third of the words is more than a quarter');
-  assert.ok(mine.get('quarter')!.earnedAt);
-  assert.equal(mine.get('half')!.count, 0, 'but not half');
+  assert.deepEqual([mine.get('quarter')!.count, mine.get('quarter')!.progress], [0, { have: 1, need: 4 }], 'a third of the words is more than a quarter');
+  assert.equal(mine.get('t-terminal')!.count, 0, 'but not half');
   assert.equal(mine.get('long')!.count, found.some((w) => w.length >= 7) ? 1 : 0);
   assert.equal(mine.get('only-you')!.count, 1, 'b found nothing, so every word was only a');
   assert.equal(mine.get('regular')!.progress?.have, 1);
@@ -464,8 +463,9 @@ test('badges: counted every time, from saved games, never counted down', async (
   await ok(b.token, 'POST', `/rounds/${rid}/finish`, { words: [] });
   mine = await get(a.token);
   assert.equal(mine.get('first-win')!.count, 1, 'won the game');
-  assert.equal(mine.get('quarter')!.count, 2, 'the daily board and the round board');
-  assert.equal(mine.get('half')!.count, 1);
+  assert.equal(mine.get('quarter')!.progress!.have, 2, 'the daily board and the round board');
+  assert.equal(mine.get('t-terminal')!.count, 1, 'half of a 3:00 board');
+  assert.equal(mine.get('whole')!.count, 1, 'and all of it');
   assert.equal(mine.get('threes')!.count, 1, 'every word on the round board');
   assert.deepEqual(mine.get('champion')!.progress, { have: 1, need: 5 });
   assert.equal((await get(b.token)).get('first-win')!.count, 0);
@@ -491,7 +491,7 @@ test('badges: counted every time, from saved games, never counted down', async (
   assert.equal(st.bests.round?.value, roundWords.reduce((n, w) => n + wordScore(w), 0), 'every word was only a');
 });
 
-test('achievements: ids, titles and card pieces are unique, and none asks for more than half a board', () => {
+test('achievements: ids, titles and card pieces are unique', () => {
   const unique = (xs: (string | undefined)[], what: string) => {
     const got = xs.filter(Boolean);
     assert.equal(new Set(got).size, got.length, what);
@@ -516,7 +516,7 @@ test('themes: each one but the original has an achievement, and none needs other
     days: Array.from({ length: 14 }, (_, i) => ({ day: `2026-01-${String(i + 1).padStart(2, '0')}`, score: 20 })),
     runs: [14], onlyYouDays: 0, onlyFiveDays: 0, topDays: 0, friends: 0, hosted: 0, wins: 0, matches: [], rounds: [],
     words: 5000, points: 9000, randoms: 60, vocab: 900, letters: new Set('abc'),
-    hits: new Map([['_random10', 50], ['_spooky', 13], ['_silent', 5], ['_seven', 5], ['_food', 20]]),
+    hits: new Map([['_random10', 50], ['_spooky', 13], ['_silent', 5], ['_seven', 5], ['_food', 20], ['_half', 1]]),
   };
   for (const a of locked) assert.ok(a.board || a.count!(alone) >= 1, a.id);
 });
@@ -547,8 +547,9 @@ test('themes: what unlocks them', () => {
   assert.ok(!earns('t-steampunk', board(w(9, 3), { ...std, ...at(w(9, 3), 20) })), 'only 3 a minute');
   assert.ok(earns('t-western', board(w(4, 3), std)));
   assert.ok(!earns('t-western', board(w(4, 3), { ...std, ...at(w(4, 3), 5) })));
-  assert.ok(earns('t-terminal', board(w(25, 3), { ...std, tries: ['qqq'], times: { ...at(w(25, 3), 4).times, qqq: 1 } })));
-  assert.ok(!earns('t-terminal', board(w(25, 3), { ...std, tries: ['qqq'], times: { ...at(w(25, 3), 4).times, qqq: 50 } })));
+  assert.ok(earns('_half', board(w(30, 3), { ...std, all: [...w(30, 3), ...Array(30).fill('zzz')] })), '30 of 60');
+  assert.ok(!earns('_half', board(w(30, 3), { ...std, all: [...w(30, 3), ...Array(31).fill('zzz')] })), '30 of 61');
+  assert.ok(!earns('_half', board(w(30, 3), { size: 4, seconds: 90, all: w(30, 3) })), 'only at 3:00');
   assert.ok(earns('_food', board(['pie'], std)));
   for (const x of ['knee', 'wrap', 'lamb', 'sigh', 'sign', 'talk', 'whole', 'thistle', 'gnat']) assert.ok(earns('_silent', board([x], std)), x);
   for (const x of ['cat', 'whoa', 'iamb', 'king', 'stale', 'insignia', 'realm']) assert.ok(!earns('_silent', board([x], std)), x);
@@ -563,7 +564,7 @@ test('themes: what unlocks them', () => {
   assert.ok(earns('t-synthwave', board(w(15, 3))));
   assert.ok(!earns('t-synthwave', board(w(15, 3), std)), 'only at 1:30');
 
-  // Two work with any timer. With none, they're all a board can earn, whatever else it has on it.
+  // Some work with any timer. With none, they're all a board can earn, whatever else it has on it.
   assert.deepEqual(boardHits(board(w(60, 4), { size: 5, seconds: 0, tries: ['qqq'] })), ['t-tiki']);
   assert.deepEqual(boardHits(board(w(30, 4), { seconds: 0 })), ['t-retropc']);
   assert.ok(earns('t-tiki', board(w(60, 4), five)));
@@ -584,12 +585,37 @@ test('achievements: one great game does not unlock a pile of them', () => {
     const hits = boardHits({
       kind: 'daily', size: 4, seconds: 180, tiles: b.tiles, all: b.words, found, tries: [], times: Object.fromEntries(found.map((w, k) => [w, 2 + k * 3.9])),
     });
-    return ACHIEVEMENTS.filter((a) => a.board && !a.boards && hits.includes(a.id));
+    return ACHIEVEMENTS.filter((a) => a.board && !a.need && hits.includes(a.id));
   });
   const average = (n: number[]) => n.reduce((x, y) => x + y, 0) / n.length;
-  assert.ok(average(piles.map((p) => p.length)) <= 12, `${average(piles.map((p) => p.length))} achievements`);
-  for (const p of piles) assert.ok(p.filter((a) => a.theme).length <= 3, p.map((a) => a.id).join(' '));
-  assert.ok(average(piles.map((p) => p.filter((a) => a.theme).length)) <= 1.5);
+  assert.ok(average(piles.map((p) => p.length)) <= 5, `${average(piles.map((p) => p.length))} achievements`);
+  for (const p of piles) assert.ok(p.filter((a) => a.theme).length <= 2, p.map((a) => a.id).join(' '));
+});
+
+test('achievements: they keep coming one or two at a time, however well you play', () => {
+  // 60 rounds of 25 to 45 words, a third of them without a wrong try.
+  const sums = new Map<string, number>();
+  const had = new Set<string>();
+  const perRound = Array.from({ length: 60 }, (_, i) => {
+    const b = generateBoard(`season-${i}`, 4, dict);
+    const found = b.words
+      .filter((w, k) => dict.isCommon(w) && (w.length <= 4 || k % (w.length === 5 ? 2 : 6) === 0))
+      .sort((x, y) => (hashWord('order', x) < hashWord('order', y) ? -1 : 1))
+      .slice(0, 25 + ((i * 7) % 21));
+    const gap = 176 / found.length;
+    const times: Record<string, number> = Object.fromEntries(found.map((w, k) => [w, 2 + k * gap + (k % 3) * 0.5]));
+    const tries = i % 3 ? ['zzq'] : [];
+    if (tries.length) times.zzq = 90;
+    for (const h of boardHits({ kind: 'daily', size: 4, seconds: 180, tiles: b.tiles, all: b.words, found, tries, times })) sums.set(h, (sums.get(h) ?? 0) + 1);
+    const fresh = ACHIEVEMENTS.filter((a) => a.board && !had.has(a.id) && (sums.get(a.id) ?? 0) >= (a.need ?? 1));
+    fresh.forEach((a) => had.add(a.id));
+    return fresh.map((a) => a.id);
+  });
+  const show = perRound.map((r, i) => `${i + 1}: ${r.join(' ')}`).filter((r) => r.split(' ').length > 4).join('\n');
+  const later = perRound.slice(1);
+  assert.ok(later.reduce((n, r) => n + r.length, 0) / later.length <= 1.3, show);
+  assert.ok(later.filter((r) => r.length >= 4).length <= 3, show);
+  assert.ok(later.every((r) => r.length <= 5), show);
 });
 
 test('achievements: ones that take several boards count up to it', async () => {
@@ -628,8 +654,7 @@ test('achievements: what one board earns', () => {
   assert.ok(earns('row10', board([...ten, 'ate'], { tries: ['dgo'], times: { ...Object.fromEntries([...ten, 'ate'].map((w, i) => [w, i * 5])), dgo: 52 } })), 'ten, then a miss');
   assert.ok(!earns('row10', board(ten, { tries: ['dgo'], times: { ...Object.fromEntries(ten.map((w, i) => [w, i * 5])), dgo: 22 } })), 'a miss in the middle');
 
-  assert.ok(earns('animals', board(ten)));
-  assert.ok(!earns('animals', board(ten.slice(1))));
+  assert.equal(boardHits(board(ten)).filter((h) => h === 'animals').length, 4, 'one for each animal');
   assert.ok(earns('opposites', board(ten)), 'sun and moon');
   assert.ok(earns('scramble3', board(['eat', 'tea', 'ate'])));
   assert.ok(earns('growth', board(['art', 'tart', 'start', 'starts'])));
@@ -708,34 +733,40 @@ test('player cards: unlocked by achievements, shown to other players', async () 
   const get = async () => new Map((await ok<{ badges: Badge[] }>(a.token, 'GET', '/me/badges')).badges.map((x) => [x.id, x]));
   const w = await ok<Wardrobe>(a.token, 'GET', '/me/card');
   assert.equal(w.titles.filter((t) => t.unlocked).length, 3, 'a few to start with');
-  assert.equal((await call(a.token, 'POST', '/me/card', { title: 'clean10' })).status, 400, 'still locked');
-  assert.equal((await call(a.token, 'POST', '/me/card', { emblem: 'soap' })).status, 400);
+  assert.equal((await call(a.token, 'POST', '/me/card', { title: 'clean-quarter' })).status, 400, 'still locked');
+  assert.equal((await call(a.token, 'POST', '/me/card', { emblem: 'halo' })).status, 400);
   assert.equal((await call(a.token, 'POST', '/me/card', { style: 'nonsense' })).status, 400);
 
-  // A daily board with no wrong tries (and one word the server knows isn't a word).
+  // A quarter of a daily board's words with no wrong tries (and one word the server knows isn't a word).
   const day = new Date(clock).toISOString().slice(0, 10);
   const s = await ok<PlaySession>(a.token, 'POST', `/daily/${day}/start`);
-  const words = dict.solve(s.board.tiles, 4).slice(-12);
-  const times = Object.fromEntries(words.map((x, i) => [x, i * 4 + 3]));
+  const every = dict.solve(s.board.tiles, 4);
+  const words = every.slice(-Math.ceil(every.length / 4));
+  const times = Object.fromEntries(words.map((x, i) => [x, i * 2 + 3]));
   await ok(a.token, 'POST', `/daily/${day}/words`, { words: words.slice(0, 5), tries: [], times });
   await ok(a.token, 'POST', `/daily/${day}/finish`, { words, tries: [], times });
   let mine = await get();
-  assert.equal(mine.get('row10')!.count, 1);
-  assert.deepEqual([mine.get('clean10')!.count, mine.get('clean10')!.progress], [0, { have: 1, need: 5 }]);
+  assert.deepEqual(mine.get('clean10')!.progress, { have: 1, need: 10 });
   assert.equal(mine.get('quick')!.progress!.have, 1);
-  assert.equal((await call(a.token, 'POST', '/me/card', { title: 'clean10' })).status, 400, 'not until the fifth');
   for (let i = 0; i < 4; i++) await ok(a.token, 'POST', '/me/random', { id: `card-${i}`, size: 4, seconds: 180, tiles: s.board.tiles, words, tries: [], times });
   mine = await get();
-  assert.equal(mine.get('clean10')!.count, 1);
-  assert.equal(mine.get('clean10')!.unlocks.title, 'Squeaky Clean');
+  assert.equal(mine.get('clean-quarter')!.count, 5);
+  assert.equal(mine.get('clean-quarter')!.unlocks.title, 'Flawless');
 
-  const saved = await ok<{ user: { card: { title: string; emblem: string } } }>(a.token, 'POST', '/me/card', { title: 'clean10', emblem: 'soap' });
-  assert.deepEqual(saved.user.card, { title: 'Squeaky Clean', emblem: 'soap', style: 'felt' });
+  const saved = await ok<{ user: { card: { title: string; emblem: string } } }>(a.token, 'POST', '/me/card', { title: 'clean-quarter', emblem: 'halo' });
+  assert.deepEqual(saved.user.card, { title: 'Flawless', emblem: 'halo', style: 'felt' });
   const seen = await ok<PlayerProfile>(b.token, 'GET', `/users/${a.user.id}/card`);
-  assert.equal(seen.user.card?.title, 'Squeaky Clean');
+  assert.equal(seen.user.card?.title, 'Flawless');
   assert.equal(seen.stats.games, 1);
   assert.equal(seen.stats.earned, [...mine.values()].filter((x) => x.count).length);
-  assert.equal((await ok<MeResponse>(a.token, 'GET', '/auth/me')).user.card?.emblem, 'soap');
+  assert.equal((await ok<MeResponse>(a.token, 'GET', '/auth/me')).user.card?.emblem, 'halo');
+
+  // A card made with pieces from an achievement that has since been replaced still works, and can still be changed.
+  ctx.db.run('UPDATE users SET card = ? WHERE id = ?', JSON.stringify({ title: 'half', emblem: 'mask', style: 'tape' }), a.user.id);
+  assert.deepEqual((await ok<MeResponse>(a.token, 'GET', '/auth/me')).user.card, { title: 'Word Hunter', emblem: 'mask', style: 'tape' });
+  const changed = await ok<{ user: { card: unknown } }>(a.token, 'POST', '/me/card', { style: 'navy' });
+  assert.deepEqual(changed.user.card, { title: 'Word Hunter', emblem: 'mask', style: 'navy' });
+  assert.equal((await call(a.token, 'POST', '/me/card', { emblem: 'mask' })).status, 400, 'but not picked again');
 
   // The same words from an app that doesn't send timings can't count as flawless.
   await ok(b.token, 'POST', `/daily/${day}/start`);
@@ -749,7 +780,7 @@ test('player cards: unlocked by achievements, shown to other players', async () 
   mine = await get();
   assert.equal(mine.get('quick')!.progress!.have, 6, 'sent twice, counted once');
   assert.equal(mine.get('random25')!.progress!.have, 5);
-  assert.equal(mine.get('words500')!.progress!.have, 72);
+  assert.equal(mine.get('words500')!.progress!.have, words.length * 6);
 
   // With no timer, a board counts for the achievements that allow it and nothing else.
   assert.equal((await call(a.token, 'POST', '/me/random', { ...board, id: 'random-x', seconds: 60 })).status, 400);
@@ -768,6 +799,6 @@ test('player cards: unlocked by achievements, shown to other players', async () 
   mine = await get();
   assert.equal(mine.get('t-retropc')!.unlocks.theme, 'retropc');
   assert.equal(mine.get('clean20')!.count, 0, 'not on a board with no timer');
-  assert.equal(mine.get('words500')!.progress!.have, 72, 'nor toward totals');
+  assert.equal(mine.get('words500')!.progress!.have, words.length * 6, 'nor toward totals');
   assert.equal((await call(a.token, 'POST', '/me/random', { ...board, id: 'random-3', tiles: Array(16).fill('E') })).status, 400);
 });

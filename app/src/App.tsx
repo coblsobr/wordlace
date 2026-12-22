@@ -20,6 +20,7 @@ import { RandomGamePage } from './pages/RandomGame';
 import { RandomMode } from './pages/RandomMode';
 import { RoundPlay } from './pages/RoundPlay';
 import { RoundRevealPage } from './pages/RoundReveal';
+import { catchUpBadges } from './badges';
 import { sendOldBoards, sendRandomBoards } from './randomSync';
 
 const TABS = [
@@ -80,7 +81,7 @@ function Shell() {
   const id = user?.id;
   useEffect(() => {
     if (!id) return;
-    void sendRandomBoards().then(sendOldBoards);
+    void sendRandomBoards().then(sendOldBoards).then(catchUpBadges);
     const retry = () => void sendRandomBoards();
     window.addEventListener('online', retry);
     return () => window.removeEventListener('online', retry);

@@ -44,7 +44,7 @@ export const USER_COLUMNS = 'id, username, color, card';
 export function readCard(json: string | null): PlayerCard | null {
   if (!json) return null;
   const c = { ...DEFAULT_CARD, ...JSON.parse(json) };
-  return { title: titleText(c.title), emblem: c.emblem, style: c.style };
+  return { title: titleText(c.title) ?? titleText(DEFAULT_CARD.title), emblem: c.emblem, style: c.style };
 }
 
 export function toUser(row: UserRow): UserSummary {

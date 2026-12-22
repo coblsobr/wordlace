@@ -1,9 +1,8 @@
 // Every achievement, by kind: how to earn it, how often you have, and what it adds to your card.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { Badge } from '../../../shared/api';
 import { useMe } from '../auth';
-import { markSeen, Medal, ThemeChip } from '../badges';
+import { type BadgeList, markSeen, Medal, ThemeChip } from '../badges';
 import { Background, Emblem } from '../cards/art';
 import { Icon } from '../components/icons';
 import { ErrorBox, PageHeader, Segmented, Spinner } from '../components/ui';
@@ -13,12 +12,12 @@ type Show = 'all' | 'earned' | 'locked';
 
 export function Achievements() {
   const me = useMe();
-  const res = useApi<{ badges: Badge[]; sections?: { id: string; name: string }[] }>('/me/badges');
+  const res = useApi<BadgeList>('/me/badges');
   const [show, setShow] = useState<Show>('all');
   // Ones you haven't seen yet get a "New" tag this once.
   const [fresh, setFresh] = useState<Map<string, boolean>>(new Map());
   useEffect(() => {
-    if (res.data) setFresh((f) => new Map([...f, ...markSeen(res.data!.badges)]));
+    if (res.data) setFresh((f) => new Map([...f, ...markSeen(res.data!)]));
   }, [res.data]);
 
   if (!res.data) {

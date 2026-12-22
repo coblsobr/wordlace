@@ -11,6 +11,7 @@ import { useToast } from './components/ui';
 import { THEMES } from './theme';
 
 const SEEN = 'wl.badges.seen';
+const RULES_SEEN = 'wl.badges.rules';
 
 /** What this phone last saw: how many times each badge had been earned. */
 function readSeen(): Record<string, number> | null {
@@ -25,13 +26,27 @@ function readSeen(): Record<string, number> | null {
   }
 }
 
-/** Remembers these counts as seen; returns the badges earned since last time (true: for the first time). */
-export function markSeen(badges: Badge[]): Map<string, boolean> {
+/** What /me/badges sends. */
+export interface BadgeList {
+  badges: Badge[];
+  sections?: { id: string; name: string }[];
+  /** Which version of the rules these were worked out with. */
+  rules?: number;
+}
+
+const rulesChanged = ({ rules }: BadgeList) => rules !== undefined && localStorage.getItem(RULES_SEEN) !== String(rules);
+
+/** Remembers these counts as seen; returns the badges earned since last time (true: for the first
+    time). After a change of rules, what your past games have earned under the new ones isn't news. */
+export function markSeen(list: BadgeList): Map<string, boolean> {
+  const { badges } = list;
   const earned = badges.filter((b) => b.count > 0);
   const seen = readSeen();
   // The first time on this phone, only badges first earned in the last few minutes count as news.
-  const fresh = earned.filter((b) => (seen ? b.count > (seen[b.id] ?? 0) : b.earnedAt! > Date.now() - 10 * 60_000));
+  const caughtUp = !!seen && rulesChanged(list);
+  const fresh = caughtUp ? [] : earned.filter((b) => (seen ? b.count > (seen[b.id] ?? 0) : b.earnedAt! > Date.now() - 10 * 60_000));
   try {
+    if (list.rules !== undefined) localStorage.setItem(RULES_SEEN, String(list.rules));
     localStorage.setItem(SEEN, JSON.stringify(Object.fromEntries(earned.map((b) => [b.id, b.count]))));
   } catch {
     // not saved: they may be announced again
@@ -39,14 +54,19 @@ export function markSeen(badges: Badge[]): Map<string, boolean> {
   return new Map(fresh.map((b) => [b.id, !seen?.[b.id]]));
 }
 
-async function fetchNew(): Promise<(Badge & { first: boolean })[]> {
-  const { badges } = await get<{ badges: Badge[] }>('/me/badges');
-  const fresh = markSeen(badges);
-  return badges.filter((b) => fresh.has(b.id)).map((b) => ({ ...b, first: fresh.get(b.id)! }));
+/** When the app opens: if the rules have changed, catches up before a game can get the credit. */
+export async function catchUpBadges(): Promise<void> {
+  const list = await get<BadgeList>('/me/badges').catch(() => null);
+  if (list && readSeen() && rulesChanged(list)) markSeen(list);
 }
 
-/** "Quarter hoard", or "Quarter hoard ×3" once you've earned it more than once. */
-const named = (b: Badge) => (b.count > 1 ? `${b.name} ×${b.count}` : b.name);
+/** Badges earned for the first time since this phone last looked. Ones earned again only count up
+    on the Achievements page: a good game repeats a dozen, and that isn't news. */
+async function fetchNew(): Promise<Badge[]> {
+  const list = await get<BadgeList>('/me/badges');
+  const fresh = markSeen(list);
+  return list.badges.filter((b) => fresh.get(b.id));
+}
 
 /** Call after something that might earn a badge (adding a friend, starting a match). The
     news waits a moment so it doesn't cover the message about the action itself. */
@@ -57,7 +77,7 @@ export function useBadgeCheck() {
       setTimeout(() => {
         fetchNew()
           .then((fresh) => {
-            if (fresh.length) toast(`Achievement${fresh.length > 1 ? 's' : ''}: ${fresh.slice(0, 2).map(named).join(', ')}${fresh.length > 2 ? ` and ${fresh.length - 2} more` : ''}`);
+            if (fresh.length) toast(`Achievement${fresh.length > 1 ? 's' : ''}: ${fresh.slice(0, 2).map((b) => b.name).join(', ')}${fresh.length > 2 ? ` and ${fresh.length - 2} more` : ''}`);
           })
           .catch(() => {});
       }, delayMs);
@@ -111,18 +131,15 @@ function Unlocked({ badge }: { badge: Badge }) {
   );
 }
 
-/** New themes first, then other first-time ones, then ones earned again. */
-const rank = (b: Badge & { first: boolean }) => (b.first ? (b.unlocks.theme ? 2 : 1) : 0);
-
 /** Shown on a results page: what that game just earned. `after` is
     something to wait for first (sending the board in). */
 export function NewBadges({ after }: { after?: Promise<unknown> }) {
-  const [fresh, setFresh] = useState<(Badge & { first: boolean })[]>([]);
+  const [fresh, setFresh] = useState<Badge[]>([]);
   useEffect(() => {
     let gone = false;
     Promise.resolve(after)
       .then(() => (gone ? [] : fetchNew()))
-      .then((f) => !gone && setFresh([...f].sort((a, b) => rank(b) - rank(a))))
+      .then((f) => !gone && setFresh([...f].sort((a, b) => Number(!!b.unlocks.theme) - Number(!!a.unlocks.theme))))
       .catch(() => {});
     return () => {
       gone = true;
@@ -136,10 +153,10 @@ export function NewBadges({ after }: { after?: Promise<unknown> }) {
         <div key={b.id} className="new-badge">
           <Medal badge={b} />
           <div className="grow">
-            <div className="new-badge-kicker">{!b.first ? `Earned again ×${b.count}` : b.unlocks.theme ? 'New theme unlocked' : 'New achievement'}</div>
+            <div className="new-badge-kicker">{b.unlocks.theme ? 'New theme unlocked' : 'New achievement'}</div>
             <div className="new-badge-name">{b.name}</div>
             <div className="new-badge-desc">{b.description}</div>
-            {b.first && <Unlocked badge={b} />}
+            <Unlocked badge={b} />
           </div>
         </div>
       ))}
