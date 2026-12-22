@@ -20,7 +20,7 @@ import { RandomGamePage } from './pages/RandomGame';
 import { RandomMode } from './pages/RandomMode';
 import { RoundPlay } from './pages/RoundPlay';
 import { RoundRevealPage } from './pages/RoundReveal';
-import { sendRandomBoards } from './randomSync';
+import { sendOldBoards, sendRandomBoards } from './randomSync';
 
 const TABS = [
   { to: '/', icon: 'today', label: 'Today', end: true },
@@ -80,7 +80,7 @@ function Shell() {
   const id = user?.id;
   useEffect(() => {
     if (!id) return;
-    void sendRandomBoards();
+    void sendRandomBoards().then(sendOldBoards);
     const retry = () => void sendRandomBoards();
     window.addEventListener('online', retry);
     return () => window.removeEventListener('online', retry);

@@ -100,6 +100,7 @@ export const STYLES: Record<string, CardStyle> = {
 
   // the clock
   speed: { name: 'Speed lines', bg: 'radial-gradient(circle at 74% 50%,rgba(255,255,255,.85),transparent 26%),repeating-conic-gradient(from 0deg at 74% 50%,#e2402f 0 5deg,#ff8a3c 5deg 9deg,#c7291b 9deg 14deg)' },
+  warp: { name: 'Warp speed', bg: 'radial-gradient(circle at 50% 50%,#fff 0 3%,rgba(150,205,255,.6) 9%,transparent 34%),repeating-conic-gradient(from 3deg at 50% 50%,#070b2a 0 4deg,#3a62ff 4.6deg 5deg,#070b2a 5.6deg 9deg,#b6dcff 9.4deg 9.7deg,#070b2a 10.200deg 14deg,#8b5cff 14.500deg 14.900deg,#070b2a 15.500deg 18deg)' },
   bulbs: { name: 'Marquee', move: 'chase', bg: `${art(20, 92, bulb(10, 7) + bulb(10, 85))},linear-gradient(90deg,rgba(0,0,0,.25),transparent 20% 80%,rgba(0,0,0,.25)),repeating-linear-gradient(90deg,#8e1420 0 16px,#a81d2b 16px 32px)` },
 
   // totals

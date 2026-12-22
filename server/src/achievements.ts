@@ -134,7 +134,7 @@ const reversed = (w: string) => [...w].reverse().join('');
 const clean = (b: PlayedBoard, words: number) => !!b.times && b.tries.length === 0 && b.found.length >= words;
 
 /** When each word was found, in order. */
-const findTimes = (b: PlayedBoard) =>
+const findTimes = (b: Pick<PlayedBoard, 'found' | 'times'>) =>
   b.found.map((w) => b.times?.[w]).filter((t): t is number => t !== undefined).sort((x, y) => x - y);
 
 /** Longest run of words with no wrong try in between. */
@@ -151,11 +151,19 @@ function rightInARow(b: PlayedBoard): number {
   return top;
 }
 
-/** Were n words found within any `secs` seconds? */
-function burst(b: PlayedBoard, n: number, secs: number): boolean {
+/** The most words found within any `secs` seconds. */
+export function mostWithin(b: Pick<PlayedBoard, 'found' | 'times'>, secs: number): number {
   const t = findTimes(b);
-  return t.some((_, i) => i + n - 1 < t.length && t[i + n - 1] - t[i] <= secs);
+  let top = 0;
+  for (let from = 0, i = 0; i < t.length; i++) {
+    while (t[i] - t[from] > secs) from++;
+    top = Math.max(top, i - from + 1);
+  }
+  return top;
 }
+
+/** Were n words found within any `secs` seconds? */
+const burst = (b: PlayedBoard, n: number, secs: number) => mostWithin(b, secs) >= n;
 
 /** Longest chain that adds one letter at a time to the front or back: ART, TART, START, STARTS. */
 function growth(words: string[]): number {
@@ -406,6 +414,8 @@ export const ACHIEVEMENTS: Achievement[] = [
     ['rapid', '3/6s', 'Rapid fire', 'Find three words within 6 seconds.', 'Rapid Fire', { board: (b) => burst(b, 3, 6) }],
     ['burst', '5/12s', 'Speed demon', 'Find five words within 12 seconds.', 'Speed Demon', { emblem: 'rocket', style: 'speed', board: (b) => burst(b, 5, 12) }],
     ['faststart', '10/45', 'Fast start', 'Find 10 words in the first 45 seconds.', 'Fast Start', { emblem: 'stopwatch', board: (b) => (findTimes(b)[9] ?? Infinity) <= 45 }],
+    ['minute15', '15', 'Fast talker', 'Find 15 words within one minute.', 'Fast Talker', { board: (b) => burst(b, 15, 60) }],
+    ['minute20', '20', 'Twenty a minute', 'Find 20 words within one minute.', 'Auctioneer', { emblem: 'gavel', style: 'warp', board: (b) => burst(b, 20, 60) }],
     ['steady', '20s', 'No dry spells', 'Play the whole clock and never go 20 seconds without a new word.', 'Slow and Steady', {
       emblem: 'tortoise',
       board: (b) => {

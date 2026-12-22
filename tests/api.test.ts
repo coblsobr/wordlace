@@ -599,8 +599,57 @@ test('achievements: what one board earns', () => {
   assert.ok(earns('buzzer', board(['cat'], { times: { cat: 178 } })));
   assert.ok(earns('rapid', board(['cat', 'dog', 'hen'], { times: { cat: 50, dog: 53, hen: 55.5 } })));
   assert.ok(earns('steady', board(Array.from({ length: 9 }, (_, i) => `w${i}`), { times: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`w${i}`, 18 * (i + 1)])) })));
+  const twenty = (gap: number) => { const ws = Array.from({ length: 20 }, (_, i) => `w${i}`); return board(ws, { times: Object.fromEntries(ws.map((w, i) => [w, 50 + i * gap])) }); };
+  assert.ok(earns('minute20', twenty(3)), '57 seconds from first to last');
+  assert.ok(!earns('minute20', twenty(3.2)));
+  assert.ok(earns('minute15', twenty(4)));
   assert.ok(earns('opener', board(['starts', 'cat'], { times: { starts: 8, cat: 12 } })));
   assert.ok(!earns('opener', board(['starts', 'cat'], { times: { starts: 12, cat: 8 } })));
+});
+
+test('stats: all time, the last 10 games and the last one, over every kind of timed game', async () => {
+  const a = await signup('stats_a');
+  const get = async () => (await ok<Stats>(a.token, 'GET', '/me/stats')).records;
+  assert.deepEqual(await get(), { all: null, last10: null, last: null });
+  const day = new Date(clock).toISOString().slice(0, 10);
+  const s = await ok<PlaySession>(a.token, 'POST', `/daily/${day}/start`);
+  const all = dict.solve(s.board.tiles, 4);
+  const words = all.slice(-12);
+  const times = Object.fromEntries(words.map((w, i) => [w, i * 10]));
+  const start = clock;
+  clock += 120_000;
+  await ok(a.token, 'POST', `/daily/${day}/finish`, { words, tries: ['zzq', 'zqz', 'qzz'], times });
+  let r = await get();
+  assert.equal(r.all!.games, 1);
+  assert.equal(r.last!.words.best, 12);
+  assert.equal(r.last!.wpm.best, 6, '12 words in the 2 minutes before it was ended');
+  assert.equal(r.last!.minute!.best, 7, '0 to 60 seconds, both included');
+  assert.equal(r.last!.share.best, Math.round((12 / all.length) * 1000) / 10);
+  assert.equal(r.last!.last.kind, 'daily');
+
+  // Ten random boards, one word each, then an old one that was the best, sent in late with no timings.
+  const board = { size: 4, seconds: 90, tiles: s.board.tiles, tries: [] };
+  for (let i = 0; i < 10; i++) {
+    clock += 100_000;
+    await ok(a.token, 'POST', '/me/random', { ...board, id: `stat-${i}`, words: [words[i]], times: { [words[i]]: 5 }, played: 20 });
+  }
+  const old = { size: 4, seconds: 180, tiles: s.board.tiles, id: 'stat-old', words: all.slice(0, 30), at: start - 86_400_000 };
+  assert.equal((await ok<{ saved: boolean }>(a.token, 'POST', '/me/random', old)).saved, true);
+  await ok(a.token, 'POST', '/me/random', old);
+  r = await get();
+  assert.equal(r.all!.games, 12);
+  assert.deepEqual([r.all!.words.best, r.all!.words.game.id], [30, 'stat-old']);
+  assert.equal(r.all!.totalWords, 52);
+  assert.equal(r.all!.word!.word, all[0]);
+  assert.equal(r.last10!.games, 10);
+  assert.equal(r.last10!.words.best, 1);
+  assert.equal(r.last10!.wpm.best, 1, 'never faster than its words over a whole minute');
+  assert.equal(r.last!.last.id, 'stat-9');
+
+  // No timer, and boards with nothing found, don't count.
+  await ok(a.token, 'POST', '/me/random', { ...board, id: 'stat-slow', seconds: 0, words: all.slice(0, 60), times: {} });
+  await ok(a.token, 'POST', '/me/random', { ...board, id: 'stat-none', words: [], times: {} });
+  assert.equal((await get()).all!.games, 12);
 });
 
 test('player cards: unlocked by achievements, shown to other players', async () => {

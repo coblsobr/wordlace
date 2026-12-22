@@ -6,6 +6,7 @@ import { useAuth, useMe } from '../auth';
 import { PlayerCard } from '../cards/PlayerCard';
 import { Credits } from '../components/Credits';
 import { Icon } from '../components/icons';
+import { StatsTable, timePlayed } from '../components/StatsTable';
 import { ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi } from '../hooks';
 import { ThemeSheet } from '../components/ThemeSheet';
@@ -13,49 +14,31 @@ import { hapticsOn, setHapticsOn } from '../haptics';
 import { setSoundOn, soundOn } from '../sound';
 import { applyTheme, currentTheme, myThemes, rememberThemes, THEMES } from '../theme';
 import { formatDay, formatPct, upper } from '../util';
-import { randomBest } from './RandomMode';
 
-/** Your records, each linking to the game it came from. */
+/** All-time bests that aren't in the stats table. */
 function PersonalBestsCard({ bests }: { bests: PersonalBests }) {
-  const random = randomBest();
   const when = (day: string) => formatDay(day, { month: 'short', day: 'numeric' });
-  const rows: { label: string; value: ReactNode; to?: string }[] = [];
-  if (bests.score) rows.push({ label: 'Highest solo score', value: <><b>{bests.score.value} pts</b> · {when(bests.score.day)}</>, to: `/results/${bests.score.day}` });
-  if (bests.share) rows.push({ label: 'Best percentage', value: <><b>{formatPct(bests.share.value)}</b> of the words · {when(bests.share.day)}</>, to: `/results/${bests.share.day}` });
-  if (bests.words) rows.push({ label: 'Most words', value: <><b>{bests.words.value}</b> words · {when(bests.words.day)}</>, to: `/results/${bests.words.day}` });
+  const rows: { label: string; value: ReactNode; to: string }[] = [];
   if (bests.rarest)
     rows.push({
-      label: 'Best word',
+      label: 'Rarest find',
       value: <><b>{upper(bests.rarest.word)}</b> · {Math.round((bests.rarest.pct * bests.rarest.players) / 100) === 1 ? `only you, of ${bests.rarest.players} players` : `${formatPct(bests.rarest.pct)} of players`}</>,
       to: `/results/${bests.rarest.day}`,
     });
-  if (bests.longest)
-    rows.push({ label: 'Longest word', value: <><b>{upper(bests.longest.word)}</b> · {bests.longest.word.length} letters</>, to: bests.longest.day ? `/results/${bests.longest.day}` : undefined });
+  if (bests.score) rows.push({ label: 'Best daily score', value: <><b>{bests.score.value} pts</b> · {when(bests.score.day)}</>, to: `/results/${bests.score.day}` });
   if (bests.round) rows.push({ label: 'Best match round', value: <><b>{bests.round.value} pts</b> · {bests.round.groupName}</>, to: `/round/${bests.round.roundId}` });
-  if (random) rows.push({ label: 'Best random board', value: <><b>{random.score} pts</b> · {random.size}×{random.size}</> });
   if (!rows.length) return null;
   return (
     <section className="card">
       <h3 className="card-title">Personal bests</h3>
       <div className="pb-list">
-        {rows.map((r) => {
-          const inner = (
-            <>
-              <span className="pb-label">{r.label}</span>
-              <span className="pb-value">{r.value}</span>
-              {r.to && <Icon name="chevron" size={14} />}
-            </>
-          );
-          return r.to ? (
-            <Link key={r.label} to={r.to} className="pb-row">
-              {inner}
-            </Link>
-          ) : (
-            <div key={r.label} className="pb-row">
-              {inner}
-            </div>
-          );
-        })}
+        {rows.map((r) => (
+          <Link key={r.label} to={r.to} className="pb-row">
+            <span className="pb-label">{r.label}</span>
+            <span className="pb-value">{r.value}</span>
+            <Icon name="chevron" size={14} />
+          </Link>
+        ))}
       </div>
     </section>
   );
@@ -181,28 +164,29 @@ export function Profile() {
       {!s && !stats.error && <Spinner />}
       {s && (
         <>
+          {s.records?.all && <StatsTable records={s.records} />}
           <div className="stat-grid">
             <div className="stat">
-              <strong>{s.games}</strong>
-              <span>Played</span>
+              <strong>{s.records?.all?.games ?? s.games}</strong>
+              <span>Games</span>
+            </div>
+            <div className="stat">
+              <strong>{s.records?.all?.totalWords ?? s.totalWords}</strong>
+              <span>Words found</span>
+            </div>
+            <div className="stat">
+              <strong>{timePlayed(s.records?.all?.minutes ?? 0)}</strong>
+              <span>Time played</span>
             </div>
             <div className="stat">
               <strong>
                 <Icon name="flame" size={18} className="flame" /> {s.currentStreak}
               </strong>
-              <span>Streak</span>
+              <span>Daily streak</span>
             </div>
             <div className="stat">
               <strong>{s.maxStreak}</strong>
               <span>Best streak</span>
-            </div>
-            <div className="stat">
-              <strong>{s.avgScore}</strong>
-              <span>Avg score</span>
-            </div>
-            <div className="stat">
-              <strong>{s.totalWords}</strong>
-              <span>Words found</span>
             </div>
             <div className="stat">
               <strong>{s.groupWins}</strong>
@@ -216,7 +200,7 @@ export function Profile() {
 
       {s && s.games > 0 && (
         <section className="card">
-          <h3 className="card-title">Score spread</h3>
+          <h3 className="card-title">Daily scores</h3>
           <div className="dist">
             {s.distribution.map((d) => (
               <div key={d.label} className="dist-row">

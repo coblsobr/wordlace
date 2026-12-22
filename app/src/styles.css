@@ -3666,6 +3666,84 @@ section {
   text-align: center;
 }
 
+/* ------------------------------------------------------------- stats table */
+
+.stats-table {
+  display: block;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.st-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.8rem 4.2rem 14px;
+  align-items: center;
+  column-gap: 6px;
+  height: 44px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--ui);
+  font-size: 0.95rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.st-row:last-child {
+  border-bottom: none;
+}
+
+.st-label {
+  color: var(--ink-2);
+  line-height: 1.2;
+}
+
+.st-best,
+.st-avg {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-best {
+  font-size: 1.12em;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.st-avg {
+  color: var(--ink-2);
+}
+
+.st-word {
+  grid-column: 2 / 4;
+  justify-self: end;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.st-word b {
+  margin-right: 4px;
+  font-size: 1.12em;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.st-go {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--ink-2);
+}
+
+.st-head {
+  height: 40px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.st-head .st-best {
+  font-size: 1em;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
 /* --------------------------------------------------------- personal bests */
 
 .pb-list {

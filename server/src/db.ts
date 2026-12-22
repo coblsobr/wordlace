@@ -138,7 +138,24 @@ CREATE TABLE IF NOT EXISTS user_badges (
   PRIMARY KEY (user_id, badge)
 );
 
--- Timed random boards aren't saved, only what they add up to (JSON; see badges.ts).
+-- One line per timed random board, for stats (the boards themselves stay on the phone; see records.ts).
+CREATE TABLE IF NOT EXISTS random_games (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  id TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  -- seconds actually played, which is less than the timer if it was ended early
+  played REAL NOT NULL,
+  words INTEGER NOT NULL,
+  total INTEGER NOT NULL,
+  score INTEGER NOT NULL,
+  best TEXT,
+  -- wrong tries, and the most words within one minute; null if the app didn't send its timings
+  tries INTEGER,
+  minute INTEGER,
+  PRIMARY KEY (user_id, id)
+) WITHOUT ROWID;
+
+-- What random boards add up to for achievements (JSON; see badges.ts).
 CREATE TABLE IF NOT EXISTS random_tallies (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   data TEXT NOT NULL

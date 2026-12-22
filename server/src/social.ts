@@ -9,6 +9,7 @@ import { cached, type Ctx, currentUser, friendIds, toUser, USER_COLUMNS, type Us
 import { utcDay } from './daily.ts';
 import { badRequest, conflict, intParam, json, notFound, rateLimit, strField, timesField, triesField, wordsField } from './http.ts';
 import { cleanTimes, cleanTries, cleanWords } from './play.ts';
+import { recordsFor } from './records.ts';
 
 function pair(x: number, y: number): [number, number] {
   return x < y ? [x, y] : [y, x];
@@ -319,6 +320,7 @@ export function statsRoutes(ctx: Ctx): Router {
       distribution,
       groupWins,
       bests,
+      records: recordsFor(ctx, me.id),
     };
   }));
 
@@ -352,8 +354,15 @@ export function statsRoutes(ctx: Ctx): Router {
     const board = { size, tiles, words: ctx.dict.solve(tiles, size), maxScore: 0 };
     const found = cleanWords(wordsField(req.body), new Set(board.words));
     const tries = cleanTries(triesField(req.body), board, []);
-    addRandomBoard(ctx, me.id, id, { kind: 'random', size, seconds, tiles, all: board.words, found, tries, times: cleanTimes(timesField(req.body), null, [...found, ...tries], seconds || 86_400) });
-    return { ok: true };
+    const now = ctx.now();
+    const at = Number((req.body as { at?: unknown }).at);
+    const played = Number((req.body as { played?: unknown }).played ?? NaN);
+    addRandomBoard(ctx, me.id, id, {
+      // Boards can arrive late (played offline, or from before they were sent at all).
+      at: at > now - 400 * 86_400_000 && at < now ? at : now,
+      played: played >= 0 && played < seconds ? played : seconds,
+    }, { kind: 'random', size, seconds, tiles, all: board.words, found, tries, times: cleanTimes(timesField(req.body), null, [...found, ...tries], seconds || 86_400) });
+    return { ok: true, saved: seconds > 0 }; // saved: in the stats too
   }));
 
   r.get('/history', json((req) => {

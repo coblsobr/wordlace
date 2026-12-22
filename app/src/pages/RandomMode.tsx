@@ -50,14 +50,6 @@ export interface Played {
 const SETTINGS_KEY = 'wl.random.settings';
 const STATS_KEY = 'wl.random.stats';
 
-/** Your best random-board score on this phone, and on which board size. */
-export function randomBest(): { score: number; size: number } | null {
-  const { best } = readJson<LocalStats>(STATS_KEY, { games: 0, totalWords: 0, best: {}, longest: null });
-  let top: { score: number; size: number } | null = null;
-  for (const [size, score] of Object.entries(best)) if (score > 0 && (!top || score > top.score)) top = { score, size: Number(size) };
-  return top;
-}
-
 function readJson<T>(key: string, fallback: T): T {
   try {
     return { ...fallback, ...JSON.parse(localStorage.getItem(key) ?? 'null') };
@@ -240,7 +232,7 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
         score,
         maxScore: maxScoreOf(current.words),
       };
-      played.counted = countRandomBoard({ id: current.seed, size: played.size, seconds: current.game.seconds, tiles: played.tiles, words, tries, times });
+      played.counted = countRandomBoard({ id: current.seed, size: played.size, seconds: current.game.seconds, tiles: played.tiles, words, tries, times, at: Date.now(), played: Math.max(0, (Date.now() - current.game.startedAt) / 1000) });
       setPlayed(played);
       // Kept on the phone so it can be looked at again from Settings.
       saveRandomGame({

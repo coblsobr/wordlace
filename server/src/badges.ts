@@ -1,6 +1,6 @@
 // Works out each player's achievements from the games already saved (daily boards and private
 // matches) whenever someone asks for them, plus a small running tally for random boards,
-// which aren't saved. What's stored is a high-water mark: an achievement is never taken away or
+// which aren't saved in full. What's stored is a high-water mark: an achievement is never taken away or
 // counted down (e.g. if someone else later finds your "only you" word).
 import type { Badge, PlayerCard, PlayerProfile, ThemeUnlock, Wardrobe } from '../../shared/api.ts';
 import { addDays, totalScore } from '../../shared/game.ts';
@@ -10,6 +10,7 @@ import {
 } from './achievements.ts';
 import { type Ctx, friendIds, readCard } from './context.ts';
 import { badRequest } from './http.ts';
+import { saveRandomGame } from './records.ts';
 
 // ------------------------------------------------------------------ facts
 
@@ -31,8 +32,9 @@ function randomTally(ctx: Ctx, userId: number): RandomTally {
 
 /** Counts a finished random board (already checked against its real words). One with no timer
     only counts for the achievements that allow it, not toward any totals. */
-export function addRandomBoard(ctx: Ctx, userId: number, id: string, board: PlayedBoard) {
+export function addRandomBoard(ctx: Ctx, userId: number, id: string, when: { at: number; played: number }, board: PlayedBoard) {
   ctx.db.tx(() => {
+    if (board.seconds) saveRandomGame(ctx, userId, id, when.at, when.played, board);
     const t = randomTally(ctx, userId);
     if (t.recent.includes(id)) return;
     if (board.seconds) {

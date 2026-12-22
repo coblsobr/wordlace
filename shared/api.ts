@@ -167,6 +167,49 @@ export interface PersonalBests {
   round: { value: number; roundId: number; groupName: string } | null;
 }
 
+/** A finished game: the day, round or random board it was. */
+export interface GameRef {
+  kind: 'daily' | 'match' | 'random';
+  id: string;
+  /** When it ended (ms). */
+  at: number;
+}
+
+export interface StatLine {
+  best: number;
+  average: number;
+  /** Where the best was set. */
+  game: GameRef;
+}
+
+/** Stats over some of your timed games of every kind. */
+export interface RangeStats {
+  games: number;
+  totalWords: number;
+  /** Time spent playing. */
+  minutes: number;
+  score: StatLine;
+  words: StatLine;
+  /** Percent of the board's words found. */
+  share: StatLine;
+  /** Words a minute over the whole game. */
+  wpm: StatLine;
+  /** Most words within any one minute; null if none of the games have timings. */
+  minute: StatLine | null;
+  /** Percent of tries that were words. */
+  accuracy: number | null;
+  word: { word: string; points: number; game: GameRef } | null;
+  /** The latest game. */
+  last: GameRef;
+}
+
+/** Null where there are no games yet. */
+export interface StatRecords {
+  all: RangeStats | null;
+  last10: RangeStats | null;
+  last: RangeStats | null;
+}
+
 export interface Stats {
   games: number;
   totalScore: number;
@@ -180,6 +223,7 @@ export interface Stats {
   distribution: { label: string; count: number }[];
   groupWins: number;
   bests: PersonalBests;
+  records: StatRecords;
 }
 
 export type LeaderboardScope = 'friends' | 'global';
