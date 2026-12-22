@@ -16,7 +16,7 @@ export const THEME_UNLOCKS: Record<string, { name: string; description: string }
   tiki: { name: 'Island time', description: 'Find 60 words on a 5×5 board. Any timer, even none.' },
   retropc: { name: 'No error messages', description: 'Find 30 words with no wrong tries. Any timer, even none.' },
   pocket: { name: 'Batteries not included', description: 'Find 10 or more words on 50 random boards with a timer.' },
-  scrapbook: { name: 'Bits and pieces', description: 'Find 12 words on 4×4 and 5×5 boards, at 1:30 and at 3:00.' },
+  scrapbook: { name: 'Bits and pieces', description: 'Find 12 words in all four: 4×4 and 5×5, each at 1:30 and 3:00.' },
   comic: { name: 'KAPOW!', description: 'Find six words within 10 seconds.' },
   diner: { name: 'The full menu', description: 'Find five words each of 3, 4 and 5 letters on one board.' },
   haunted: { name: 'Thirteenth floor', description: 'Find a spooky word, like GHOST or BAT, on 13 boards.' },
