@@ -1,5 +1,6 @@
 // Make your player card: pick a title, an emblem and a background from what your achievements
 // have unlocked. Each tap saves straight away. Tapping a locked piece says how to get it.
+// Locked and unlocked ones are listed together, always in the same order.
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { PlayerProfile, UserSummary, Wardrobe } from '../../../shared/api';
@@ -56,8 +57,6 @@ export function CardEditor() {
   }
 
   const items: Item[] = part === 'title' ? w.titles : part === 'emblem' ? w.emblems : w.styles;
-  const have = items.filter((i) => i.unlocked);
-  const rest = items.filter((i) => !i.unlocked);
   const preview: UserSummary = {
     ...me,
     card: { title: w.titles.find((t) => t.id === picks.title)?.text ?? PLAIN.title, emblem: picks.emblem, style: picks.style },
@@ -135,13 +134,7 @@ export function CardEditor() {
       </div>
 
       <div className={`card picks picks-${part}`} key={part}>
-        {have.map(tile)}
-      </div>
-      <h3 className="section-title">
-        Locked <span className="muted">({rest.length})</span>
-      </h3>
-      <div className={`card picks picks-${part}`} key={`${part}-locked`}>
-        {rest.map(tile)}
+        {items.map(tile)}
       </div>
       <Link className="btn ghost wide" to="/achievements">
         <Icon name="trophy" size={18} /> See all achievements

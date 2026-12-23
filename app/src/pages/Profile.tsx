@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { PersonalBests, PlayerProfile, Stats, ThemeUnlock } from '../../../shared/api';
+import type { PersonalBests, PlayerProfile, Stats, ThemeUnlock, UserSummary } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
+import { ApiError, post } from '../api';
 import { useAuth, useMe } from '../auth';
+import { forgetSeen } from '../badges';
 import { PlayerCard } from '../cards/PlayerCard';
 import { Credits } from '../components/Credits';
 import { Icon } from '../components/icons';
@@ -12,7 +14,7 @@ import { useApi } from '../hooks';
 import { ThemeSheet } from '../components/ThemeSheet';
 import { hapticsOn, setHapticsOn } from '../haptics';
 import { setSoundOn, soundOn } from '../sound';
-import { applyTheme, currentTheme, myThemes, rememberThemes, THEMES } from '../theme';
+import { applyTheme, currentTheme, myThemes, rememberThemes, resetThemes, THEMES } from '../theme';
 import { formatDay, formatPct, upper } from '../util';
 
 /** All-time bests that aren't in the stats table. */
@@ -46,7 +48,7 @@ function PersonalBestsCard({ bests }: { bests: PersonalBests }) {
 
 export function Profile() {
   const me = useMe();
-  const { rename } = useAuth();
+  const { rename, keepUser } = useAuth();
   const toast = useToast();
   const stats = useApi<Stats>(`/me/stats?day=${localDay()}`);
   const profile = useApi<PlayerProfile>(`/users/${me.id}/card`);
@@ -63,6 +65,22 @@ export function Profile() {
   const pickTheme = (id: string) => {
     applyTheme(id);
     setTheme(id);
+  };
+  const resetAchievements = async () => {
+    if (!confirm('Reset your achievements? Every theme, title, emblem and background locks again, and only games from now on count. Your stats and history stay.')) return;
+    try {
+      const { user } = await post<{ user: UserSummary }>('/me/badges/reset', {});
+      forgetSeen();
+      resetThemes();
+      setTheme(currentTheme());
+      setMine(myThemes());
+      keepUser(user);
+      void themes.reload();
+      void profile.reload();
+      toast('Achievements reset');
+    } catch (e) {
+      toast(e instanceof ApiError && e.status === 404 ? 'The server needs to update first. Try again in a few minutes.' : "Couldn't reset them. Try again.");
+    }
   };
   const closeTheme = useCallback(() => setOpen(null), []);
   const [haptics, setHaptics] = useState(hapticsOn);
@@ -117,6 +135,10 @@ export function Profile() {
           <span className="row-sub">{profile.data ? `${profile.data.stats.earned} of ${profile.data.stats.of}` : ''}</span>
           <Icon name="chevron" size={16} />
         </Link>
+        <button className="list-row" onClick={resetAchievements}>
+          <Icon name="replay" />
+          <span className="grow row-title">Reset achievements</span>
+        </button>
       </div>
 
       <div className="list">

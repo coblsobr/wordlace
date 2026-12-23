@@ -1,22 +1,17 @@
 // Every achievement, by kind: how to earn it, how often you have, and what it adds to your card.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { UserSummary } from '../../../shared/api';
-import { ApiError, post } from '../api';
-import { useAuth, useMe } from '../auth';
-import { type BadgeList, forgetSeen, markSeen, Medal, ThemeChip } from '../badges';
+import { useMe } from '../auth';
+import { type BadgeList, markSeen, Medal, ThemeChip } from '../badges';
 import { Background, Emblem } from '../cards/art';
 import { Icon } from '../components/icons';
-import { ErrorBox, PageHeader, Segmented, Spinner, useToast } from '../components/ui';
+import { ErrorBox, PageHeader, Segmented, Spinner } from '../components/ui';
 import { useApi } from '../hooks';
-import { resetThemes } from '../theme';
 
 type Show = 'all' | 'earned' | 'locked';
 
 export function Achievements() {
   const me = useMe();
-  const { keepUser } = useAuth();
-  const toast = useToast();
   const res = useApi<BadgeList>('/me/badges');
   const [show, setShow] = useState<Show>('all');
   // Ones you haven't seen yet get a "New" tag this once.
@@ -24,23 +19,6 @@ export function Achievements() {
   useEffect(() => {
     if (res.data) setFresh((f) => new Map([...f, ...markSeen(res.data!)]));
   }, [res.data]);
-
-  const reset = async () => {
-    if (!confirm('Reset your achievements? Every theme, title, emblem and background locks again, and only games from now on count. Your stats and history stay.')) return;
-    try {
-      const { user } = await post<{ user: UserSummary }>('/me/badges/reset', {});
-      forgetSeen();
-      resetThemes();
-      keepUser(user);
-      setFresh(new Map());
-      setShow('all');
-      window.scrollTo(0, 0);
-      res.reload();
-      toast('Achievements reset');
-    } catch (e) {
-      toast(e instanceof ApiError && e.status === 404 ? 'The server needs to update first. Try again in a few minutes.' : "Couldn't reset them. Try again.");
-    }
-  };
 
   if (!res.data) {
     return (
@@ -129,9 +107,6 @@ export function Achievements() {
         );
       })}
       {show === 'earned' && !earned && <p className="muted center">None yet. Play a board and see what you get.</p>}
-      <button type="button" className="link-btn danger center-block" onClick={reset}>
-        Reset achievements
-      </button>
     </div>
   );
 }
