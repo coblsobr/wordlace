@@ -177,12 +177,15 @@ export function Friends() {
                     </div>
                   </button>
                   <button
-                    className="icon-btn subtle"
+                    className="btn small ghost"
                     aria-label={`Remove ${f.username}`}
                     disabled={busy}
-                    onClick={() => confirm(`Remove ${f.username} from your friends?`) && act(() => del(`/friends/${f.id}`))}
+                    onClick={() =>
+                      confirm(`Remove ${f.username} from your friends? You'll stop seeing each other's daily scores. Private matches you're both in carry on.`) &&
+                      act(() => del(`/friends/${f.id}`), `Removed ${f.username}`)
+                    }
                   >
-                    <Icon name="close" size={16} />
+                    Remove
                   </button>
                 </div>
               ))}

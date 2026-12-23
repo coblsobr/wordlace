@@ -203,6 +203,29 @@ export function GroupDetailPage() {
     }
   };
 
+  /** What leaving does, which depends on who's left and whether a game is going. */
+  const leaveQuestion = () => {
+    const others = g.members.filter((m) => m.id !== me.id);
+    if (!others.length) return `Leave ${g.name}? You're the only one here, so it will be deleted along with its past games.`;
+    const playing = g.match?.status === 'active' ? g.match.players.filter((p) => p.active) : [];
+    const rest = playing.filter((p) => p.user.id !== me.id);
+    const parts = [`Leave ${g.name}?`];
+    if (rest.length && rest.length < playing.length) parts.push(rest.length === 1 ? `${rest[0].user.username} will win the game you're in.` : "You'll be out of the game that's going, and the others will finish it without you.");
+    if (isOwner) parts.push('Someone else will become the host.');
+    parts.push("You'll need an invite to come back.");
+    return parts.join(' ');
+  };
+  const leave = async () => {
+    if (!confirm(leaveQuestion())) return;
+    try {
+      await del(`/groups/${g.id}/members/${me.id}`);
+      nav('/groups', { replace: true });
+      toast(`You left ${g.name}`);
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
   const invite = async () => {
     const r = await shareText(`Join my Wordhoard private match "${g.name}"! Open the app, go to Matches and enter code ${g.inviteCode}`);
     if (r === 'copied') toast('Invite copied');
@@ -319,13 +342,18 @@ export function GroupDetailPage() {
                   </div>
                 </div>
               </button>
+              {m.id === me.id && (
+                <button className="btn small ghost" aria-label={`Leave ${g.name}`} onClick={leave}>
+                  Leave
+                </button>
+              )}
               {isOwner && m.id !== me.id && (
                 <button
-                  className="icon-btn subtle"
+                  className="btn small ghost"
                   aria-label={`Remove ${m.username}`}
                   onClick={() => confirm(`Remove ${m.username} from this match?`) && run(() => del(`/groups/${g.id}/members/${m.id}`))}
                 >
-                  <Icon name="close" size={16} />
+                  Remove
                 </button>
               )}
             </div>
@@ -361,13 +389,6 @@ export function GroupDetailPage() {
           </div>
         </section>
       )}
-
-      <button
-        className="link-btn danger center-block"
-        onClick={() => confirm(`Leave ${g.name}?`) && run(() => del(`/groups/${g.id}/members/${me.id}`)).then(() => nav('/groups'))}
-      >
-        Leave this match
-      </button>
     </div>
   );
 }
