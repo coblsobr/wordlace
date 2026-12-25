@@ -33,6 +33,8 @@ const ctx: Ctx = {
 
 before(async () => {
   server = createApp(ctx).listen(0);
+  // Some tests keep the CPU busy for a while (rolling thousands of boards); don't drop idle connections meanwhile.
+  server.keepAliveTimeout = 120_000;
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });

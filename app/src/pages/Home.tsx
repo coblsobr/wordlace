@@ -93,9 +93,9 @@ export function Home() {
         ) : (
           <div className="card soft muted">
             {board.data ? (
-              <>
+              <span>
                 Nobody's posted a score yet today. <Link to="/friends">Add friends</Link> to compare.
-              </>
+              </span>
             ) : (
               <Spinner />
             )}

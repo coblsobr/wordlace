@@ -52,7 +52,9 @@ export function History() {
           {!daily.data && !daily.error && <Spinner />}
           {daily.data && played.length === 0 && (
             <div className="card soft muted">
-              No daily boards yet. <Link to="/">Play today's</Link> and it'll show up here.
+              <span>
+                No daily boards yet. <Link to="/">Play today's</Link> and it'll show up here.
+              </span>
             </div>
           )}
           {played.length > 0 && (
@@ -76,7 +78,9 @@ export function History() {
       {tab === 'random' &&
         (randoms.length === 0 ? (
           <div className="card soft muted">
-            No random boards yet. <Link to="/random">Play one</Link> and it'll show up here.
+            <span>
+              No random boards yet. <Link to="/random">Play one</Link> and it'll show up here.
+            </span>
           </div>
         ) : (
           <div className="list">

@@ -337,7 +337,7 @@ export function RandomMode({ standalone = false }: { standalone?: boolean }) {
           <Icon name="dice" size={36} />
           <span>{dict ? 'Roll' : '…'}</span>
         </button>
-        <p className="muted small center">{!dict ? 'Getting the word list…' : settings.seconds ? 'Works offline. Counts toward achievements.' : 'Works offline. Can unlock two themes.'}</p>
+        <p className="muted small center">{!dict ? 'Getting the word list…' : settings.seconds ? 'Works offline. Counts toward achievements.' : 'Works offline. Can unlock three themes.'}</p>
       </div>
 
       {stats.games > 0 && (
