@@ -5,10 +5,10 @@
 import type { Badge, PlayerCard, PlayerProfile, ThemeUnlock, Wardrobe } from '../../shared/api.ts';
 import { addDays, totalScore } from '../../shared/game.ts';
 import {
-  ACHIEVEMENTS, BY_ID, boardHits, DEFAULT_CARD, type Facts, FREE_EMBLEMS, FREE_STYLES, FREE_TITLES, type MatchFact, type PlayedBoard,
-  type RoundFact, type SavedCard, SECTIONS, titleText,
+  ACHIEVEMENTS, BY_ID, boardHits, type Facts, FREE_EMBLEMS, FREE_STYLES, FREE_TITLES, type MatchFact, type PlayedBoard,
+  type RoundFact, type SavedCard, SECTIONS, parseCard,
 } from './achievements.ts';
-import { type Ctx, friendIds, readCard } from './context.ts';
+import { type Ctx, readCard } from './context.ts';
 import { badRequest } from './http.ts';
 import { saveRandomGame } from './records.ts';
 
@@ -173,16 +173,6 @@ function gather(ctx: Ctx, userId: number): { facts: Facts; hits: Map<string, num
       WHERE p.user_id = ? AND p.finished_at >= ? AND b.players >= 2 GROUP BY p.day`,
     userId, from,
   );
-  const friends = friendIds(ctx.db, userId);
-  const topDays = friends.length
-    ? ctx.db.one<{ n: number }>(
-        `SELECT COUNT(*) AS n FROM daily_plays p
-          WHERE p.user_id = ? AND p.finished_at >= ?
-            AND p.score > (SELECT MAX(q.score) FROM daily_plays q
-                            WHERE q.day = p.day AND q.finished_at IS NOT NULL AND q.user_id IN (SELECT value FROM json_each(?)))`,
-        userId, from, JSON.stringify(friends),
-      )!.n
-    : 0;
 
   return {
     hits,
@@ -190,10 +180,6 @@ function gather(ctx: Ctx, userId: number): { facts: Facts; hits: Map<string, num
       days: plays.map((p) => ({ day: p.day, score: p.score })),
       runs,
       onlyYouDays: only.length,
-      onlyFiveDays: only.filter((o) => o.n >= 5 && o.players >= 3).length,
-      topDays,
-      friends: ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM friendships WHERE (a = ? OR b = ?) AND status = 'accepted' AND created_at >= ?`, userId, userId, from)!.n,
-      hosted: ctx.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM game_groups WHERE owner_id = ? AND created_at >= ?', userId, from)!.n,
       wins: ctx.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM matches WHERE winner_id = ? AND status = 'finished' AND finished_at >= ?`, userId, from)!.n,
       matches,
       rounds,
@@ -282,8 +268,7 @@ function earnedIds(ctx: Ctx, userId: number): Set<string> {
 
 function savedCard(ctx: Ctx, userId: number): SavedCard {
   const row = ctx.db.one<{ card: string | null }>('SELECT card FROM users WHERE id = ?', userId);
-  const card: SavedCard = { ...DEFAULT_CARD, ...(row?.card ? JSON.parse(row.card) : {}) };
-  return titleText(card.title) ? card : { ...card, title: DEFAULT_CARD.title };
+  return parseCard(row?.card);
 }
 
 /** Every title, emblem and background, whether you have it, and how to get it. */

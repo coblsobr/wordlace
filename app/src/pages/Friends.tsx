@@ -4,7 +4,6 @@ import { localDay } from '../../../shared/game';
 import { del, get, post } from '../api';
 import { Icon } from '../components/icons';
 import { Avatar, Empty, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
-import { useBadgeCheck } from '../badges';
 import { useShowCard } from '../cards/CardSheet';
 import { TitleLine } from '../cards/PlayerCard';
 import { useApi } from '../hooks';
@@ -21,7 +20,6 @@ export function Friends() {
   const [suggest, setSuggest] = useState<UserSummary[]>([]);
   const [hint, setHint] = useState('');
   const [busy, setBusy] = useState(false);
-  const checkBadges = useBadgeCheck();
   const showCard = useShowCard();
 
   useEffect(() => {
@@ -62,7 +60,6 @@ export function Friends() {
       );
       const name = r.user.username;
       toast(r.status === 'accepted' ? `You and ${name} are now friends` : `Request sent to ${name}`);
-      if (r.status === 'accepted') checkBadges();
       setQuery('');
       setSuggest([]);
     });
@@ -145,7 +142,7 @@ export function Friends() {
                 <span className="grow row-title">
                   {u.username} <Tag id={u.id} />
                 </span>
-                <button className="btn small" disabled={busy} onClick={() => act(() => post(`/friends/${u.id}/accept`), `Added ${u.username}`).then(() => checkBadges())}>
+                <button className="btn small" disabled={busy} onClick={() => act(() => post(`/friends/${u.id}/accept`), `Added ${u.username}`)}>
                   Accept
                 </button>
                 <button className="icon-btn" aria-label="Decline" disabled={busy} onClick={() => act(() => del(`/friends/${u.id}`))}>

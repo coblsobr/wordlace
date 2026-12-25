@@ -132,10 +132,6 @@
   animation: pcard-holo 6s ease-in-out infinite alternate;
 }
 
-.pcard-bg[data-move='lava'] {
-  animation: pcard-holo 14s ease-in-out infinite alternate;
-}
-
 .pcard-bg[data-move='aurora'] {
   animation: pcard-aurora 14s ease-in-out infinite alternate;
 }

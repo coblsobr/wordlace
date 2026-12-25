@@ -77,7 +77,7 @@ async function fetchNew(): Promise<Badge[]> {
   return list.badges.filter((b) => fresh.get(b.id));
 }
 
-/** Call after something that might earn a badge (adding a friend, starting a match). The
+/** Call after something that might earn a badge away from a results page (finishing a match). The
     news waits a moment so it doesn't cover the message about the action itself. */
 export function useBadgeCheck() {
   const toast = useToast();

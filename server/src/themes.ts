@@ -1,4 +1,4 @@
-// Groups of related words for the "find three animals on one board" achievements. Only the
+// Groups of related words for achievements like "find 100 animals". Only the
 // words in the game's word list matter; anything else here is simply never matched.
 
 const list = (s: string) => new Set(s.trim().split(/\s+/));
@@ -28,60 +28,21 @@ export const THEMES = {
     pretzel prune pudding radish raisin ravioli relish rib rice roast roll salad salami salmon salsa salt sauce sausage scone
     snack soda soup spice spinach steak stew sugar sushi syrup taco tart tea toast toffee tomato treat tuna turnip veal waffle
     walnut wheat yam yogurt ale beer cider rum wine milk juice coffee cola latte`),
-  body: plural(`ankle arm artery back beard belly bone brain breast brow calf cheek chest chin ear elbow eye eyelid eyebrow face
-    finger fist foot forehead gland groin gum gut hair hand head heart heel hip jaw joint kidney knee knuckle leg limb lip liver
-    lung mouth muscle nail navel neck nerve nose nostril palm pore rib scalp shin shoulder skin skull spine spleen stomach sole
-    temple tendon thigh throat thumb toe toenail tongue tooth torso trunk vein waist wrist feet teeth ass arse butt bum`),
   colors: list(`red blue green gold golden silver tan teal pink black white gray grey brown orange yellow purple violet indigo
     maroon crimson scarlet rose ruby olive lime navy aqua cyan magenta beige cream ivory amber coral peach plum lilac lavender
     mauve rust sepia ochre umber jade emerald azure cobalt bronze copper khaki salmon turquoise ebony tawny hazel`),
-  family: plural(`aunt baby bride brother child cousin dad daddy daughter father gran grandma grandpa granny groom heir husband
-    kin mama mom mommy mother mum nana nephew niece papa parent pop sibling sis sister sire son spouse twin uncle wife kid
-    children wives clan`),
-  weather: list(`rain rains rainy rained hail hails sleet snow snows snowy sun sunny suns wind winds windy storm storms stormy
-    mist mists misty fog foggy ice icy gale gales gust gusts gusty cloud clouds cloudy thunder lightning tornado drizzle
-    downpour frost frosty freeze heat hot cold cool warm humid dew damp wet dry arid breeze breezy season monsoon sunset
-    sunrise rainbow tide flood drought chill chilly haze hazy`),
   sea: plural(`sea ocean sail sailor oar port tide ship boat mast reef shore sand wave hull keel bay cove anchor helm crew net
     buoy raft canoe kayak ferry barge yacht dock pier deck stern bow captain pirate surf beach coast coral shell whale seal
     shark island isle lagoon fleet navy rudder rope knot marina harbor salt eel tuna cod crab squid brine liner cruise oarsman
     strait sound swell foam spray submarine lighthouse mermaid starfish`),
-  clothes: plural(`apron belt bib blouse bonnet boot bow bra brief cap cape cloak clog coat collar corset denim dress gown glove
-    hat heel helmet hood hose jacket jean jersey kilt lace loafer mitten pant parka pocket polo robe sandal sari sash scarf shawl
-    shirt shoe short skirt sleeve slip slipper sneaker sock stocking suit sweater tie tights toga top trousers trunk tunic
-    turban tux tuxedo veil vest visor wig ring tiara button zipper hem cuff lapel seam`),
   money: list(`cash coin coins dime dimes cent cents mint loan loans rent rents bill bills debt debts tax taxes fee fees pay
     pays paid gold toll tolls price prices priced cost costs sale sales sell sells buy buys lend lends owe owes owed bank banks
     banker save saves saved spend spends spent rich poor deal deals trade trades trader store stores money penny pennies nickel
     dollar dollars euro euros peso pesos pound pounds yen salary wage wages earn earns earned profit budget wealth lease leases
     refund tip tips tipped bid bids ante bet bets invest interest credit debit worth value wallet purse`),
-  music: plural(`note tune song band drum horn lute lyre harp sing singer tone rap beat bass alto tenor solo duet trio chord
-    piano opera hymn carol choir cello viola violin flute oboe organ guitar banjo bugle tuba trumpet trombone clarinet fiddle
-    bell gong chant chorus rhythm melody lyric ballad blues jazz soul rock metal punk disco dance tango waltz polka aria sonata
-    concert record radio stereo sheet scale key sharp flat major minor pitch tempo bar rest encore anthem ditty croon hum`),
-  home: plural(`attic bath bed bedroom bench blind bowl broom carpet ceiling cellar chair chimney closet couch counter cup
-    curtain cushion den desk dish door drain drape drawer dresser faucet fence floor foyer fork freezer garage garden gate hall
-    heater home house hut iron key kitchen knife lamp latch lid light linen lock mat mattress mirror mop oven pan pantry patio
-    pillow plate pool porch pot quilt railing roof room rug seat shed sheet shelf shower shutter sink sofa spoon stair step
-    stool stove table tap tile toaster toilet towel tray tub vase vent wall window crib stereo`),
-  tools: plural(`awl axe bit blade bolt chisel clamp crane crowbar drill file gear glue hammer hoe jack ladder lathe lever mallet
-    nail nut paint pick plane pliers pump punch rake ratchet rivet rope rule ruler sander saw screw screwdriver shears shovel
-    sickle sledge spade spanner staple stapler tape tool trowel vise wedge wheel winch wire wrench tongs needle pin tack level
-    lens`),
   space: plural(`star sun moon mars earth venus saturn pluto comet orbit nova lunar solar planet galaxy meteor asteroid alien
     rocket crater ring space cosmos eclipse astronaut titan stellar astral nebula universe satellite probe lander rover shuttle
     telescope lens dust light ray void sky`),
-  time: plural(`day hour year noon night week date time month era eon age late soon then now minute second dawn dusk morning evening
-    today tonight decade century season spring summer autumn winter clock alarm past future early instant moment once later
-    midnight sunrise sunset yearly daily annual after before since until tardy timer eve morn`),
-  numbers: list(`one two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty sixty ninety hundred
-    thousand million dozen half quarter third tenth ninth eighth seventh sixth fifth fourth first second zero single double
-    triple pair trio tens ones twos sixes nines fives score nil`),
-  plants: plural(`acorn aloe alder ash aspen aster azalea bark bean berry birch bloom blossom branch briar bud bulb bush cactus
-    cane cedar clover corn crop daisy elm fern fir flora flower forest garden grain grass grove hay hedge herb holly ivy kelp
-    lawn leaf lichen lilac lily linden lotus maple meadow mint moss nettle oak oat orchid palm pansy peony petal pine plant pod
-    poplar poppy reed root rose rye sap sapling seed shoot shrub sod sprout stalk stem stump teak thistle thorn tree trunk tulip
-    turnip twig vine violet weed wheat willow wood wort leaves nut`),
   tales: plural(`king queen knight lord lady prince princess dragon elf ogre troll witch castle sword moat crown throne gnome fairy
     giant lair lore tale hero quest myth spell wand gold hoard maid page lance steed armor arrow axe baron bard beast bow cape
     cave cloak curse demon den dwarf fable fang fey forest ghoul goblin grail hag helm imp inn jewel jester legend mage magic
@@ -91,27 +52,6 @@ export const THEMES = {
     crypt mummy web hex owl gory slain demon devil dread haunt scream blood monster vampire zombie ghoul goblin raven spider
     death dark night curse creep creepy horror terror corpse shroud spirit specter omen lair fang claw slime spook reaper
     scythe slay slayer morgue decay rot shriek howl beast toad cauldron potion mask candy treat trick pumpkin cat moon ash`),
-  sport: plural(`ball bat goal net race run team score serve golf tennis ski sled row sail dive swim pitch punt tackle pass catch
-    throw kick hit base plate mitt glove hoop dunk shot match game win loss lose tie coach player ref referee umpire field court
-    rink track lane lap relay medal trophy cup title league season draft rookie sprint hurdle vault jump hockey soccer
-    football baseball boxer boxing ring rugby polo cricket paddle puck racket surf skate bike rider jockey rein arena stadium
-    fan cheer bout spar feint parry fencer archer arrow target tee putt putter par birdie eagle iron rally volley ace foul
-    inning steal slide homer safe out down blitz sack snap huddle quarter half`),
-  jobs: plural(`actor actress agent artist author baker banker barber baron boss brewer broker butcher butler buyer captain
-    carpenter cashier chef clerk coach cook cop dancer dealer dentist diver doctor driver editor engineer farmer fireman grocer
-    guard guide hunter janitor jester judge lawyer librarian maid mason mayor medic miner model monk nun nurse officer painter
-    pastor pilot plumber poet porter priest ranger reporter rider roofer sailor seller senator server sheriff singer smith
-    soldier spy steward surgeon tailor tanner teacher teller tiler trader trainer tutor usher vet vicar waiter warden weaver
-    welder writer`),
-  feelings: list(`happy sad glad mad angry anger rage love loves loved lover hate hates hated hater fear fears joy joyful jealous
-    envy proud pride shame shy calm bored tired eager lonely hope hopes hoped hurt grief guilt lust moody mood merry misery
-    upset scared scare afraid nervous tense tender bitter cheer cheery elated ecstasy delight dread disgust excited fond
-    gleeful glee gloom gloomy horror irate ire livid mean nice panic pity regret relief sorrow sore stress surprise terror
-    trust wrath zeal desire care cares cared adore smile smiles laugh tear tears weep crying cry cries sob sobs`),
-  school: plural(`school class teacher test pen pencil paper book desk read reader write learn lesson math science history art gym
-    recess lunch bell bus note essay exam quiz grade student pupil tutor study spell spelling word letter page text ruler eraser
-    chalk board locker notebook poem poet poetry noun verb story tale theme topic title atlas globe scholar degree college
-    course dean professor lecture lab term ink`),
 } as const;
 
 /** Words you'd rather your gran didn't hear. */

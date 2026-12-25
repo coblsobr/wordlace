@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import type { PlayerCard, UserSummary } from '../../shared/api.ts';
-import { DEFAULT_CARD, titleText } from './achievements.ts';
+import { parseCard, titleText } from './achievements.ts';
 import type { Db } from './db.ts';
 import type { Dictionary } from './dictionary.ts';
 import { HttpError } from './http.ts';
@@ -43,8 +43,8 @@ export const USER_COLUMNS = 'id, username, color, card';
 /** A saved player card with its title spelled out; null if they never made one. */
 export function readCard(json: string | null): PlayerCard | null {
   if (!json) return null;
-  const c = { ...DEFAULT_CARD, ...JSON.parse(json) };
-  return { title: titleText(c.title) ?? titleText(DEFAULT_CARD.title), emblem: c.emblem, style: c.style };
+  const c = parseCard(json);
+  return { title: titleText(c.title), emblem: c.emblem, style: c.style };
 }
 
 export function toUser(row: UserRow): UserSummary {

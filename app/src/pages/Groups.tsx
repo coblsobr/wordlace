@@ -6,7 +6,6 @@ import { post } from '../api';
 import { HistorySection } from '../components/HistorySection';
 import { Icon } from '../components/icons';
 import { AvatarStack, Empty, ErrorBox, PageHeader, Segmented, Spinner, useToast } from '../components/ui';
-import { useBadgeCheck } from '../badges';
 import { useApi } from '../hooks';
 import { formatClock, plural } from '../util';
 
@@ -83,7 +82,6 @@ export function Groups() {
   const [settings, setSettings] = useState<GroupSettings>({ targetScore: 50, boardSize: 4, roundSeconds: 180 });
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const checkBadges = useBadgeCheck();
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
@@ -91,7 +89,6 @@ export function Groups() {
     try {
       const g = await post<GroupDetail>('/groups', { name: name.trim(), ...settings });
       nav(`/groups/${g.id}`);
-      checkBadges(600);
     } catch (err) {
       toast((err as Error).message);
     } finally {
