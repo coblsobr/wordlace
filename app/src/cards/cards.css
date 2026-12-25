@@ -263,7 +263,6 @@
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
 }
 
-/* room for two lines whether or not there's anything to say, so nothing below it moves */
 .unlock-hint {
   display: flex;
   align-items: center;
@@ -275,8 +274,62 @@
   color: #eef0f6;
 }
 
-.unlock-hint svg {
-  flex-shrink: 0;
+.card-editor-show {
+  position: relative;
+}
+
+/* over the card's numbers and the line under them */
+.card-editor-show .how {
+  position: absolute;
+  inset: auto 0 0;
+  height: 96px;
+  padding: 9px 4px 0;
+  background: #1c1d28;
+}
+
+.how-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 13px/1.2 'Rubik Variable', system-ui, sans-serif;
+  color: #c9ccd8;
+}
+
+.how-progress {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.how-progress .ach-bar {
+  flex: 0 1 90px;
+}
+
+.how p {
+  margin: 5px 0 0;
+  font: 400 14.5px/1.3 'Rubik Variable', system-ui, sans-serif;
+  color: #eef0f6;
+}
+
+/* on the achievements page: your card wearing what one unlocks, with the details under it */
+.look-how {
+  margin-top: 12px;
+  padding: 13px 14px 14px;
+  border-radius: 14px;
+  background: #1c1d28;
+  color: #eef0f6;
+}
+
+.look-gets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font: 500 13.5px/1.3 'Rubik Variable', system-ui, sans-serif;
+  color: #c9ccd8;
 }
 
 .part-tabs {
@@ -298,6 +351,14 @@
 .part-tabs button[aria-selected='true'] {
   background: #ffc93c;
   color: #1a1a26;
+}
+
+/* holding one shows its details, so no text selection or phone menu */
+.picks,
+.ach-row {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .picks {
@@ -467,9 +528,15 @@
   display: flex;
   align-items: flex-start;
   gap: 14px;
+  width: 100%;
+  margin: 0;
   padding: 12px 14px;
-  color: var(--fg);
+  border: 0;
   border-bottom: 1px solid var(--rule);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
 }
 
 .ach-row:last-child {

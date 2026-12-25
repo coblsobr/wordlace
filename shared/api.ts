@@ -26,6 +26,9 @@ interface WardrobeItem {
   unlocked: boolean;
   /** The achievement that unlocks it; null for the ones everyone starts with. */
   by: { name: string; description: string } | null;
+  progress?: { have: number; need: number };
+  /** When it was unlocked (ms). */
+  at?: number;
 }
 
 /** Everything you can put on your card, locked pieces included. */

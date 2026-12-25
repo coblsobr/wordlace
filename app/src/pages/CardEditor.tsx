@@ -1,5 +1,6 @@
 // Make your player card: pick a title, an emblem and a background from what your achievements
-// have unlocked. Each tap saves straight away. Tapping a locked piece says how to get it.
+// have unlocked. Each tap saves straight away. Holding any piece (or tapping a locked one) tries it
+// on the card at the top, in full colour, and says how it's unlocked or how it was.
 // Locked and unlocked ones are listed together, always in the same order.
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -7,9 +8,11 @@ import type { PlayerProfile, UserSummary, Wardrobe } from '../../../shared/api';
 import { post } from '../api';
 import { useAuth, useMe } from '../auth';
 import { Background, Emblem, styleName } from '../cards/art';
+import { HowUnlocked } from '../cards/HowUnlocked';
 import { PLAIN, PlayerCard } from '../cards/PlayerCard';
 import { Icon } from '../components/icons';
 import { ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
+import { useHold } from '../hold';
 import { useApi } from '../hooks';
 
 type Part = 'title' | 'emblem' | 'style';
@@ -24,15 +27,16 @@ export function CardEditor() {
   const profile = useApi<PlayerProfile>(`/users/${me.id}/card`);
   const [part, setPart] = useState<Part>('title');
   const [picks, setPicks] = useState<Wardrobe['card'] | null>(null);
-  const [locked, setLocked] = useState<Item | null>(null);
+  /** The piece being looked at: held, or locked and tapped. */
+  const [look, setLook] = useState<Item | null>(null);
   useEffect(() => {
     if (res.data) setPicks((p) => p ?? res.data!.card);
   }, [res.data]);
 
   const pick = useCallback(
     async (item: Item) => {
-      if (!item.unlocked) return setLocked(item);
-      setLocked(null);
+      if (!item.unlocked) return setLook(item);
+      setLook(null);
       if (!picks || picks[part] === item.id) return;
       const before = picks;
       setPicks({ ...picks, [part]: item.id });
@@ -47,6 +51,8 @@ export function CardEditor() {
   );
 
   const w = res.data;
+  const items: Item[] = !w ? [] : part === 'title' ? w.titles : part === 'emblem' ? w.emblems : w.styles;
+  const holding = useHold((id) => setLook(items.find((i) => i.id === id) ?? null));
   if (!w || !picks) {
     return (
       <div>
@@ -56,15 +62,15 @@ export function CardEditor() {
     );
   }
 
-  const items: Item[] = part === 'title' ? w.titles : part === 'emblem' ? w.emblems : w.styles;
+  const worn = look ? { ...picks, [part]: look.id } : picks;
   const preview: UserSummary = {
     ...me,
-    card: { title: w.titles.find((t) => t.id === picks.title)?.text ?? PLAIN.title, emblem: picks.emblem, style: picks.style },
+    card: { title: w.titles.find((t) => t.id === worn.title)?.text ?? PLAIN.title, emblem: worn.emblem, style: worn.style },
   };
 
   const tile = (i: Item) => {
     const on = picks[part] === i.id;
-    const cls = `${on ? 'on' : ''} ${i.unlocked ? '' : 'locked'} ${locked?.id === i.id ? 'asked' : ''}`;
+    const cls = `${on ? 'on' : ''} ${i.unlocked ? '' : 'locked'} ${look?.id === i.id ? 'asked' : ''}`;
     const lock = !i.unlocked && (
       <span className="pick-lock">
         <Icon name="lock" size={13} />
@@ -72,7 +78,7 @@ export function CardEditor() {
     );
     if (part === 'title') {
       return (
-        <button key={i.id} className={`pick-title ${cls}`} aria-pressed={on} onClick={() => pick(i)}>
+        <button key={i.id} data-id={i.id} className={`pick-title ${cls}`} aria-pressed={on} onClick={() => pick(i)}>
           <span>{'text' in i ? i.text : ''}</span>
           {on && <Icon name="check" size={16} />}
           {lock}
@@ -81,14 +87,14 @@ export function CardEditor() {
     }
     if (part === 'emblem') {
       return (
-        <button key={i.id} className={`pick-emblem ${cls}`} aria-pressed={on} aria-label={i.by?.name ?? i.id} onClick={() => pick(i)}>
+        <button key={i.id} data-id={i.id} className={`pick-emblem ${cls}`} aria-pressed={on} aria-label={i.by?.name ?? i.id} onClick={() => pick(i)}>
           <Emblem id={i.id} user={me} />
           {lock}
         </button>
       );
     }
     return (
-      <button key={i.id} className={`pick-style ${cls}`} aria-pressed={on} onClick={() => pick(i)}>
+      <button key={i.id} data-id={i.id} className={`pick-style ${cls}`} aria-pressed={on} onClick={() => pick(i)}>
         <span className="pick-swatch">
           <Background id={i.id} still />
           {lock}
@@ -103,18 +109,11 @@ export function CardEditor() {
       <PageHeader title="Player card" back="/me" />
       {/* The card and the line under it stay put while the choices scroll. */}
       <div className="card-editor-top">
-        <PlayerCard user={preview} stats={profile.data?.stats ?? null} />
-        <div className="unlock-hint" aria-live="polite">
-          {locked?.by ? (
-            <>
-              <Icon name="lock" size={14} />
-              <span>
-                <b>{locked.by.name}:</b> {locked.by.description}
-              </span>
-            </>
-          ) : (
-            <span>Tap a locked one to see how to get it.</span>
-          )}
+        {/* What's said about a piece goes over the numbers, so nothing below moves. */}
+        <div className="card-editor-show" onClick={() => setLook(null)}>
+          <PlayerCard user={preview} stats={profile.data?.stats ?? null} />
+          <div className="unlock-hint">Hold any of them to see how it's unlocked.</div>
+          {look && <HowUnlocked {...look} />}
         </div>
         <div className="part-tabs" role="tablist" aria-label="Part of the card">
           {PARTS.map(([id, label]) => (
@@ -124,7 +123,7 @@ export function CardEditor() {
               aria-selected={part === id}
               onClick={() => {
                 setPart(id);
-                setLocked(null);
+                setLook(null);
               }}
             >
               {label}
@@ -133,7 +132,7 @@ export function CardEditor() {
         </div>
       </div>
 
-      <div className={`card picks picks-${part}`} key={part}>
+      <div className={`card picks picks-${part}`} key={part} {...holding}>
         {items.map(tile)}
       </div>
       <Link className="btn ghost wide" to="/achievements">

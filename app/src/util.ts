@@ -60,3 +60,9 @@ export async function shareText(text: string): Promise<'shared' | 'copied' | 'fa
 export function plural(n: number, one: string, many = one + 's'): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** "Dec 21, 2026" */
+export const fullDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+/** A name before what it's about: "High noon:", but just "KAPOW!" */
+export const leadIn = (name: string) => (/[?!…]$/.test(name) ? name : `${name}:`);

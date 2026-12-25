@@ -273,9 +273,11 @@ function savedCard(ctx: Ctx, userId: number): SavedCard {
 
 /** Every title, emblem and background, whether you have it, and how to get it. */
 export function wardrobe(ctx: Ctx, userId: number): Wardrobe {
-  badgesFor(ctx, userId); // anything just earned is ready to use
-  const mine = earnedIds(ctx, userId);
-  const from = (a: (typeof ACHIEVEMENTS)[number]) => ({ unlocked: mine.has(a.id), by: { name: a.name, description: a.description } });
+  const badges = new Map(badgesFor(ctx, userId).map((b) => [b.id, b])); // anything just earned is ready to use
+  const from = (a: (typeof ACHIEVEMENTS)[number]) => {
+    const b = badges.get(a.id)!;
+    return { unlocked: b.count > 0, by: { name: a.name, description: a.description }, ...(b.progress && { progress: b.progress }), ...(b.earnedAt && { at: b.earnedAt }) };
+  };
   const free = { unlocked: true, by: null };
   return {
     card: savedCard(ctx, userId),
