@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { FriendsList, UserSummary } from '../../../shared/api';
+import type { FriendsList, GroupSummary, UserSummary } from '../../../shared/api';
 import { localDay } from '../../../shared/game';
 import { del, get, post } from '../api';
 import { Icon } from '../components/icons';
+import { MatchesSection } from '../components/MatchesSection';
 import { Avatar, Empty, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useShowCard } from '../cards/CardSheet';
 import { TitleLine } from '../cards/PlayerCard';
@@ -13,7 +14,9 @@ function Tag({ id }: { id: number }) {
   return <span className="name-tag">#{id}</span>;
 }
 
+/** The Friends tab: requests waiting for you, your private matches, then your friends. */
 export function Friends() {
+  const matches = useApi<{ groups: GroupSummary[] }>('/groups', 30_000);
   const res = useApi<FriendsList>(`/friends?day=${localDay()}`, 60_000);
   const toast = useToast();
   const [query, setQuery] = useState('');
@@ -93,70 +96,86 @@ export function Friends() {
   const data = res.data;
   const known = new Set([...(data?.friends ?? []), ...(data?.incoming ?? []), ...(data?.outgoing ?? [])].map((u) => u.id));
 
+  const addFriend = (
+    <form className="card add-friend" onSubmit={submit}>
+      <label className="field">
+        <span>Add a friend by username</span>
+        <div className="input-row">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="their username, or name#tag"
+            autoCapitalize="none"
+            autoCorrect="off"
+          />
+          <button className="btn" disabled={busy || !query.trim()}>
+            Add
+          </button>
+        </div>
+      </label>
+      {hint && <p className="muted small suggest-hint">{hint}</p>}
+      {suggest.length > 0 && (
+        <div className="suggest">
+          {suggest.map((u) => (
+            <button type="button" key={u.id} className="list-row" onClick={() => add(u)} disabled={known.has(u.id)}>
+              <Avatar user={u} size={28} />
+              <span className="grow row-title">
+                {u.username} <Tag id={u.id} />
+              </span>
+              <span className="muted small">{known.has(u.id) ? 'Added' : 'Tap to add'}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </form>
+  );
+
+  // Both lists together, so one arriving late doesn't push the other down.
+  if ((!data && !res.error) || (!matches.data && !matches.error)) {
+    return (
+      <div>
+        <PageHeader title="Friends" />
+        <Spinner />
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader title="Friends" />
 
-      <form className="card add-friend" onSubmit={submit}>
-        <label className="field">
-          <span>Add a friend by username</span>
-          <div className="input-row">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="their username, or name#tag"
-              autoCapitalize="none"
-              autoCorrect="off"
-            />
-            <button className="btn" disabled={busy || !query.trim()}>
-              Add
-            </button>
-          </div>
-        </label>
-        {hint && <p className="muted small suggest-hint">{hint}</p>}
-        {suggest.length > 0 && (
-          <div className="suggest">
-            {suggest.map((u) => (
-              <button type="button" key={u.id} className="list-row" onClick={() => add(u)} disabled={known.has(u.id)}>
-                <Avatar user={u} size={28} />
-                <span className="grow row-title">
-                  {u.username} <Tag id={u.id} />
-                </span>
-                <span className="muted small">{known.has(u.id) ? 'Added' : 'Tap to add'}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </form>
-
       {res.error && <ErrorBox message={res.error} onRetry={res.reload} />}
-      {!data && !res.error && <Spinner />}
 
       {data && data.incoming.length > 0 && (
         <section>
           <h3 className="section-title">Requests</h3>
           <div className="list">
             {data.incoming.map((u) => (
-              <div key={u.id} className="list-row">
+              <div key={u.id} className="list-row request">
                 <Avatar user={u} size={34} />
                 <span className="grow row-title">
                   {u.username} <Tag id={u.id} />
                 </span>
-                <button className="btn small" disabled={busy} onClick={() => act(() => post(`/friends/${u.id}/accept`), `Added ${u.username}`)}>
-                  Accept
-                </button>
-                <button className="icon-btn" aria-label="Decline" disabled={busy} onClick={() => act(() => del(`/friends/${u.id}`))}>
-                  <Icon name="close" size={18} />
-                </button>
+                <span className="request-actions">
+                  <button className="btn small" disabled={busy} onClick={() => act(() => post(`/friends/${u.id}/accept`), `Added ${u.username}`)}>
+                    Accept
+                  </button>
+                  <button className="icon-btn" aria-label="Decline" disabled={busy} onClick={() => act(() => del(`/friends/${u.id}`))}>
+                    <Icon name="close" size={18} />
+                  </button>
+                </span>
               </div>
             ))}
           </div>
         </section>
       )}
 
+      <MatchesSection res={matches} />
+
       {data && (
         <section>
           <h3 className="section-title">Your friends</h3>
+          {addFriend}
           {data.friends.length === 0 ? (
             <Empty icon="friends" title="No friends yet">
               Add friends by username to compare daily scores and start private matches.

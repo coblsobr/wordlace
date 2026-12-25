@@ -348,7 +348,7 @@ export function RoundRevealPage() {
     if (standingsIn) checkBadges(900);
   }, [standingsIn, checkBadges]);
 
-  if (res.error) return <><PageHeader title="Round" back="/groups" /><ErrorBox message={res.error} onRetry={res.reload} /></>;
+  if (res.error) return <><PageHeader title="Round" back="/friends" /><ErrorBox message={res.error} onRetry={res.reload} /></>;
   if (!data) return <Spinner />;
 
   if (data.status !== 'resolved' || !plan) {

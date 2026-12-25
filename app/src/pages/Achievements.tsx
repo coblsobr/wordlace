@@ -81,7 +81,7 @@ export function Achievements() {
             <b>{earned}</b> of {badges.length} earned
           </span>
           <Link className="btn small" to="/card">
-            My card
+            Profile
           </Link>
         </div>
         <span className="ach-bar">

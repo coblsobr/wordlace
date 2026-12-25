@@ -1,4 +1,4 @@
-// Past games, on the Matches tab: the daily boards you played (days you missed aren't listed)
+// The History tab: the daily boards you played (days you missed aren't listed)
 // and random boards kept on this phone. Each row opens that game's results (board, your words,
 // missed words).
 import { useMemo, useState } from 'react';
@@ -8,9 +8,9 @@ import { localDay } from '../../../shared/game';
 import { useApi } from '../hooks';
 import { randomGames } from '../randomHistory';
 import { formatClock, formatDay, plural } from '../util';
-import { ErrorBox, Segmented, Spinner } from './ui';
+import { ErrorBox, PageHeader, Segmented, Spinner } from '../components/ui';
 
-const PAGE = 7;
+const PAGE = 14;
 
 /** "Today, 3:12 PM" or "Dec 17, 3:12 PM". */
 export function playedAt(ms: number): string {
@@ -20,7 +20,7 @@ export function playedAt(ms: number): string {
   return `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${time}`;
 }
 
-export function HistorySection() {
+export function History() {
   const today = localDay();
   const daily = useApi<{ days: HistoryDay[] }>(`/me/history?day=${today}`);
   const played = useMemo(() => (daily.data?.days ?? []).filter((d) => d.score !== null), [daily.data]);
@@ -34,19 +34,17 @@ export function HistorySection() {
   const total = tab === 'daily' ? played.length : randoms.length;
 
   return (
-    <section id="history">
-      <div className="section-head">
-        <h3 className="section-title">History</h3>
-        <Segmented
-          value={tab}
-          onChange={pickTab}
-          label="Which games"
-          options={[
-            { value: 'daily', label: 'Daily' },
-            { value: 'random', label: 'Random' },
-          ]}
-        />
-      </div>
+    <div>
+      <PageHeader title="History" />
+      <Segmented
+        value={tab}
+        onChange={pickTab}
+        label="Which games"
+        options={[
+          { value: 'daily', label: 'Daily boards' },
+          { value: 'random', label: 'Random boards' },
+        ]}
+      />
 
       {tab === 'daily' && (
         <>
@@ -105,6 +103,6 @@ export function HistorySection() {
         </button>
       )}
       {tab === 'random' && randoms.length > 0 && <p className="muted small center">Random boards are kept on this phone.</p>}
-    </section>
+    </div>
   );
 }

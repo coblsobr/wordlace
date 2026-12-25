@@ -24,7 +24,7 @@ function Sheet({ user, onClose }: { user: UserSummary; onClose: () => void }) {
         <div className="card-sheet-actions">
           {me?.id === user.id && (
             <Link className="btn" to="/card">
-              Edit my card
+              Edit my profile
             </Link>
           )}
           <button className="btn ghost" onClick={onClose}>

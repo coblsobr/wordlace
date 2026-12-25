@@ -56,7 +56,7 @@ export function CardEditor() {
   if (!w || !picks) {
     return (
       <div>
-        <PageHeader title="Player card" back="/me" />
+        <PageHeader title="Profile" back="/me" />
         {res.error ? <ErrorBox message={res.error} onRetry={res.reload} /> : <Spinner />}
       </div>
     );
@@ -106,7 +106,7 @@ export function CardEditor() {
 
   return (
     <div className="card-editor">
-      <PageHeader title="Player card" back="/me" />
+      <PageHeader title="Profile" back="/me" />
       {/* The card and the line under it stay put while the choices scroll. */}
       <div className="card-editor-top">
         {/* What's said about a piece goes over the numbers, so nothing below moves. */}

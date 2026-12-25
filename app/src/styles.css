@@ -206,7 +206,7 @@ input {
   color: var(--card);
 }
 
-/* a count on the Matches tab when private matches are waiting on you */
+/* a count on the Friends tab when private matches are waiting on you */
 .tab-icon {
   position: relative;
   display: inline-flex;
@@ -544,6 +544,35 @@ section {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* a setting's name is never cut short: what's beside it wraps instead */
+.row-title.whole {
+  flex: 1 0 auto;
+}
+
+.row-title.whole + .row-sub {
+  min-width: 0;
+  text-align: right;
+}
+
+/* a friend request: the whole name, with the buttons on their own line if they don't fit beside it */
+.list-row.request {
+  flex-wrap: wrap;
+}
+
+.list-row.request .row-title {
+  flex: 1 0 auto;
+  max-width: calc(100% - 50px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.request-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
 }
 
 .row-sub {

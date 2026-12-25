@@ -115,7 +115,7 @@ export function Profile() {
   return (
     <div>
       <PageHeader title="Settings" />
-      <Link to="/card" className="my-card" aria-label="Edit your player card">
+      <Link to="/card" className="my-card" aria-label="Edit your profile">
         <PlayerCard user={me} stats={profile.data?.stats ?? null} />
       </Link>
       <p className="muted small center">
@@ -124,15 +124,15 @@ export function Profile() {
 
       <div className="list">
         <Link className="list-row" to="/card">
-          <Icon name="card" />
-          <span className="grow row-title">Player card</span>
-          <span className="row-sub">Customize</span>
+          <Icon name="me" />
+          <span className="grow row-title whole">Profile</span>
+          <span className="row-sub">Emblem &amp; background</span>
           <Icon name="chevron" size={16} />
         </Link>
         <Link className="list-row" to="/achievements">
           <Icon name="trophy" />
-          <span className="grow row-title">Achievements</span>
-          <span className="row-sub">{profile.data ? `${profile.data.stats.earned} of ${profile.data.stats.of}` : ''}</span>
+          <span className="grow row-title whole">Achievements</span>
+          <span className="row-sub">{profile.data ? `${profile.data.stats.earned}/${profile.data.stats.of}` : ''}</span>
           <Icon name="chevron" size={16} />
         </Link>
         <button className="list-row" onClick={resetAchievements}>
@@ -144,7 +144,7 @@ export function Profile() {
       <div className="list">
         <button className="list-row" onClick={() => setOpen(open === 'theme' ? null : 'theme')} aria-expanded={open === 'theme'}>
           <Icon name="palette" />
-          <span className="grow row-title">Theme</span>
+          <span className="grow row-title whole">Theme</span>
           <span className="row-sub">{THEMES.find((t) => t.id === theme)?.name}</span>
           <Icon name="chevron" size={16} className={open === 'theme' ? 'turned' : ''} />
         </button>
@@ -164,7 +164,7 @@ export function Profile() {
           </span>
         </button>
         <button className="list-row" onClick={() => setOpen(open === 'name' ? null : 'name')}>
-          <Icon name="me" />
+          <Icon name="card" />
           <span className="grow row-title">Change username</span>
           <Icon name="chevron" size={16} className={open === 'name' ? 'turned' : ''} />
         </button>

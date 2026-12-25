@@ -38,7 +38,7 @@ export function RoundPlay() {
       const r = await get<RoundReveal>(`/rounds/${id}`);
       nav(r.status === 'resolved' ? `/round/${id}` : `/groups/${r.groupId}`, { replace: true });
     } catch {
-      nav(info ? `/groups/${info.groupId}` : '/groups', { replace: true });
+      nav(info ? `/groups/${info.groupId}` : '/friends', { replace: true });
     }
   }, [id, nav, info]);
 
@@ -47,7 +47,7 @@ export function RoundPlay() {
   if (error) {
     return (
       <>
-        <PageHeader title="Round" back={info ? `/groups/${info.groupId}` : '/groups'} />
+        <PageHeader title="Round" back={info ? `/groups/${info.groupId}` : '/friends'} />
         <ErrorBox message={error} />
       </>
     );

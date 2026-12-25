@@ -79,7 +79,7 @@ export function DailyResults() {
   if (res.error) {
     return (
       <>
-        <PageHeader title="Results" back="/" />
+        <PageHeader title="Results" back={day === localDay() ? '/' : '/history'} />
         <ErrorBox message={res.error} onRetry={res.reload} />
         {res.error.includes('Play') && (
           <Link className="btn big" to={`/play/daily/${day}`}>
@@ -109,7 +109,7 @@ export function DailyResults() {
       <PageHeader
         title="Daily board"
         sub={formatDay(day, { weekday: 'long', month: 'long', day: 'numeric' })}
-        back="/"
+        back={day === localDay() ? '/' : '/history'}
         right={
           data.me.finished && (
             <button className="icon-btn" onClick={share} aria-label="Share">
@@ -241,7 +241,7 @@ export function DailyResults() {
         )}
       </section>
 
-      <Link to="/groups?show=history" className="btn ghost wide">
+      <Link to="/history" className="btn ghost wide">
         <Icon name="history" size={18} /> Past boards
       </Link>
     </div>

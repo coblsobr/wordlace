@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+// Private matches, on the Friends tab: the ones you're in, starting one, and joining one by code.
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
 import type { GroupDetail, GroupSettings, GroupSummary } from '../../../shared/api';
 import { GROUP_SECONDS, GROUP_TARGETS, MAX_GROUP_MEMBERS } from '../../../shared/game';
 import { post } from '../api';
-import { HistorySection } from '../components/HistorySection';
-import { Icon } from '../components/icons';
-import { AvatarStack, Empty, ErrorBox, PageHeader, Segmented, Spinner, useToast } from '../components/ui';
-import { useApi } from '../hooks';
+import { Icon } from './icons';
+import { AvatarStack, ErrorBox, Segmented, useToast } from './ui';
+import type { Loaded } from '../hooks';
 import { formatClock, plural } from '../util';
 
 export function groupStatusText(g: GroupSummary): string {
@@ -64,17 +64,7 @@ export function SettingsFields({ value, onChange }: { value: GroupSettings; onCh
   );
 }
 
-export function Groups() {
-  const res = useApi<{ groups: GroupSummary[] }>('/groups', 30_000);
-  // Arriving from a "Past boards" link: go straight to History once the matches above it
-  // have loaded (before that the page would still grow and push it down).
-  const [search] = useSearchParams();
-  const jumped = useRef(false);
-  useEffect(() => {
-    if (jumped.current || !res.data || search.get('show') !== 'history') return;
-    jumped.current = true;
-    requestAnimationFrame(() => document.getElementById('history')?.scrollIntoView({ block: 'start' }));
-  }, [search, res.data]);
+export function MatchesSection({ res }: { res: Loaded<{ groups: GroupSummary[] }> }) {
   const nav = useNavigate();
   const toast = useToast();
   const [creating, setCreating] = useState(false);
@@ -110,17 +100,15 @@ export function Groups() {
   };
 
   return (
-    <div>
-      <PageHeader
-        title="Private matches"
-        right={
-          !creating && (
-            <button className="btn small" onClick={() => setCreating(true)}>
-              <Icon name="plus" size={16} /> New
-            </button>
-          )
-        }
-      />
+    <section>
+      <div className="section-head">
+        <h3 className="section-title">Private matches</h3>
+        {!creating && (
+          <button className="btn small" onClick={() => setCreating(true)}>
+            <Icon name="plus" size={16} /> New
+          </button>
+        )}
+      </div>
 
       {creating && (
         <form className="card" onSubmit={create}>
@@ -145,11 +133,10 @@ export function Groups() {
       )}
 
       {res.error && <ErrorBox message={res.error} onRetry={res.reload} />}
-      {!res.data && !res.error && <Spinner />}
       {res.data && res.data.groups.length === 0 && !creating && (
-        <Empty icon="dice" title="No private matches yet">
-          Start a private match with up to {MAX_GROUP_MEMBERS} friends. Each round, everyone plays the same board. Shared words get crossed off and only your unique finds score.
-        </Empty>
+        <div className="card soft muted">
+          No matches yet. Start one with up to {MAX_GROUP_MEMBERS} friends: everyone plays the same board, words two of you found are crossed off, and only the rest score.
+        </div>
       )}
       {res.data && res.data.groups.length > 0 && (
         <div className="group-cards">
@@ -195,8 +182,6 @@ export function Groups() {
           </div>
         </label>
       </form>
-
-      <HistorySection />
-    </div>
+    </section>
   );
 }

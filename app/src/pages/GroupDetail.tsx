@@ -10,7 +10,7 @@ import { Icon } from '../components/icons';
 import { Avatar, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
 import { useApi, useNow } from '../hooks';
 import { formatClock, formatDuration, plural, shareText } from '../util';
-import { SettingsFields } from './Groups';
+import { SettingsFields } from '../components/MatchesSection';
 
 function StatusDot({ state }: { state: 'waiting' | 'playing' | 'done' | undefined }) {
   if (state === 'done') return <span className="status-dot done" title="Played"><Icon name="check" size={14} /></span>;
@@ -185,7 +185,7 @@ export function GroupDetailPage() {
     if (search.get('reveal') && unseen) nav(`/round/${unseen}`, { replace: true });
   }, [search, unseen, nav]);
 
-  if (res.error) return <><PageHeader title="Private match" back="/groups" /><ErrorBox message={res.error} onRetry={res.reload} /></>;
+  if (res.error) return <><PageHeader title="Private match" back="/friends" /><ErrorBox message={res.error} onRetry={res.reload} /></>;
   if (!g) return <Spinner />;
 
   const isOwner = g.ownerId === me.id;
@@ -219,7 +219,7 @@ export function GroupDetailPage() {
     if (!confirm(leaveQuestion())) return;
     try {
       await del(`/groups/${g.id}/members/${me.id}`);
-      nav('/groups', { replace: true });
+      nav('/friends', { replace: true });
       toast(`You left ${g.name}`);
     } catch (e) {
       toast((e as Error).message);
@@ -227,7 +227,7 @@ export function GroupDetailPage() {
   };
 
   const invite = async () => {
-    const r = await shareText(`Join my Wordhoard private match "${g.name}"! Open the app, go to Matches and enter code ${g.inviteCode}`);
+    const r = await shareText(`Join my Wordhoard private match "${g.name}"! Open the app, go to Friends and enter code ${g.inviteCode}`);
     if (r === 'copied') toast('Invite copied');
   };
 
@@ -238,7 +238,7 @@ export function GroupDetailPage() {
       <PageHeader
         title={g.name}
         sub={`${plural(g.members.length, 'player')} of ${MAX_GROUP_MEMBERS}`}
-        back="/groups"
+        back="/friends"
         right={
           isOwner && (
             <button
