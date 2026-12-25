@@ -1,70 +1,22 @@
 import type { Dictionary } from './dictionary.ts';
 import { cyrb53, seededRandom } from './game.ts';
 
-// Relative letter weights, roughly following how often letters show up in
-// English words, nudged so boards feel lively.
-const LETTER_WEIGHTS: Record<string, number> = {
-  e: 11, a: 8.5, i: 7.5, o: 7, t: 7.5, n: 6.5, s: 7, r: 7, l: 5, h: 3.5,
-  d: 4, c: 3.5, u: 3.5, m: 3, p: 2.8, g: 2.5, b: 2, f: 1.8, y: 1.8, w: 1.6,
-  k: 1.1, v: 1, x: 0.35, j: 0.25, qu: 0.4, z: 0.3,
+// The real dice, one string of six faces each (Q is the "Qu" face): the 16 in Boggle since 1987,
+// and the 25 in Big Boggle. Every letter on a board is one face of one die, so each letter turns
+// up exactly as often as it does in the box: Z, Qu, J, X and K are each on one die, so each is on
+// about one 4×4 board in six.
+const DICE: Record<number, string[]> = {
+  4: `AAEEGN ABBJOO ACHOPS AFFKPS AOOTTW CIMOTU DEILRX DELRVY
+      DISTTY EEGHNW EEINSU EHRTVW EIOSST ELRTTY HIMNUQ HLNNRZ`.split(/\s+/),
+  5: `AAAFRS AAEEEE AAFIRS ADENNN AEEEEM AEEGMU AEGMNN AFIRSY BJKQXZ
+      CCENST CEIILT CEILPT CEIPST DDHNOT DHHLOR DHLNOR DHLNOR EIIITT
+      EMOTTT ENSSSU FIPRSY GORRVW IPRRRY NOOTUW OOOTTU`.split(/\s+/),
 };
-const VOWELS = new Set(['a', 'e', 'i', 'o', 'u']);
-const RARE = new Set(['k', 'v', 'x', 'j', 'qu', 'z', 'w', 'y']);
+const face = (c: string) => (c === 'Q' ? 'QU' : c);
 
-const LETTERS = Object.keys(LETTER_WEIGHTS);
-const TOTAL_WEIGHT = LETTERS.reduce((s, l) => s + LETTER_WEIGHTS[l], 0);
-
-interface Rules {
-  minVowels: number;
-  maxVowels: number;
-  maxRare: number;
-  maxSame: number;
-  minWords: number;
-  maxWords: number;
-  minCommon: number;
-}
-
-function rulesFor(size: number): Rules {
-  const n = size * size;
-  if (size <= 4) {
-    return { minVowels: 5, maxVowels: 7, maxRare: 2, maxSame: 2, minWords: 90, maxWords: 450, minCommon: 35 };
-  }
-  return {
-    minVowels: Math.round(n * 0.32), maxVowels: Math.round(n * 0.44), maxRare: 3, maxSame: 3,
-    minWords: 140, maxWords: 900, minCommon: 50,
-  };
-}
-
-function pick(rand: () => number): string {
-  let r = rand() * TOTAL_WEIGHT;
-  for (const l of LETTERS) {
-    r -= LETTER_WEIGHTS[l];
-    if (r < 0) return l;
-  }
-  return 'e';
-}
-
-function sampleTiles(size: number, rand: () => number, rules: Rules): string[] {
-  const n = size * size;
-  for (;;) {
-    const tiles: string[] = [];
-    const counts = new Map<string, number>();
-    let rare = 0;
-    while (tiles.length < n) {
-      const l = pick(rand);
-      const c = counts.get(l) ?? 0;
-      if (c >= rules.maxSame) continue;
-      if (RARE.has(l)) {
-        if (rare >= rules.maxRare || c >= 1) continue;
-        rare++;
-      }
-      counts.set(l, c + 1);
-      tiles.push(l);
-    }
-    const vowels = tiles.filter((t) => VOWELS.has(t)).length;
-    if (vowels >= rules.minVowels && vowels <= rules.maxVowels) return tiles;
-  }
-}
+/** A board with fewer words than `good` is shaken again: the same letters, in new places. */
+const WORDS: Record<number, { good: number; least: number }> = { 4: { good: 60, least: 30 }, 5: { good: 90, least: 45 } };
+const SHAKES = 40;
 
 export interface GeneratedBoard {
   size: number;
@@ -72,26 +24,45 @@ export interface GeneratedBoard {
   words: string[];
 }
 
+function shuffle<T>(list: T[], rand: () => number): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 /**
- * Makes a board from a seed string. The same seed always gives the same board
- * (as long as the word list and these rules don't change, which is why boards
- * are saved to the database once made).
+ * Makes a board from a seed string by rolling the dice. The same seed always gives the same board
+ * (as long as the word list and this code don't change, which is why boards are saved to the
+ * database once made).
+ *
+ * Poor boards are only ever improved by moving the letters that were rolled, never by rolling
+ * others, which would make rare letters rarer. The one exception is a roll that can't make a
+ * playable board however it's shaken (nearly all consonants, say): a few in a thousand.
  */
 export function generateBoard(seed: string, size: number, dict: Dictionary): GeneratedBoard {
-  const rules = rulesFor(size);
-  let best: GeneratedBoard | null = null;
-  let bestCommon = -1;
-  for (let attempt = 0; attempt < 400; attempt++) {
-    const rand = seededRandom(cyrb53(`${seed}#${size}#${attempt}`));
-    const tiles = sampleTiles(size, rand, rules);
-    const words = dict.solve(tiles, size);
-    const common = words.filter((w) => dict.isCommon(w)).length;
-    const board = { size, tiles: tiles.map((t) => t.toUpperCase()), words };
-    if (words.length >= rules.minWords && words.length <= rules.maxWords && common >= rules.minCommon) return board;
-    if (words.length <= rules.maxWords && common > bestCommon) {
-      best = board;
-      bestCommon = common;
+  const { good, least } = WORDS[size];
+  for (let roll = 0; ; roll++) {
+    const rand = seededRandom(cyrb53(`${seed}#${size}#${roll}`));
+    const letters = DICE[size].map((die) => face(die[Math.floor(rand() * 6)]));
+    let best: GeneratedBoard | null = null;
+    for (let i = 0; i < SHAKES && (best?.words.length ?? 0) < good; i++) {
+      const tiles = shuffle(letters, rand);
+      const words = dict.solve(tiles.map((t) => t.toLowerCase()), size);
+      if (!best || words.length > best.words.length) best = { size, tiles, words };
     }
+    if (best!.words.length >= least || roll >= 20) return best!;
   }
-  return best!;
+}
+
+/** Could these letters have come up on a board? (Up to three of a letter always could, on boards
+    from before the game used real dice.) */
+export function couldBeBoard(tiles: string[], size: number): boolean {
+  return (
+    tiles.length === size * size &&
+    tiles.every((t) => /^([A-PR-Z]|QU)$/.test(t)) &&
+    [...new Set(tiles)].every((t) => tiles.filter((x) => x === t).length <= Math.max(3, DICE[size].filter((die) => die.includes(t[0])).length))
+  );
 }

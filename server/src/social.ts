@@ -4,6 +4,7 @@ import type {
   ThemeUnlock, UserSummary, Wardrobe,
 } from '../../shared/api.ts';
 import { addDays, dayNumber, EPOCH_DAY, isDayString } from '../../shared/game.ts';
+import { couldBeBoard } from '../../shared/boards.ts';
 import { RULES } from './achievements.ts';
 import { addRandomBoard, badgesFor, profileStats, resetBadges, saveCard, sectionList, themesFor, wardrobe } from './badges.ts';
 import { cached, type Ctx, currentUser, friendIds, toUser, USER_COLUMNS, type UserRow, usersById } from './context.ts';
@@ -357,8 +358,7 @@ export function statsRoutes(ctx: Ctx): Router {
     if (size !== 4 && size !== 5) throw badRequest('Bad size');
     if (seconds !== 0 && seconds !== 90 && seconds !== 180) throw badRequest('Bad timer');
     const tiles = Array.isArray(b.tiles) ? b.tiles.map((t) => String(t).toUpperCase()) : [];
-    const most = Math.max(0, ...tiles.map((t) => tiles.filter((x) => x === t).length));
-    if (tiles.length !== size * size || most > 3 || !tiles.every((t) => /^([A-PR-Z]|QU)$/.test(t))) throw badRequest('Bad board');
+    if (!couldBeBoard(tiles, size)) throw badRequest('Bad board');
     const board = { size, tiles, words: ctx.dict.solve(tiles, size), maxScore: 0 };
     const found = cleanWords(wordsField(req.body), new Set(board.words));
     const tries = cleanTries(triesField(req.body), board, []);
